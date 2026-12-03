@@ -198,6 +198,7 @@ nav.tabs button{font-size:12px;line-height:1.25;padding:8px 2px}
   #view-form,#view-hist,#view-pare,#view-home{display:none!important}
 }
 .ptsel{position:sticky;top:0;z-index:5}.ptmas{margin-top:8px;font-size:13px}.ptmas summary{color:var(--mut);cursor:pointer;padding:4px 0}
+.ptsal{background:#fff7ed;border:1px solid #fed7aa;border-radius:10px;padding:10px;margin:8px 0;font-size:13px}.ptsal .btn{padding:4px 10px;margin-top:6px}.ptsalq{display:flex;gap:8px;align-items:center;margin-top:10px;font-size:14px;padding:8px;border:1px dashed #d4d4d4;border-radius:10px}.ptsalq input{width:20px;height:20px}
 .pthoy{display:flex;justify-content:space-between;gap:8px;padding:7px 0;border-top:1px solid #eee;font-size:13px;cursor:pointer}.pthoy span{text-align:right}
 .ocrbar{height:8px;background:#eee;border-radius:4px;overflow:hidden}.ocrbar i{display:block;height:100%;width:0;background:#65a30d;transition:width .3s}.ocrf{border-top:1px solid #eee;padding:8px 0}.ocrn{font-weight:700;font-size:13px;margin-bottom:4px}.ocrok{color:#1f9d55;font-size:13px;margin:4px 0}.ocrmal{color:#c2410c;font-size:13px;margin:4px 0}
 .vok{display:block;color:#1f9d55;font-size:12px}.vwarn{display:block;color:#c2410c;font-size:12px}
@@ -206,7 +207,7 @@ nav.tabs button{font-size:12px;line-height:1.25;padding:8px 2px}
 <body>
 <div id="bRespaldo" class="hidden no-print" style="position:fixed;left:12px;right:12px;bottom:14px;z-index:60;background:#1f2a1f;color:#fff;border-radius:14px;padding:12px 14px;font-size:14px;box-shadow:0 6px 20px rgba(0,0,0,.25);cursor:pointer;max-width:620px;margin:auto"></div>
 <header class="top">
-  <div><div class="brand">Gestión Tiendas</div><div class="sub"><span id="hdrSub">Evaluación de Administradores de Tienda</span> · <b>v36</b></div></div>
+  <div><div class="brand">Gestión Tiendas</div><div class="sub"><span id="hdrSub">Evaluación de Administradores de Tienda</span> · <b>v37</b></div></div>
   <div class="sp"></div>
   <button id="btnCel" title="Abrir en celular">📱 Celular</button>
 </header>
@@ -2872,9 +2873,9 @@ function ptCfgDefecto(t){const prev=PT.all.filter(r=>r.tienda===t).sort((a,b)=>b
 function ptLabels(v){return {v:'Venta $',a:'Facturas',e0:v.extras[0]||'Libre 1',e1:v.extras[1]||'Libre 2'}}
 function ptActivos(v){return PT_KEYS.filter(k=>k==='v'||k==='a'||(k==='e0'&&v.extras[0])||(k==='e1'&&v.extras[1]))}
 // Último valor real registrado (cierre parcial o final)
-function ptCierre(v,k){let c=null;for(const p of v.per)if(p&&p.real&&p.real[k]!=null)c=p.real[k];return c}
+function ptCierre(v,k){let c=null;v.per.forEach((p,j)=>{if(v.salida!=null&&j>=v.salida)return;if(p&&p.real&&p.real[k]!=null)c=p.real[k]});return c}
 function ptMinMeta(v,j,k){let m=k==='v'&&v.ini!=null?v.ini:null;for(let i=0;i<j;i++){const p=v.per[i]||{};for(const x of [p.meta&&p.meta[k],p.real&&p.real[k]])if(x!=null&&(m==null||x>m))m=x}return m}
-function ptMetaFinal(v){let m=null;for(const p of v.per)if(p&&p.meta&&p.meta.v!=null)m=p.meta.v;return m}
+function ptMetaFinal(v){let m=null;v.per.forEach((p,j)=>{if(v.salida!=null&&j>=v.salida)return;if(p&&p.meta&&p.meta.v!=null)m=p.meta.v});return m}
 function ptObjTotal(v){const o=ptMetaFinal(v);return o==null&&!v.deuda?null:(o||0)+(v.deuda||0)}
 function ptDif(v){const o=ptObjTotal(v),c=ptCierre(v,'v');return o==null||c==null?null:c-o}
 function ptDeudaDe(t,f,pid){
@@ -2953,18 +2954,23 @@ function ptRender(){
   const S=ptPasos(rec);if(PT.selS==null||PT.selS>=S.length)PT.selS=ptPasoAuto(rec);if(PT.selV==null||PT.selV>=rec.vend.length)PT.selV=0;
   if(!rec.vend.length){$('ptVend').innerHTML=`<div class="card"><p class="desc" style="margin:0">${ed?'Sube el reporte de ventas: los asesores se agregan solos. También puedes agregarlos con el botón de abajo.':'No hay asesores en este día.'}</p></div>`}
   else{const st=PT.selS,i=PT.selV,v=rec.vend[i],L=ptLabels(v),K=ptActivos(v),ult=st===C.length,jr=st-1,jm=st;
-    const hecho=x=>{const w=rec.vend[x];const r=st===0?w.ini!=null:w.per[jr]&&w.per[jr].real.v!=null,m=ult||(w.per[jm]&&w.per[jm].meta.v!=null);return r&&m};
+    const fuera=w=>w.salida!=null&&st>w.salida,saleAqui=w=>w.salida!=null&&st===w.salida;
+    const hecho=x=>{const w=rec.vend[x];if(fuera(w))return true;const r=st===0?w.ini!=null:w.per[jr]&&w.per[jr].real.v!=null,m=ult||saleAqui(w)||(w.per[jm]&&w.per[jm].meta.v!=null);return r&&m};
     const nHechos=rec.vend.filter((w,x)=>hecho(x)).length;
     $('ptVend').innerHTML=`<div class="card ptsel"><div class="row2"><div><label class="f">Horario del reporte</label><select class="t" id="ptSelS">${S.map((x,q)=>`<option value="${q}" ${q===st?'selected':''}>${x}</option>`).join('')}</select></div>
-      <div><label class="f">Asesor (${nHechos}/${rec.vend.length} listos)</label><select class="t" id="ptSelV">${rec.vend.map((w,x)=>`<option value="${x}" ${x===i?'selected':''}>${hecho(x)?'✓ ':''}${esc(w.nombre)}</option>`).join('')}</select></div></div></div>
+      <div><label class="f">Asesor (${nHechos}/${rec.vend.length} listos)</label><select class="t" id="ptSelV">${rec.vend.map((w,x)=>`<option value="${x}" ${x===i?'selected':''}>${hecho(x)?'✓ ':''}${w.salida!=null&&st>=w.salida?'🚪 ':''}${esc(w.nombre)}</option>`).join('')}</select></div></div></div>
     <div class="card ptv"><div class="ptvh"><b>🧑‍💼 ${esc(v.nombre)}</b>${ed?`<button class="ico" data-ptdel="${i}" title="Quitar">🗑️</button>`:''}</div>
       ${v.deuda?`<div class="ptdeuda neg">Deuda de días anteriores: ${ptMon(v.deuda)} — se suma a la meta final de hoy</div>`:''}
       ${st>0&&v.per[jr].meta.v!=null?`<p class="desc" style="margin:4px 0">Meta que prometió hasta las ${ptHH(C[jr][1])}: <b>${ptMon(v.per[jr].meta.v)}</b></p>`:''}
-      <table class="ptt"><tr><th></th><th>${st===0?'Vendido antes de empezar':'Vendido a las '+ptHH(C[jr][1])}</th>${ult?'':`<th>Nueva meta hasta ${jm===C.length-1?'el cierre':ptHH(C[jm][1])}</th>`}${st>0?'<th>Dif.</th>':''}</tr>
-      ${K.map(k=>`<tr><td>${esc(L[k])}</td><td>${st===0?(k==='v'?`<input data-ptini="${i}" inputmode="decimal" value="${v.ini??''}" ${dis}>`:'—'):`<input data-ptr="${i}|${jr}|${k}" inputmode="decimal" value="${v.per[jr].real[k]??''}" ${dis}>`}</td>${ult?'':`<td><input data-ptm="${i}|${jm}|${k}" inputmode="decimal" value="${v.per[jm].meta[k]??''}" ${dis}></td>`}${st>0?`<td class="ptd" data-ptd="${i}|${jr}|${k}"></td>`:''}</tr>`).join('')}</table>
+      ${fuera(v)?`<div class="ptsal">🚪 Salió de turno con el reporte de las ${ptHH(C[v.salida-1][1])}. Terminó con su meta y venta hasta esa hora; ya no se le ponen metas.${ed?` <button class="btn sec" data-ptsal="${i}" data-sv="">Deshacer</button>`:''}</div>`:`<table class="ptt"><tr><th></th><th>${st===0?'Vendido antes de empezar':'Vendido a las '+ptHH(C[jr][1])}</th>${ult||saleAqui(v)?'':`<th>Nueva meta hasta ${jm===C.length-1?'el cierre':ptHH(C[jm][1])}</th>`}${st>0?'<th>Dif.</th>':''}</tr>
+      ${K.map(k=>`<tr><td>${esc(L[k])}</td><td>${st===0?(k==='v'?`<input data-ptini="${i}" inputmode="decimal" value="${v.ini??''}" ${dis}>`:'—'):`<input data-ptr="${i}|${jr}|${k}" inputmode="decimal" value="${v.per[jr].real[k]??''}" ${dis}>`}</td>${ult||saleAqui(v)?'':`<td><input data-ptm="${i}|${jm}|${k}" inputmode="decimal" value="${v.per[jm].meta[k]??''}" ${dis}></td>`}${st>0?`<td class="ptd" data-ptd="${i}|${jr}|${k}"></td>`:''}</tr>`).join('')}</table>
       ${st>0?`<div class="ptmsg" data-ptmsg="${i}|${jr}"></div>`:''}${ult?`<div class="ptfin" data-ptfin="${i}"></div>`:''}
+      ${st>0&&!ult&&ed?(saleAqui(v)?`<div class="ptsal">🚪 Sale de turno con este reporte: registra su venta de las ${ptHH(C[jr][1])} y termina ahí, sin nueva meta. <button class="btn sec" data-ptsal="${i}" data-sv="">Deshacer</button></div>`:`<label class="ptsalq"><input type="checkbox" data-ptsal="${i}" data-sv="${st}"> 🚪 Salió de turno (termina con los datos que tiene, sin nueva meta)</label>`):''}`}
       <details class="ptmas"><summary>Metas libres (licuadoras, sartenes…)</summary><div class="row2"><div><label class="f">Meta libre 1 (nombre)</label><input class="t" data-ptx="${i}|0" value="${esc(v.extras[0])}" placeholder="Ej.: licuadoras" ${dis}></div><div><label class="f">Meta libre 2 (nombre)</label><input class="t" data-ptx="${i}|1" value="${esc(v.extras[1])}" placeholder="Ej.: sartenes" ${dis}></div></div></details>
       <div class="row2" style="margin-top:10px"><button class="btn sec" id="ptPrev" ${i===0?'disabled':''}>‹ Anterior</button><button class="btn" id="ptNext">${i<rec.vend.length-1?'Siguiente asesor ›':'✓ Terminar'}</button></div></div>`;
+    document.querySelectorAll('#ptVend [data-ptsal]').forEach(el=>el.onclick=()=>{const w=rec.vend[+el.dataset.ptsal],sv=el.dataset.sv;
+      if(sv===''){delete w.salida;delete w.salidaH;toast('Se quitó la salida de turno')}else{const n=+sv;w.salida=n;w.salidaH=new Date().toISOString();for(let j=n;j<w.per.length;j++){w.per[j].meta={}}toast(`🚪 ${w.nombre} salió de turno: termina con su meta y venta hasta las ${ptHH(C[n-1][1])}.`,5000)}
+      ptGuardar();ptRender()});
     $('ptSelS').onchange=()=>{PT.selS=+$('ptSelS').value;ptRender()};$('ptSelV').onchange=()=>{PT.selV=+$('ptSelV').value;ptRender()};
     $('ptPrev').onclick=()=>{PT.selV=Math.max(0,i-1);ptRender();ptFoco()};
     $('ptNext').onclick=()=>{const ae=document.activeElement;if(ae&&ae.matches&&ae.matches('#ptVend input'))ae.dispatchEvent(new Event('change',{bubbles:true}));
@@ -3103,7 +3109,7 @@ function ocrMostrar(rec,R){const C=ptCortes(rec.cfg);
     const aprender=(x,nm)=>{if(!x)return;x.ocr=x.ocr||[];if(!x.ocr.includes(nm)){x.ocr.push(nm);x.upd=Date.now();conf=true}};
     F.forEach((r,q)=>{let d=document.querySelector(`[data-ocrd="${q}"]`).value;const val=ptNum(document.querySelector(`[data-ocrv="${q}"]`).value);if(!d||val==null)return;
       if(d.startsWith('p')){const id=d.slice(1),x=CONF.personas.find(o=>o.id===id);if(!x)return;rec.vend.push({pid:id,nombre:nomPer(x)||x.nombres,deuda:ptDeudaDe(rec.tienda,rec.fecha,id),extras:['',''],per:[]});ptAlinear(rec);d='v'+(rec.vend.length-1)}
-      const v=rec.vend[+d.slice(1)];if(!v)return;aprender(per(v.pid),r.nombre);if(k==='ini')v.ini=val;else v.per[+k].real.v=val;v.hr=v.hr||{};if(!v.hr[key])v.hr[key]=ahora;n++});
+      const v=rec.vend[+d.slice(1)];if(!v)return;aprender(per(v.pid),r.nombre);if(k!=='ini'&&v.salida!=null&&+k>=v.salida)return;if(k==='ini')v.ini=val;else v.per[+k].real.v=val;v.hr=v.hr||{};if(!v.hr[key])v.hr[key]=ahora;n++});
     if(!n){$('usErr').textContent='No hay ningún vendedor asignado.';return}
     if(conf){try{await guardarConf(true);refrescarListas()}catch(x){}}
     ptMarcar(rec,key);rec.cargas=rec.cargas||[];rec.cargas.push({h:ahora,corte:key,n,fecha:R.fecha||'',fuente:'imagen'});
@@ -3126,7 +3132,7 @@ function ptQR(rec){const R=ptResumen(rec),G=rec.reg||{};const C=ptCortes(rec.cfg
   const d={k:'p',id:rec.id,t:rec.tienda,f:rec.fecha,v:rec.por||'',n:R.p,vc:R.ok+'/'+R.n,c:C.map(([a,b],j)=>ptHH(a)+'-'+(j===C.length-1?'cierre':ptHH(b))),r};
   return APP_BASE+'verificar.html#'+b64url(JSON.stringify(d))}
 function ptHr(rec,v,key){const t=(v.hr||{})[key];if(!t)return'';const d=new Date(t),e=ptEstadoH(rec,key,t);return `<br><small class="pthr ${e==='ok'?'':'neg'}">🕐${pad(d.getHours())}:${pad(d.getMinutes())}${e==='ok'?'':' '+(e==='otro día'?fmtFecha(t).slice(0,5):e)}</small>`}
-function ptIniHTML(rec,v){return v.ini!=null?`<br><small style="font-weight:400">Inicio: ${ptMon(v.ini)}</small>${ptHr(rec,v,'ini')}`:''}
+function ptIniHTML(rec,v){const C=ptCortes(rec.cfg);return (v.ini!=null?`<br><small style="font-weight:400">Inicio: ${ptMon(v.ini)}</small>${ptHr(rec,v,'ini')}`:'')+(v.salida!=null&&C[v.salida-1]?`<br><small style="font-weight:400;color:#c2410c">🚪 Salió ${ptHH(C[v.salida-1][1])}</small>`:'')}
 function ptHoja(rec){const C=ptCortes(rec.cfg);
   const filas=rec.vend.map(v=>{const L=ptLabels(v),K=ptActivos(v);const d=ptDif(v);
     return K.map((k,ri)=>`<tr${ri===0?' class="top"':''}>${ri===0?`<td rowspan="${K.length}" class="nom">${esc(v.nombre)}${v.deuda?`<br><small>Deuda ant.: ${ptMon(v.deuda)}</small>`:''}${ptIniHTML(rec,v)}</td>`:''}
@@ -3673,7 +3679,7 @@ async function aplicarBorrados(tree,repo){const it=tree.find(x=>x.path===BORR_PA
   try{const g=await gh('/git/blobs/'+it.sha,null,repo);if(!g.ok)return;const o=JSON.parse(utf8b64((await g.json()).content)),ids=o.ids||[];BORRADOS=new Set(ids);BORR_T=o.t||{};await kvSet('borrados',ids);await kvSet('borradosT',BORR_T);await kvSet('borradosSha',it.sha);
     for(const e of await idbAll())if(estaBorrado(e))await idbDel(e.id)}catch(e){}}
 // ---------------- Señal de sincronización de cada usuario ----------------
-let TREE0=[],ESTADOS={};const VERSION_APP='v36';
+let TREE0=[],ESTADOS={};const VERSION_APP='v37';
 async function senalSync(tree){
   const s=getSes();if(!s||!s.usuario)return;
   const todos=await idbAll();const mios=visibles(todos);const pend=todos.filter(e=>!e._sync).length;
