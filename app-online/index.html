@@ -207,7 +207,7 @@ nav.tabs button{font-size:12px;line-height:1.25;padding:8px 2px}
 <body>
 <div id="bRespaldo" class="hidden no-print" style="position:fixed;left:12px;right:12px;bottom:14px;z-index:60;background:#1f2a1f;color:#fff;border-radius:14px;padding:12px 14px;font-size:14px;box-shadow:0 6px 20px rgba(0,0,0,.25);cursor:pointer;max-width:620px;margin:auto"></div>
 <header class="top">
-  <div><div class="brand">Gestión Tiendas</div><div class="sub"><span id="hdrSub">Evaluación de Administradores de Tienda</span> · <b>v37</b></div></div>
+  <div><div class="brand">Gestión Tiendas</div><div class="sub"><span id="hdrSub">Evaluación de Administradores de Tienda</span> · <b>v38</b></div></div>
   <div class="sp"></div>
   <button id="btnCel" title="Abrir en celular">📱 Celular</button>
 </header>
@@ -2878,6 +2878,24 @@ function ptMinMeta(v,j,k){let m=k==='v'&&v.ini!=null?v.ini:null;for(let i=0;i<j;
 function ptMetaFinal(v){let m=null;v.per.forEach((p,j)=>{if(v.salida!=null&&j>=v.salida)return;if(p&&p.meta&&p.meta.v!=null)m=p.meta.v});return m}
 function ptObjTotal(v){const o=ptMetaFinal(v);return o==null&&!v.deuda?null:(o||0)+(v.deuda||0)}
 function ptDif(v){const o=ptObjTotal(v),c=ptCierre(v,'v');return o==null||c==null?null:c-o}
+// Deuda de días anteriores: el administrador puede cobrarla toda, perdonarla o negociar un monto
+function ptDeudaAplicada(v){const o=v.deudaOrig??v.deuda??0,a=v.deudaAj;if(!a||!o)return o;if(a.tipo==='perdonada')return 0;if(a.tipo==='negociada')return Math.min(o,Math.max(0,+a.monto||0));return o}
+function ptDeudaHTML(v,i,ed){const o=v.deudaOrig??v.deuda??0;if(!o)return '';const a=v.deudaAj,d=v.deuda||0;
+  const det=!a||a.tipo==='toda'?'se suma completa a la meta final de hoy':a.tipo==='perdonada'?`<b>perdonada</b>${a.motivo?' · '+esc(a.motivo):''}`:`<b>negociada a ${ptMon(d)}</b>${a.motivo?' · '+esc(a.motivo):''}`;
+  return `<div class="ptdeuda ${d?'neg':''}">Deuda de días anteriores: ${ptMon(o)} — ${det}${ed?` <button class="btn sec" data-ptdeu="${i}" style="padding:4px 10px;margin-left:4px">Ajustar</button>`:''}</div>`}
+function ptAjustarDeuda(rec,v){const o=v.deudaOrig??v.deuda??0,a=v.deudaAj||{tipo:'toda'};
+  $('usTit').textContent='Deuda de '+v.nombre;$('usErr').textContent='';$('usOk').disabled=false;$('usOk').textContent='Guardar';
+  $('usBody').innerHTML=`<p class="desc">Deuda de días anteriores: <b>${ptMon(o)}</b>. Elige cuánto se suma a su meta final de hoy.</p>
+    ${[['toda',`Cobrar toda la deuda (${ptMon(o)})`],['negociada','Negociar un monto'],['perdonada','Perdonar la deuda ($0)']].map(([k,l])=>`<label class="ptsalq" style="margin-top:6px"><input type="radio" name="dTipo" value="${k}" ${a.tipo===k?'checked':''}> ${l}</label>`).join('')}
+    <div id="dMontoW" class="${a.tipo==='negociada'?'':'hidden'}"><label class="f">Monto que se suma hoy (máximo ${ptMon(o)})</label><input class="t" id="dMonto" inputmode="decimal" value="${a.tipo==='negociada'?a.monto:''}"></div>
+    <div id="dMotW" class="${a.tipo==='toda'?'hidden':''}"><label class="f">Motivo (obligatorio)</label><input class="t" id="dMot" value="${esc(a.motivo||'')}" placeholder="Ej.: estuvo en capacitación, enfermedad…"></div>`;
+  const vis=()=>{const t=(document.querySelector('[name=dTipo]:checked')||{}).value;$('dMontoW').classList.toggle('hidden',t!=='negociada');$('dMotW').classList.toggle('hidden',t==='toda')};
+  document.querySelectorAll('[name=dTipo]').forEach(r=>r.onchange=vis);$('mUser').classList.add('show');
+  $('usOk').onclick=()=>{const t=(document.querySelector('[name=dTipo]:checked')||{}).value||'toda',mot=($('dMot').value||'').trim(),err=m=>{$('usErr').textContent=m};
+    let m=null;if(t==='negociada'){m=ptNum($('dMonto').value);if(m==null)return err('Escribe el monto');if(m<0||m>o)return err('El monto debe estar entre $0 y '+ptMon(o));if(m===o)return err('Es el total: elige "Cobrar toda la deuda"')}
+    if(t!=='toda'&&mot.length<4)return err('Escribe el motivo');const s=getSes();
+    v.deudaAj=t==='toda'?null:{tipo:t,monto:m,motivo:mot,por:s?s.nombre:getEvaluador(),h:new Date().toISOString()};if(!v.deudaAj)delete v.deudaAj;
+    v.deuda=ptDeudaAplicada(v);$('mUser').classList.remove('show');ptGuardar();ptRender();toast(t==='toda'?'Deuda completa aplicada':t==='perdonada'?'Deuda perdonada ✓':'Deuda negociada a '+ptMon(v.deuda)+' ✓')}}
 function ptDeudaDe(t,f,pid){
   const prev=PT.all.filter(r=>r.tienda===t&&r.fecha<f&&(r.vend||[]).some(x=>x.pid===pid)).sort((a,b)=>b.fecha.localeCompare(a.fecha))[0];
   if(!prev)return 0;const v=prev.vend.find(x=>x.pid===pid);const d=ptDif(v);return d!=null&&d<0?Math.round(-d*100)/100:0}
@@ -2919,7 +2937,7 @@ async function ptCambiar(){await ptCargarTodo();const t=$('ptTienda').value,f=$(
   if(dueña){const n0=PT.rec.vend.length;PT.rec.vend=PT.rec.vend.filter(v=>{const x=CONF.personas.find(o=>o.id===v.pid);return !(x&&(x.del||perfilDe(x)==='responsable'))});if(PT.rec.vend.length!==n0&&existe)setTimeout(ptGuardar,0)}
   ptAlinear(PT.rec);
   // la deuda se recalcula con los días anteriores
-  PT.rec.vend.forEach(v=>v.deuda=ptDeudaDe(t,f,v.pid));
+  PT.rec.vend.forEach(v=>{v.deudaOrig=ptDeudaDe(t,f,v.pid);v.deuda=ptDeudaAplicada(v)});
   ptRender()}
 let PT_SAVE=null,PT_SYNC=null;
 function ptGuardar(){const rec=PT.rec;if(!rec||!ptPuedeEditar(rec))return;rec.upd=Date.now();const s=getSes();rec.por=s?s.nombre:getEvaluador();
@@ -2960,7 +2978,7 @@ function ptRender(){
     $('ptVend').innerHTML=`<div class="card ptsel"><div class="row2"><div><label class="f">Horario del reporte</label><select class="t" id="ptSelS">${S.map((x,q)=>`<option value="${q}" ${q===st?'selected':''}>${x}</option>`).join('')}</select></div>
       <div><label class="f">Asesor (${nHechos}/${rec.vend.length} listos)</label><select class="t" id="ptSelV">${rec.vend.map((w,x)=>`<option value="${x}" ${x===i?'selected':''}>${hecho(x)?'✓ ':''}${w.salida!=null&&st>=w.salida?'🚪 ':''}${esc(w.nombre)}</option>`).join('')}</select></div></div></div>
     <div class="card ptv"><div class="ptvh"><b>🧑‍💼 ${esc(v.nombre)}</b>${ed?`<button class="ico" data-ptdel="${i}" title="Quitar">🗑️</button>`:''}</div>
-      ${v.deuda?`<div class="ptdeuda neg">Deuda de días anteriores: ${ptMon(v.deuda)} — se suma a la meta final de hoy</div>`:''}
+      ${ptDeudaHTML(v,i,ed)}
       ${st>0&&v.per[jr].meta.v!=null?`<p class="desc" style="margin:4px 0">Meta que prometió hasta las ${ptHH(C[jr][1])}: <b>${ptMon(v.per[jr].meta.v)}</b></p>`:''}
       ${fuera(v)?`<div class="ptsal">🚪 Salió de turno con el reporte de las ${ptHH(C[v.salida-1][1])}. Terminó con su meta y venta hasta esa hora; ya no se le ponen metas.${ed?` <button class="btn sec" data-ptsal="${i}" data-sv="">Deshacer</button>`:''}</div>`:`<table class="ptt"><tr><th></th><th>${st===0?'Vendido antes de empezar':'Vendido a las '+ptHH(C[jr][1])}</th>${ult||saleAqui(v)?'':`<th>Nueva meta hasta ${jm===C.length-1?'el cierre':ptHH(C[jm][1])}</th>`}${st>0?'<th>Dif.</th>':''}</tr>
       ${K.map(k=>`<tr><td>${esc(L[k])}</td><td>${st===0?(k==='v'?`<input data-ptini="${i}" inputmode="decimal" value="${v.ini??''}" ${dis}>`:'—'):`<input data-ptr="${i}|${jr}|${k}" inputmode="decimal" value="${v.per[jr].real[k]??''}" ${dis}>`}</td>${ult||saleAqui(v)?'':`<td><input data-ptm="${i}|${jm}|${k}" inputmode="decimal" value="${v.per[jm].meta[k]??''}" ${dis}></td>`}${st>0?`<td class="ptd" data-ptd="${i}|${jr}|${k}"></td>`:''}</tr>`).join('')}</table>
@@ -2968,6 +2986,7 @@ function ptRender(){
       ${st>0&&!ult&&ed?(saleAqui(v)?`<div class="ptsal">🚪 Sale de turno con este reporte: registra su venta de las ${ptHH(C[jr][1])} y termina ahí, sin nueva meta. <button class="btn sec" data-ptsal="${i}" data-sv="">Deshacer</button></div>`:`<label class="ptsalq"><input type="checkbox" data-ptsal="${i}" data-sv="${st}"> 🚪 Salió de turno (termina con los datos que tiene, sin nueva meta)</label>`):''}`}
       <details class="ptmas"><summary>Metas libres (licuadoras, sartenes…)</summary><div class="row2"><div><label class="f">Meta libre 1 (nombre)</label><input class="t" data-ptx="${i}|0" value="${esc(v.extras[0])}" placeholder="Ej.: licuadoras" ${dis}></div><div><label class="f">Meta libre 2 (nombre)</label><input class="t" data-ptx="${i}|1" value="${esc(v.extras[1])}" placeholder="Ej.: sartenes" ${dis}></div></div></details>
       <div class="row2" style="margin-top:10px"><button class="btn sec" id="ptPrev" ${i===0?'disabled':''}>‹ Anterior</button><button class="btn" id="ptNext">${i<rec.vend.length-1?'Siguiente asesor ›':'✓ Terminar'}</button></div></div>`;
+    document.querySelectorAll('#ptVend [data-ptdeu]').forEach(el=>el.onclick=()=>ptAjustarDeuda(rec,rec.vend[+el.dataset.ptdeu]));
     document.querySelectorAll('#ptVend [data-ptsal]').forEach(el=>el.onclick=()=>{const w=rec.vend[+el.dataset.ptsal],sv=el.dataset.sv;
       if(sv===''){delete w.salida;delete w.salidaH;toast('Se quitó la salida de turno')}else{const n=+sv;w.salida=n;w.salidaH=new Date().toISOString();for(let j=n;j<w.per.length;j++){w.per[j].meta={}}toast(`🚪 ${w.nombre} salió de turno: termina con su meta y venta hasta las ${ptHH(C[n-1][1])}.`,5000)}
       ptGuardar();ptRender()});
@@ -3135,7 +3154,7 @@ function ptHr(rec,v,key){const t=(v.hr||{})[key];if(!t)return'';const d=new Date
 function ptIniHTML(rec,v){const C=ptCortes(rec.cfg);return (v.ini!=null?`<br><small style="font-weight:400">Inicio: ${ptMon(v.ini)}</small>${ptHr(rec,v,'ini')}`:'')+(v.salida!=null&&C[v.salida-1]?`<br><small style="font-weight:400;color:#c2410c">🚪 Salió ${ptHH(C[v.salida-1][1])}</small>`:'')}
 function ptHoja(rec){const C=ptCortes(rec.cfg);
   const filas=rec.vend.map(v=>{const L=ptLabels(v),K=ptActivos(v);const d=ptDif(v);
-    return K.map((k,ri)=>`<tr${ri===0?' class="top"':''}>${ri===0?`<td rowspan="${K.length}" class="nom">${esc(v.nombre)}${v.deuda?`<br><small>Deuda ant.: ${ptMon(v.deuda)}</small>`:''}${ptIniHTML(rec,v)}</td>`:''}
+    return K.map((k,ri)=>`<tr${ri===0?' class="top"':''}>${ri===0?`<td rowspan="${K.length}" class="nom">${esc(v.nombre)}${(v.deudaOrig??v.deuda)?`<br><small>Deuda ant.: ${ptMon(v.deudaOrig??v.deuda)}${v.deudaAj?(v.deudaAj.tipo==='perdonada'?' (perdonada)':' (negociada: '+ptMon(v.deuda)+')'):''}</small>`:''}${ptIniHTML(rec,v)}</td>`:''}
       ${C.map((c,j)=>`<td class="lb">${esc(L[k])}</td><td>${ptFmt(k,v.per[j].meta[k])}${ri===0?ptHr(rec,v,'m'+j):''}</td><td>${ptFmt(k,v.per[j].real[k])}${ri===0?ptHr(rec,v,'r'+j):''}</td>`).join('')}
       ${ri===0?`<td rowspan="${K.length}">${ptMon(ptObjTotal(v))}</td><td rowspan="${K.length}">${ptMon(ptCierre(v,'v'))}</td><td rowspan="${K.length}" class="${d==null?'':d>=0?'pos':'neg'}">${d==null?'—':(d>=0?'+':'-')+ptMon(Math.abs(d))}</td>`:''}</tr>`).join('')}).join('');
   return `<div class="pth"><div class="ptbrand">Gestión Tiendas</div><div>Fecha: <b>${fmtFecha(rec.fecha+'T12:00')}</b> · Tienda: <b>${esc(rec.tienda)}</b></div></div>
@@ -3679,7 +3698,7 @@ async function aplicarBorrados(tree,repo){const it=tree.find(x=>x.path===BORR_PA
   try{const g=await gh('/git/blobs/'+it.sha,null,repo);if(!g.ok)return;const o=JSON.parse(utf8b64((await g.json()).content)),ids=o.ids||[];BORRADOS=new Set(ids);BORR_T=o.t||{};await kvSet('borrados',ids);await kvSet('borradosT',BORR_T);await kvSet('borradosSha',it.sha);
     for(const e of await idbAll())if(estaBorrado(e))await idbDel(e.id)}catch(e){}}
 // ---------------- Señal de sincronización de cada usuario ----------------
-let TREE0=[],ESTADOS={};const VERSION_APP='v37';
+let TREE0=[],ESTADOS={};const VERSION_APP='v38';
 async function senalSync(tree){
   const s=getSes();if(!s||!s.usuario)return;
   const todos=await idbAll();const mios=visibles(todos);const pend=todos.filter(e=>!e._sync).length;
