@@ -1,6 +1,6 @@
 {
  "version": 1,
- "actualizado": "2026-12-03T15:36:20.066Z",
+ "actualizado": "2026-12-03T19:17:52.993Z",
  "usuarios": [
   {
    "usuario": "davidrodriguez",
@@ -103,14 +103,13 @@
    "tiendas": [
     "Tienda Mabel"
    ],
-   "upd": 1796312178044,
+   "upd": 1796325472993,
    "cred": {
-    "salt": "YWrZYUbscr90i8woywF4WA==",
-    "iv": "2QGhkIrmvoCttTBw",
+    "salt": "igDtGI9T8h9/Vp+UdHgdJQ==",
+    "iv": "RLshgi6aUa991Vsl",
     "iter": 310000,
-    "ct": "qSj3QdB+EC/zEC4DkXDTvP7+TiWZVc6Hd2jXWfhiMdJi3GpVX/fHMuiHMMUyJbljtfud4/LB2S/rvY/lqOzkagUUlYeLhv/D7wxcSGCn5djjqdvZptLsmjncazy6sYJSXsEQ0/8J03ehOj5T9A=="
-   },
-   "cambiar": true
+    "ct": "DgxQFx8jgk4pgHhZxCpoW9y889ZpOi4fXmk0c2YSm5Lf4R5pIew9xxzwPN4m29q9LLONEgobgWupST/Tq2NuEgkyoYGaYieQPpdcx32fUS793Ddo4Zgb6XoREaslBVS3apeOO2Qb9IGiT/Yslg=="
+   }
   }
  ]
 }
