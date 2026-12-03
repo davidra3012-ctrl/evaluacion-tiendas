@@ -1,6 +1,6 @@
 {
  "version": 1,
- "actualizado": "2026-11-26T17:15:55.910Z",
+ "actualizado": "2026-12-03T15:36:20.066Z",
  "usuarios": [
   {
    "usuario": "davidrodriguez",
@@ -94,6 +94,23 @@
     "iter": 310000,
     "ct": "C+Zsdkcc7yHPPIWzVBIgOE1bRq6mT7flUBVpJCkxcZsG4BEuNeJd5Dvos5AOxJUyseltqUFWPAkghvyhIsKXFP3GQau6Ub4qVYgyscuoFlx4lIChmgWOU/0WP56yWJahqBwHXJVmmFcWNOEkEQ=="
    }
+  },
+  {
+   "usuario": "josselynshagnay",
+   "personaId": "p-mwnmagizpnh8",
+   "nombre": "JOSSELYN LICETH SHAGÑAY VEGA",
+   "rol": "responsable",
+   "tiendas": [
+    "Tienda Mabel"
+   ],
+   "upd": 1796312178044,
+   "cred": {
+    "salt": "YWrZYUbscr90i8woywF4WA==",
+    "iv": "2QGhkIrmvoCttTBw",
+    "iter": 310000,
+    "ct": "qSj3QdB+EC/zEC4DkXDTvP7+TiWZVc6Hd2jXWfhiMdJi3GpVX/fHMuiHMMUyJbljtfud4/LB2S/rvY/lqOzkagUUlYeLhv/D7wxcSGCn5djjqdvZptLsmjncazy6sYJSXsEQ0/8J03ehOj5T9A=="
+   },
+   "cambiar": true
   }
  ]
 }
