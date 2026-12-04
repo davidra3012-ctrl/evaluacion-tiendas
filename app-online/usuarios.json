@@ -1,6 +1,6 @@
 {
  "version": 1,
- "actualizado": "2026-12-03T19:17:52.993Z",
+ "actualizado": "2026-12-04T19:59:49.970Z",
  "usuarios": [
   {
    "usuario": "davidrodriguez",
@@ -110,6 +110,23 @@
     "iter": 310000,
     "ct": "DgxQFx8jgk4pgHhZxCpoW9y889ZpOi4fXmk0c2YSm5Lf4R5pIew9xxzwPN4m29q9LLONEgobgWupST/Tq2NuEgkyoYGaYieQPpdcx32fUS793Ddo4Zgb6XoREaslBVS3apeOO2Qb9IGiT/Yslg=="
    }
+  },
+  {
+   "usuario": "anahivillacis",
+   "personaId": "p-mx9equ0950at",
+   "nombre": "Anahi Villacis",
+   "rol": "responsable",
+   "tiendas": [
+    "Llano Grande"
+   ],
+   "upd": 1796414389370,
+   "cred": {
+    "salt": "5I/tmOsyBBayuM8Gd8+p6w==",
+    "iv": "H1b5dvK2q/42xPZc",
+    "iter": 310000,
+    "ct": "K1l90BDuo2j3/NFV8NPl9kwBsceTWozurhI+CPXcKkCV36IBH0m7w0mEPlmjHEC7vP7LBfkxIphntlxtxV1yxmk9J4/br9XDsUhIBR25zeIxAlegFwz7l2zIXp+gZ/bG7gKLLmurrYQie0z0LA=="
+   },
+   "cambiar": true
   }
  ]
 }
