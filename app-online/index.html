@@ -213,7 +213,7 @@ nav.tabs button{font-size:12px;line-height:1.25;padding:8px 2px}
 <body>
 <div id="bRespaldo" class="hidden no-print" style="position:fixed;left:12px;right:12px;bottom:14px;z-index:60;background:#1f2a1f;color:#fff;border-radius:14px;padding:12px 14px;font-size:14px;box-shadow:0 6px 20px rgba(0,0,0,.25);cursor:pointer;max-width:620px;margin:auto"></div>
 <header class="top">
-  <div><div class="brand">Gestión Tiendas</div><div class="sub"><span id="hdrSub">Evaluación de Administradores de Tienda</span> · <b>v45</b></div></div>
+  <div><div class="brand">Gestión Tiendas</div><div class="sub"><span id="hdrSub">Evaluación de Administradores de Tienda</span> · <b>v46</b></div></div>
   <div class="sp"></div>
   <button id="btnCel" title="Abrir en celular">📱 Celular</button>
 </header>
@@ -3766,7 +3766,7 @@ async function aplicarBorrados(tree,repo){const it=tree.find(x=>x.path===BORR_PA
   try{const g=await gh('/git/blobs/'+it.sha,null,repo);if(!g.ok)return;const o=JSON.parse(utf8b64((await g.json()).content)),ids=o.ids||[];BORRADOS=new Set(ids);BORR_T=o.t||{};await kvSet('borrados',ids);await kvSet('borradosT',BORR_T);await kvSet('borradosSha',it.sha);
     for(const e of await idbAll())if(estaBorrado(e))await idbDel(e.id)}catch(e){}}
 // ---------------- Señal de sincronización de cada usuario ----------------
-let TREE0=[],ESTADOS={};const VERSION_APP='v45';
+let TREE0=[],ESTADOS={};const VERSION_APP='v46';
 async function senalSync(tree){
   const s=getSes();if(!s||!s.usuario)return;
   const todos=await idbAll();const mios=visibles(todos);const pend=todos.filter(e=>!e._sync).length;
@@ -4007,15 +4007,18 @@ async function pintarPodio(){const r=ROL();if(!['admin','local','director','resp
     <p class="desc" style="margin:6px 0 0">Nota de 1 a 10 de los últimos 7 días: mide si hicieron el pare técnico y las evaluaciones a tiempo, no las notas ni las metas que ellas ponen. Solo aparecen las tiendas cuya administradora ya tiene acceso. ⭐ = estrellas ganadas.</p>`;
   $('podioW').classList.remove('hidden');document.querySelectorAll('[data-pcat]').forEach(b=>b.onclick=()=>{POD_CAT=b.dataset.pcat;pintarPodio()})}
 // --- Estrellas: automáticas cada semana (lunes a domingo cerrada) y otorgadas a mano ---
-const EST_REGLAS={mejor:'🏆 Mejor gestión de la semana',puntual:'⏱️ Pare técnico puntual toda la semana (95% o más a tiempo)',evals:'📋 Evaluaciones completas en la semana (90% o más)',ppto:'💰 Cumplimiento del presupuesto',reco:'🌟 Reconocimiento especial',otro:'✨ Otro'};
+const EST_REGLAS={mejor:'🏆 Mejor gestión de la semana',impecable:'⭐ Semana impecable: todo el pare técnico a tiempo y todas las evaluaciones de apertura hechas',ppto:'💰 Cumplimiento del presupuesto',reco:'🌟 Reconocimiento especial',otro:'✨ Otro'};
 function semanasCerradas(n){const L=[];const d=new Date(hoyISO()+'T12:00');const dow=(d.getDay()+6)%7;const lunes=new Date(d);lunes.setDate(d.getDate()-dow);
   for(let k=1;k<=n;k++){const ini=new Date(lunes);ini.setDate(lunes.getDate()-7*k);const dias=[];for(let i=0;i<7;i++){const x=new Date(ini);x.setDate(ini.getDate()+i);dias.push(diaLocal(x.toISOString()))}L.push(dias)}return L}
 const EST_DESDE='2026-12-07';// las estrellas automáticas empiezan con la primera semana completa con todas las funciones
 async function generarEstrellas(){if(!(ROL()==='admin'||ROL()==='local'))return 0;await ptCargarTodo();const todo=await idbAll(),EVs=todo.filter(e=>e.tipo==='colaborador'&&!estaBorrado(e));let n=0;
   for(const dias of semanasCerradas(4)){if(dias[0]<EST_DESDE)continue;
     for(const t of tiendasAct()){const ad=admDeT(t);if(!ad)continue;const X=dias.map(d=>gsDia(t,d,PT.all,EVs));
-      const p=X.map(x=>x.pPct).filter(v=>v!=null),e=X.map(x=>x.eP).filter(v=>v!=null);const pp=p.length?p.reduce((a,b)=>a+b,0)/p.length:0,ep=e.length?e.reduce((a,b)=>a+b,0)/e.length:0;
-      for(const[k,ok]of[['puntual',pp>=.95],['evals',ep>=.9]]){if(!ok)continue;const id=`ST-${k}-${slug(t)}-${dias[0]}`;if(todo.some(x=>x.id===id)||BORRADOS.has(id))continue;
+      // Semana impecable (solo ejecución y puntualidad, no resultados): 35 reportes del pare sin ninguno faltante y como máximo 1 fuera de hora,
+      // y los 7 días evaluación de apertura antes de las 12:00 evaluando a todos sus vendedores.
+      const falt=X.reduce((a,x)=>a+x.det.filter(c=>c==='✗').length,0),tarde=X.reduce((a,x)=>a+x.det.filter(c=>c==='½').length,0);
+      const evOk=X.every(x=>x.man&&(x.nV?x.nE>=x.nV:true));
+      for(const[k,ok]of[['impecable',falt===0&&tarde<=1&&evOk]]){if(!ok)continue;const id=`ST-${k}-${slug(t)}-${dias[0]}`;if(todo.some(x=>x.id===id)||BORRADOS.has(id))continue;
         await guardarLocal({id,tipo:'estrella',regla:k,motivo:EST_REGLAS[k],tienda:t,pid:ad.pid,nombre:ad.nombre,semana:dias[0],fechaHora:new Date(dias[6]+'T20:00').toISOString(),auto:true,upd:Date.now()});n++}}}
   return n}
 async function pintarEstrellas(){const r=ROL(),sup=r==='admin'||r==='local';const ft=$('gsTienda').value;
@@ -4023,7 +4026,7 @@ async function pintarEstrellas(){const r=ROL(),sup=r==='admin'||r==='local';cons
   const por={};ST.forEach(e=>{const k=e.pid+'|'+e.tienda;(por[k]=por[k]||{n:e.nombre,t:e.tienda,tot:0,ent:0,can:0}).tot++;if(e.entregada)por[k].ent++;if(e.canjeada)por[k].can++});
   const R=Object.values(por).sort((a,b)=>b.tot-a.tot);
   return `<div class="card"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><h2 style="margin:0">⭐ Estrellas</h2>${sup?'<button class="btn" id="estDar" style="padding:8px 12px">⭐ Otorgar</button>':''}</div>
-    <p class="desc" style="margin:6px 0">Se ganan solas cada semana: <b>pare técnico puntual</b> (95% o más a tiempo) y <b>evaluaciones completas</b> (90% o más). Solo tú puedes otorgar las demás (mejor gestión de la semana, presupuesto, reconocimientos); las administradoras no pueden darse estrellas. Marca cuando entregues la estrella física y cuando se canjee por un premio.</p>
+    <p class="desc" style="margin:6px 0">La única estrella automática es la <b>semana impecable</b> (lunes a domingo): los 35 reportes del pare técnico hechos, como máximo 1 fuera de hora, y los 7 días la evaluación de apertura antes de las 12:00 a todos sus vendedores. No depende de notas ni de ventas: solo de ejecutar y ser puntual. Solo tú puedes otorgar las demás (mejor gestión de la semana, presupuesto, reconocimientos); las administradoras no pueden darse estrellas. Marca cuando entregues la estrella física y cuando se canjee por un premio.</p>
     ${R.length?`<table class="pthtab"><tr><th style="text-align:left">Administrador</th><th>Ganadas</th><th>Por<br>entregar</th><th>Canjeadas</th><th>Disponibles</th></tr>${R.map(x=>`<tr><td class="ptht">${esc(x.n)}<small>${esc(x.t)}</small></td><td>⭐ ${x.tot}</td><td class="${x.tot-x.ent?'pthw':''}">${x.tot-x.ent}</td><td>${x.can}</td><td><b>${x.tot-x.can}</b></td></tr>`).join('')}</table>`:'<p class="desc">Aún no hay estrellas.</p>'}
     ${ST.length?`<details class="ptmas" style="margin-top:8px"><summary>Ver cada estrella (${ST.length})</summary>${ST.map(e=>`<div class="estrow"><div><b>⭐ ${esc(e.nombre)}</b> · ${esc(e.tienda)}<br><small>${esc(e.motivo||'')}${e.nota?' — '+esc(e.nota):''} · ${e.semana?'semana del '+fmtFecha(e.semana+'T12:00'):fmtFecha(e.fechaHora)}${e.por?' · por '+esc(e.por):''}</small><br><small>${e.entregada?'✅ entregada '+fmtFecha(e.entregada):'⏳ por entregar'}${e.canjeada?' · 🎁 canjeada '+fmtFecha(e.canjeada)+(e.premio?' ('+esc(e.premio)+')':''):''}</small></div>${sup?`<div class="estbtn">${e.entregada?'':`<button class="btn sec" data-estent="${esc(e.id)}">Entregada</button>`}${e.canjeada?'':`<button class="btn sec" data-estcan="${esc(e.id)}">Canjear</button>`}<button class="btn gray" data-estdel="${esc(e.id)}">🗑️</button></div>`:''}</div>`).join('')}</details>`:''}</div>`}
 function estOtorgar(){const T=tiendasAct();$('usTit').textContent='⭐ Otorgar estrella';$('usErr').textContent='';$('usOk').disabled=false;$('usOk').textContent='Otorgar';
