@@ -200,7 +200,7 @@ nav.tabs button{font-size:12px;line-height:1.25;padding:8px 2px}
 .ptsel{position:sticky;top:0;z-index:5}.ptmas{margin-top:8px;font-size:13px}.ptmas summary{color:var(--mut);cursor:pointer;padding:4px 0}
 .ptsal{background:#fff7ed;border:1px solid #fed7aa;border-radius:10px;padding:10px;margin:8px 0;font-size:13px}.ptsal .btn{padding:4px 10px;margin-top:6px}.ptsalq{display:flex;gap:8px;align-items:center;margin-top:10px;font-size:14px;padding:8px;border:1px dashed #d4d4d4;border-radius:10px}.ptsalq input{width:20px;height:20px}
 .pthoy{display:flex;justify-content:space-between;gap:8px;padding:7px 0;border-top:1px solid #eee;font-size:13px;cursor:pointer}.pthoy span{text-align:right}
-.inctipos{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:6px}.inctipos button{border:1px solid #d4d4d4;background:#fff;border-radius:10px;padding:8px 4px;font-size:12px;line-height:1.3}.inctipos button.on{background:#84cc16;color:#fff;border-color:#65a30d;font-weight:700}.incases{display:flex;flex-direction:column;gap:4px;max-height:220px;overflow:auto;border:1px solid #eee;border-radius:10px;padding:8px}.incases label{display:flex;gap:8px;align-items:center;font-size:14px}.incrub{display:flex;justify-content:space-between;align-items:center;gap:6px;padding:4px 0;font-size:13px}.incrub button{width:34px;height:34px;border:1px solid #d4d4d4;border-radius:8px;background:#fff;margin-left:2px}.incrub button.on{background:#84cc16;color:#fff;font-weight:700}.incfic{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:6px;font-size:13px}.incfotos>div{position:relative}.incfotos>div button{position:absolute;top:2px;right:2px;border:0;border-radius:50%;width:22px;height:22px;background:#0009;color:#fff}
+.incdict{display:flex;flex-direction:column;gap:6px}.incdict .btn{align-self:flex-start;padding:6px 12px}.incdict .btn.rec{background:#d64545;color:#fff;border-color:#d64545}.inctipos{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:6px}.inctipos button{border:1px solid #d4d4d4;background:#fff;border-radius:10px;padding:8px 4px;font-size:12px;line-height:1.3}.inctipos button.on{background:#84cc16;color:#fff;border-color:#65a30d;font-weight:700}.incases{display:flex;flex-direction:column;gap:4px;max-height:220px;overflow:auto;border:1px solid #eee;border-radius:10px;padding:8px}.incases label{display:flex;gap:8px;align-items:center;font-size:14px}.incrub{display:flex;justify-content:space-between;align-items:center;gap:6px;padding:4px 0;font-size:13px}.incrub button{width:34px;height:34px;border:1px solid #d4d4d4;border-radius:8px;background:#fff;margin-left:2px}.incrub button.on{background:#84cc16;color:#fff;font-weight:700}.incfic{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:6px;font-size:13px}.incfotos>div{position:relative}.incfotos>div button{position:absolute;top:2px;right:2px;border:0;border-radius:50%;width:22px;height:22px;background:#0009;color:#fff}
 .ocrbar{height:8px;background:#eee;border-radius:4px;overflow:hidden}.ocrbar i{display:block;height:100%;width:0;background:#65a30d;transition:width .3s}.ocrf{border-top:1px solid #eee;padding:8px 0}.ocrn{font-weight:700;font-size:13px;margin-bottom:4px}.ocrok{color:#1f9d55;font-size:13px;margin:4px 0}.ocrmal{color:#c2410c;font-size:13px;margin:4px 0}
 .vok{display:block;color:#1f9d55;font-size:12px}.vwarn{display:block;color:#c2410c;font-size:12px}
 </style>
@@ -208,7 +208,7 @@ nav.tabs button{font-size:12px;line-height:1.25;padding:8px 2px}
 <body>
 <div id="bRespaldo" class="hidden no-print" style="position:fixed;left:12px;right:12px;bottom:14px;z-index:60;background:#1f2a1f;color:#fff;border-radius:14px;padding:12px 14px;font-size:14px;box-shadow:0 6px 20px rgba(0,0,0,.25);cursor:pointer;max-width:620px;margin:auto"></div>
 <header class="top">
-  <div><div class="brand">Gestión Tiendas</div><div class="sub"><span id="hdrSub">Evaluación de Administradores de Tienda</span> · <b>v39</b></div></div>
+  <div><div class="brand">Gestión Tiendas</div><div class="sub"><span id="hdrSub">Evaluación de Administradores de Tienda</span> · <b>v40</b></div></div>
   <div class="sp"></div>
   <button id="btnCel" title="Abrir en celular">📱 Celular</button>
 </header>
@@ -260,11 +260,12 @@ nav.tabs button{font-size:12px;line-height:1.25;padding:8px 2px}
   </div>
 </section>
 <section id="view-inc" class="hidden">
-  <div class="card"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><h2 style="margin:0">📋 Incidencias</h2><button class="btn" id="incNueva">➕ Nueva</button></div>
+  <button class="btn" id="incNueva" style="width:100%;font-size:17px;padding:16px;margin-bottom:10px">➕ Registrar nueva incidencia</button>
+  <details class="card" id="incBuscar"><summary style="font-weight:700;cursor:pointer">🔍 Buscar y filtrar</summary>
     <div class="row2" style="margin-top:8px"><div><label class="f">Tipo</label><select class="t" id="incClase"><option value="">Todas</option><option value="personal">👤 Personal</option><option value="tienda">🏬 Tienda</option></select></div><div><label class="f">Tienda</label><select class="t" id="incTienda"></select></div></div>
     <div class="row2"><div><label class="f">Desde</label><input class="t" type="date" id="incDesde"></div><div><label class="f">Hasta</label><input class="t" type="date" id="incHasta"></div></div>
     <div class="row2"><div id="incAsesorW"><label class="f">Asesor</label><select class="t" id="incAsesor"></select></div><div id="incEstadoW"><label class="f">Mostrar</label><select class="t" id="incEstado"><option value="">Todo</option><option value="pend">Solo pendientes</option></select></div></div>
-  </div>
+  </details>
   <div id="incLista"></div>
 </section>
 <section id="view-incf" class="hidden"><div id="incForm"></div></section>
@@ -3717,7 +3718,7 @@ async function aplicarBorrados(tree,repo){const it=tree.find(x=>x.path===BORR_PA
   try{const g=await gh('/git/blobs/'+it.sha,null,repo);if(!g.ok)return;const o=JSON.parse(utf8b64((await g.json()).content)),ids=o.ids||[];BORRADOS=new Set(ids);BORR_T=o.t||{};await kvSet('borrados',ids);await kvSet('borradosT',BORR_T);await kvSet('borradosSha',it.sha);
     for(const e of await idbAll())if(estaBorrado(e))await idbDel(e.id)}catch(e){}}
 // ---------------- Señal de sincronización de cada usuario ----------------
-let TREE0=[],ESTADOS={};const VERSION_APP='v39';
+let TREE0=[],ESTADOS={};const VERSION_APP='v40';
 async function senalSync(tree){
   const s=getSes();if(!s||!s.usuario)return;
   const todos=await idbAll();const mios=visibles(todos);const pend=todos.filter(e=>!e._sync).length;
@@ -3788,7 +3789,7 @@ function pintarInc(){const cl=$('incClase').value,t=$('incTienda').value,es=$('i
 function incNuevo(clase){INC.f={clase,sub:clase==='personal'?'feedback':'',cat:'',tienda:incTiendas()[0]||'',asesores:[],c:{},rub:{},firmas:{},prioridad:'media',fotos:[],motivo:'',nivel:'Verbal'};incPintarForm();show('incf')}
 function incPersonasTienda(t){return activos('personas').filter(x=>x.tienda===t&&['colaborador','bodega'].includes(perfilDe(x))).map(x=>({pid:x.id,nombre:nomPer(x)||x.nombres})).sort((a,b)=>a.nombre.localeCompare(b.nombre))}
 function incPintarForm(){const f=INC.f,T=incTiendas(),dis='';
-  const campo=([k,l,req,tp])=>`<label class="f">${esc(l)}${req?' *':''}</label>${tp==='area'?`<textarea class="t" data-ic="${k}" rows="3">${esc(f.c[k]||'')}</textarea>`:`<input class="t" data-ic="${k}" ${tp==='num'?'inputmode="numeric"':''} ${tp==='date'?'type="date"':''} value="${esc(f.c[k]||'')}">`}`;
+  const campo=([k,l,req,tp])=>`<label class="f">${esc(l)}${req?' *':''}</label>${tp==='area'?`<div class="incdict"><textarea class="t" data-ic="${k}" rows="3">${esc(f.c[k]||'')}</textarea><button class="btn sec" data-idict="${k}" type="button">🎤 Dictar</button></div>`:`<input class="t" data-ic="${k}" ${tp==='num'?'inputmode="numeric"':''} ${tp==='date'?'type="date"':''} value="${esc(f.c[k]||'')}">`}`;
   let h=`<div class="card"><h2>${f.clase==='personal'?'👤 Incidencia de personal':'🏬 Incidencia de tienda'}</h2>
     <label class="f">Tienda</label><select class="t" id="ifTienda">${T.map(t=>`<option ${t===f.tienda?'selected':''}>${esc(t)}</option>`).join('')}</select>`;
   if(f.clase==='personal'){const X=INC_TIPOS_P[f.sub],P=incPersonasTienda(f.tienda);
@@ -3798,18 +3799,20 @@ function incPintarForm(){const f=INC.f,T=incTiendas(),dis='';
     ${X.campos.map(campo).join('')}
     ${X.rubrica?`<label class="f">Calificación (1 = muy bajo, 5 = excelente)</label>${X.rubrica.map(([k,l])=>`<div class="incrub"><span>${esc(l)}</span><div>${[1,2,3,4,5].map(n=>`<button class="${f.rub[k]===n?'on':''}" data-irub="${k}|${n}">${n}</button>`).join('')}</div></div>`).join('')}`:''}
     <label class="f">Fecha de seguimiento (opcional)</label><input class="t" type="date" id="ifSeg" value="${esc(f.seguimiento||'')}"></div>
-    <div class="card"><h2>✍️ Firmas</h2>${f.asesores.length?f.asesores.map(a=>`<label class="f">Firma de ${esc(a.nombre)}</label><div class="sigwrap"><canvas data-sig="i:a:${esc(a.pid)}"></canvas><div class="ph">Firme aquí</div></div><div class="sigbar"><span></span><button class="btn gray" data-iclr="a:${esc(a.pid)}">Borrar</button></div>`).join(''):'<p class="desc">Elige el asesor para que aparezca su firma.</p>'}
-    <label class="f">Firma de quien registra</label><div class="sigwrap"><canvas data-sig="i:adm"></canvas><div class="ph">Firme aquí</div></div><div class="sigbar"><span>${esc((getSes()||{}).nombre||getEvaluador()||'')}</span><button class="btn gray" data-iclr="adm">Borrar</button></div></div>`}
+    <div class="card"><h2>✍️ Firmas</h2><p class="desc">Firman el asesor y la administradora de tienda.</p>${f.asesores.length?f.asesores.map(a=>`<label class="f">Firma del asesor: ${esc(a.nombre)}</label><div class="sigwrap"><canvas data-sig="i:a:${esc(a.pid)}"></canvas><div class="ph">Firme aquí</div></div><div class="sigbar"><span></span><button class="btn gray" data-iclr="a:${esc(a.pid)}">Borrar</button></div>`).join(''):'<p class="desc" style="color:#c2410c">⬆️ Primero elige arriba el asesor; aquí aparecerá su firma.</p>'}
+    <label class="f">Firma de la administradora de tienda</label><div class="sigwrap"><canvas data-sig="i:adm"></canvas><div class="ph">Firme aquí</div></div><div class="sigbar"><span>${esc((getSes()||{}).nombre||getEvaluador()||'')}</span><button class="btn gray" data-iclr="adm">Borrar</button></div></div>`}
   else{h+=`<label class="f">Categoría *</label><div class="inctipos">${Object.entries(INC_CAT_T).map(([k,x])=>`<button class="${k===f.cat?'on':''}" data-icat="${k}">${x[0]}<br>${x[1].split(' (')[0]}</button>`).join('')}</div>
     <label class="f">Prioridad</label><div class="yn" id="ifPrio">${['alta','media','baja'].map(p=>`<button data-iprio="${p}" class="${f.prioridad===p?'on':''}">${p[0].toUpperCase()+p.slice(1)}</button>`).join('')}</div>
     ${campo(['titulo','Título corto (ej.: luces de bodega dañadas)',1])}${campo(['desc','Descripción',1,'area'])}
     <label class="f">Fotos (opcional, máximo 3)</label><div class="incfotos">${f.fotos.map((x,i)=>`<div><img src="${x.mini}"><button data-ifdel="${i}">✕</button></div>`).join('')}${f.fotos.length<3?'<button class="btn sec" id="ifFoto">📷 Agregar foto</button>':''}</div>
-    <p class="desc">Las fotos se guardan pequeñas para no llenar la memoria; la foto completa se guarda en la PC del administrador general.</p><input type="file" accept="image/*" capture="environment" id="ifFotoIn" class="hidden"></div>`}
+    <p class="desc">Las fotos se guardan pequeñas para no llenar la memoria; la foto completa se guarda en la PC del administrador general.</p><input type="file" accept="image/*" capture="environment" id="ifFotoIn" class="hidden"></div>
+    <div class="card"><h2>✍️ Firma</h2><label class="f">Firma de la administradora de tienda</label><div class="sigwrap"><canvas data-sig="i:adm"></canvas><div class="ph">Firme aquí</div></div><div class="sigbar"><span>${esc((getSes()||{}).nombre||getEvaluador()||'')}</span><button class="btn gray" data-iclr="adm">Borrar</button></div></div>`}
   h+=`<div class="row2"><button class="btn gray" id="ifCancel">Cancelar</button><button class="btn" id="ifGuardar">💾 Guardar</button></div>`;
   $('incForm').innerHTML=h;
   // eventos
   $('ifTienda').onchange=()=>{f.tienda=$('ifTienda').value;f.asesores=[];incPintarForm()};
   document.querySelectorAll('[data-ic]').forEach(el=>el.oninput=()=>{f.c[el.dataset.ic]=el.value});
+  document.querySelectorAll('[data-idict]').forEach(b=>b.onclick=()=>incDictar(b,document.querySelector(`[data-ic="${b.dataset.idict}"]`),t=>{f.c[b.dataset.idict]=t}));
   document.querySelectorAll('[data-isub]').forEach(b=>b.onclick=()=>{f.sub=b.dataset.isub;if(!INC_TIPOS_P[f.sub].multi)f.asesores=f.asesores.slice(0,1);incPintarForm()});
   document.querySelectorAll('[name=ifAs]').forEach(r=>r.onchange=()=>{const P=incPersonasTienda(f.tienda);f.asesores=[...document.querySelectorAll('[name=ifAs]:checked')].map(x=>P.find(a=>a.pid===x.value)).filter(Boolean);incPintarForm()});
   if($('ifNivel'))$('ifNivel').onchange=()=>{f.nivel=$('ifNivel').value};
@@ -3824,13 +3827,23 @@ function incPintarForm(){const f=INC.f,T=incTiendas(),dis='';
   document.querySelectorAll('#incForm canvas[data-sig]').forEach(setupSig);
   $('ifCancel').onclick=()=>{if(confirm('¿Descartar esta incidencia?'))show('inc')};
   $('ifGuardar').onclick=incGuardar}
+// Dictado: voz a texto con el reconocimiento de voz del propio celular (gratis, no se guarda el audio)
+let INC_DICT=null;
+function incDictar(btn,ta,onTxt){const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+  if(INC_DICT){try{INC_DICT.stop()}catch(e){}return}
+  if(!SR){toast('Este celular no permite dictar aquí. Usa el 🎤 del teclado para hablar y se escribe solo.',6000);ta.focus();return}
+  const r=new SR();r.lang='es-EC';r.continuous=true;r.interimResults=true;const base=ta.value?ta.value.replace(/\s*$/,' '):'';let fin='';
+  r.onresult=ev=>{let tmp='';for(let i=ev.resultIndex;i<ev.results.length;i++){const t=ev.results[i][0].transcript;if(ev.results[i].isFinal)fin+=t+' ';else tmp+=t}ta.value=(base+fin+tmp).replace(/\s+/g,' ').trimStart();onTxt(ta.value)};
+  r.onerror=ev=>{if(ev.error==='not-allowed'||ev.error==='service-not-allowed')toast('Permite el micrófono para dictar, o usa el 🎤 del teclado.',6000);else if(ev.error!=='no-speech'&&ev.error!=='aborted')toast('No se pudo dictar: '+ev.error)};
+  r.onend=()=>{INC_DICT=null;btn.textContent='🎤 Dictar';btn.classList.remove('rec');ta.value=ta.value.trim();onTxt(ta.value)};
+  try{r.start();INC_DICT=r;btn.textContent='⏹️ Detener';btn.classList.add('rec');toast('🎤 Habla ahora… toca Detener al terminar',3000)}catch(e){toast('No se pudo iniciar el dictado')}}
 async function incMini(file){let img;try{img=await createImageBitmap(file,{imageOrientation:'from-image'})}catch(e){img=await new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=rej;i.src=URL.createObjectURL(file)})}
   const M=320,sc=Math.min(1,M/Math.max(img.width,img.height)),c=document.createElement('canvas');c.width=Math.round(img.width*sc);c.height=Math.round(img.height*sc);c.getContext('2d').drawImage(img,0,0,c.width,c.height);return c.toDataURL('image/jpeg',0.5)}
 function incFaltan(){const f=INC.f,m=[];if(!f.tienda)m.push('tienda');
   if(f.clase==='personal'){const X=INC_TIPOS_P[f.sub];if(!f.asesores.length)m.push('asesor');X.campos.forEach(([k,l,req])=>{if(req&&!(f.c[k]||'').trim())m.push(l.toLowerCase())});
     if(f.sub==='llamado'){if(!f.motivo)m.push('motivo');if(f.motivo==='Otro'&&!(f.c.motivoOtro||'').trim())m.push('especificar el motivo')}
-    if(X.rubrica&&X.rubrica.some(([k])=>!f.rub[k]))m.push('calificación del roleplay');if(!f.firmas.adm)m.push('firma de quien registra')}
-  else{if(!f.cat)m.push('categoría');if(!(f.c.titulo||'').trim())m.push('título');if(!(f.c.desc||'').trim())m.push('descripción')}
+    if(X.rubrica&&X.rubrica.some(([k])=>!f.rub[k]))m.push('calificación del roleplay');if(!f.firmas.adm)m.push('firma de la administradora')}
+  else{if(!f.cat)m.push('categoría');if(!(f.c.titulo||'').trim())m.push('título');if(!(f.c.desc||'').trim())m.push('descripción');if(!f.firmas.adm)m.push('firma de la administradora')}
   return m}
 async function incGuardar(){const f=INC.f,fal=incFaltan();if(fal.length){toast('Falta: '+fal.join(', '),5000);return}
   const sinF=f.clase==='personal'?f.asesores.filter(a=>!f.firmas['a:'+a.pid]):[];
@@ -3855,7 +3868,7 @@ function incDocHTML(e){const X=INC_TIPOS_P[e.sub]||{},ub=e.ubicacion&&!e.ubicaci
   const fila=(k,v)=>v?`<tr><th>${esc(k)}</th><td>${v}</td></tr>`:'';
   const campos=e.clase==='personal'?(X.campos||[]).map(([k,l])=>fila(l,esc(e.c[k]||'').replace(/\n/g,'<br>'))).join(''):fila('Descripción',esc(e.c.desc||'').replace(/\n/g,'<br>'));
   const rub=X.rubrica?fila('Calificación',X.rubrica.map(([k,l])=>`${esc(l)}: <b>${e.rub[k]||'—'}/5</b>`).join('<br>')+`<br><b>Promedio: ${(X.rubrica.reduce((s,[k])=>s+(e.rub[k]||0),0)/X.rubrica.length).toFixed(1)}/5</b>`):'';
-  const firmas=e.clase==='personal'?`<div class="incfirmas">${(e.asesores||[]).map(a=>{const fr=(e.firmas||{})['a:'+a.pid];return `<div>${fr?`<img src="${fr}">`:`<div class="incnof">Sin firma${e.sinFirma?' — '+esc(e.sinFirma.motivo)+(e.sinFirma.testigo?'<br>Testigo: '+esc(e.sinFirma.testigo):''):''}</div>`}<span>${esc(a.nombre)}</span></div>`}).join('')}<div>${e.firmas&&e.firmas.adm?`<img src="${e.firmas.adm}">`:'<div class="incnof">Sin firma</div>'}<span>${esc(e.por||'')}</span></div></div>`:'';
+  const firmas=e.clase==='personal'?`<div class="incfirmas">${(e.asesores||[]).map(a=>{const fr=(e.firmas||{})['a:'+a.pid];return `<div>${fr?`<img src="${fr}">`:`<div class="incnof">Sin firma${e.sinFirma?' — '+esc(e.sinFirma.motivo)+(e.sinFirma.testigo?'<br>Testigo: '+esc(e.sinFirma.testigo):''):''}</div>`}<span>${esc(a.nombre)}<br><small>Asesor</small></span></div>`}).join('')}<div>${e.firmas&&e.firmas.adm?`<img src="${e.firmas.adm}">`:'<div class="incnof">Sin firma</div>'}<span>${esc(e.por||'')}<br><small>Administradora de tienda</small></span></div></div>`:(e.firmas&&e.firmas.adm?`<div class="incfirmas"><div><img src="${e.firmas.adm}"><span>${esc(e.por||'')}<br><small>Administradora de tienda</small></span></div></div>`:'');
   const qr=incQR(e);
   return `<div class="incdoc"><div class="inchead"><div><b>Gestión Tiendas</b><br><span>${esc(e.tienda)}</span></div><div style="text-align:right">${fmtFecha(e.fechaHora)} ${fmtHora(e.fechaHora)}</div></div>
     <h2>${incIc(e)} ${esc(e.clase==='personal'?'Incidencia de personal: '+incTit(e):'Incidencia de tienda')}</h2>
