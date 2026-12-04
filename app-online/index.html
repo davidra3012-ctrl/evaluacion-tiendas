@@ -202,6 +202,7 @@ nav.tabs button{font-size:12px;line-height:1.25;padding:8px 2px}
 .pthtab{width:100%;border-collapse:collapse;font-size:13px}.pthtab th{font-size:11px;color:var(--mut);padding:4px 2px;border-bottom:1px solid #e5e7eb}.pthtab td{text-align:center;padding:6px 2px;border-bottom:1px solid #f0f0f0;font-weight:700}.pthtab td small{display:block;font-size:10px;font-weight:400}.pthtab td.ptht{text-align:left;font-weight:600;cursor:pointer}.pthtab td.ptht small{color:var(--mut)}.pthtab tr{cursor:pointer}.pthok{color:#1f9d55}.pthw{color:#c2410c}.pthno{color:#d64545}.pthfut{color:#bbb}
 .pthoy{display:flex;justify-content:space-between;gap:8px;padding:7px 0;border-top:1px solid #eee;font-size:13px;cursor:pointer}.pthoy span{text-align:right}
 .incdict{display:flex;flex-direction:column;gap:6px}.incdict .btn{align-self:flex-start;padding:6px 12px}.incdict .btn.rec{background:#d64545;color:#fff;border-color:#d64545}.incfotos{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}.incfotos img{width:96px;height:96px;object-fit:cover;border-radius:8px}
+.podio{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;align-items:end;margin-top:10px}.pod{text-align:center;display:flex;flex-direction:column;align-items:center;font-size:12px;min-width:0}.pod b{font-size:13px;line-height:1.2;overflow:hidden;text-overflow:ellipsis;max-width:100%}.pod small{color:var(--mut);font-size:11px}.pm{font-size:30px}.pn{font-size:20px;font-weight:800;color:#3f6212}.pb{width:100%;border-radius:8px 8px 0 0;background:linear-gradient(#bef264,#84cc16);margin-top:4px}.p1 .pb{height:70px}.p2 .pb{height:48px}.p3 .pb{height:32px}.podcats{display:flex;gap:4px}.podcats button{border:1px solid #d4d4d4;background:#fff;border-radius:8px;padding:4px 8px;font-size:12px}.podcats button.on{background:#84cc16;color:#fff;border-color:#65a30d}.podrest{margin-top:8px;font-size:13px}.podrest div{display:flex;justify-content:space-between;padding:4px 0;border-top:1px solid #f0f0f0}.estrow{display:flex;justify-content:space-between;gap:8px;padding:8px 0;border-top:1px solid #eee;font-size:13px}.estbtn{display:flex;flex-direction:column;gap:4px}.estbtn .btn{padding:4px 8px;font-size:12px}
 .gsnota{display:inline-block;min-width:38px;padding:4px 6px;border-radius:8px;color:#fff;font-weight:800}
 .fmini{width:96px;height:96px;border-radius:8px;background:#f3f4f6;display:flex;align-items:center;justify-content:center;font-size:11px;color:#888;text-align:center}.fmini img{width:96px;height:96px;object-fit:cover;border-radius:8px}
 .inctipos{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:6px}.inctipos button{border:1px solid #d4d4d4;background:#fff;border-radius:10px;padding:8px 4px;font-size:12px;line-height:1.3}.inctipos button.on{background:#84cc16;color:#fff;border-color:#65a30d;font-weight:700}.incases{display:flex;flex-direction:column;gap:4px;max-height:220px;overflow:auto;border:1px solid #eee;border-radius:10px;padding:8px}.incases label{display:flex;gap:8px;align-items:center;font-size:14px}.incrub{display:flex;justify-content:space-between;align-items:center;gap:6px;padding:4px 0;font-size:13px}.incrub button{width:34px;height:34px;border:1px solid #d4d4d4;border-radius:8px;background:#fff;margin-left:2px}.incrub button.on{background:#84cc16;color:#fff;font-weight:700}.incfic{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:6px;font-size:13px}.incfotos>div{position:relative}.incfotos>div button{position:absolute;top:2px;right:2px;border:0;border-radius:50%;width:22px;height:22px;background:#0009;color:#fff}
@@ -212,7 +213,7 @@ nav.tabs button{font-size:12px;line-height:1.25;padding:8px 2px}
 <body>
 <div id="bRespaldo" class="hidden no-print" style="position:fixed;left:12px;right:12px;bottom:14px;z-index:60;background:#1f2a1f;color:#fff;border-radius:14px;padding:12px 14px;font-size:14px;box-shadow:0 6px 20px rgba(0,0,0,.25);cursor:pointer;max-width:620px;margin:auto"></div>
 <header class="top">
-  <div><div class="brand">Gestión Tiendas</div><div class="sub"><span id="hdrSub">Evaluación de Administradores de Tienda</span> · <b>v43</b></div></div>
+  <div><div class="brand">Gestión Tiendas</div><div class="sub"><span id="hdrSub">Evaluación de Administradores de Tienda</span> · <b>v44</b></div></div>
   <div class="sp"></div>
   <button id="btnCel" title="Abrir en celular">📱 Celular</button>
 </header>
@@ -237,6 +238,7 @@ nav.tabs button{font-size:12px;line-height:1.25;padding:8px 2px}
 <!-- ============ FORMULARIO ============ -->
 <section id="view-home" class="hidden">
   <div class="homeh"><h2 id="homeHola">Hola</h2><p class="desc">¿Qué quieres hacer?</p></div>
+  <div class="card hidden" id="podioW"></div>
   <button class="tile" data-ir="eval"><span class="ti">📋</span><b>Evaluación de tiendas</b><span>Evaluar administradores de tienda y vendedores, historial, reportes y compromisos.</span></button>
   <button class="tile" data-ir="cajas" id="tileCajas"><span class="ti">📦</span><b>Control de cajas</b><span>Despacho por cajas y recepción ciega, con fotos, conciliación y Excel para Latinium.</span></button>
   <button class="tile" data-ir="gest" id="tileGest"><span class="ti">🏅</span><b>Gestión de administradores</b><span>Calificación diaria de 1 a 10 de cada administrador de tienda: pare técnico y evaluaciones del día.</span></button>
@@ -2049,13 +2051,13 @@ async function kvGet(k){const d=await idb();return new Promise(res=>{const q=d.t
 async function kvSet(k,v){const d=await idb();return new Promise(res=>{const t=d.transaction('kv','readwrite');t.objectStore('kv').put(v,k);t.oncomplete=()=>res();t.onerror=()=>res()})}
 const DIAS=['domingo','lunes','martes','miércoles','jueves','viernes','sábado'];
 const limpio=t=>String(t||'Sin tienda').replace(/[\\/:*?"<>|]/g,'').trim()||'Sin tienda';
-function nombreBase(ev){if(ev.tipo==='caja')return ev.id;if(ev.tipo==='incidencia'){const d=new Date(ev.fechaHora);return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}_${ev.clase==='personal'?ev.sub:'tienda-'+ev.cat}_${ev.id}`}if(ev.tipo==='pare')return `${ev.fecha}_${DIAS[new Date(ev.fecha+'T12:00').getDay()]}_pare-tecnico`;const d=new Date(ev.fechaHora);return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}_${DIAS[d.getDay()]}_${ev.tipo==='colaborador'?limpio((ev.apellidos+' '+ev.nombres).trim()):limpio(ev.tienda)}_${pad(d.getHours())}h${pad(d.getMinutes())}m${pad(d.getSeconds())}s`}
+function nombreBase(ev){if(ev.tipo==='caja')return ev.id;if(ev.tipo==='estrella')return ev.id;if(ev.tipo==='incidencia'){const d=new Date(ev.fechaHora);return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}_${ev.clase==='personal'?ev.sub:'tienda-'+ev.cat}_${ev.id}`}if(ev.tipo==='pare')return `${ev.fecha}_${DIAS[new Date(ev.fecha+'T12:00').getDay()]}_pare-tecnico`;const d=new Date(ev.fechaHora);return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}_${DIAS[d.getDay()]}_${ev.tipo==='colaborador'?limpio((ev.apellidos+' '+ev.nombres).trim()):limpio(ev.tienda)}_${pad(d.getHours())}h${pad(d.getMinutes())}m${pad(d.getSeconds())}s`}
 function descargar(nombre,contenido,tipo){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([contenido],{type:tipo}));a.download=nombre;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500)}
 async function compartirArchivo(nombre,contenido,tipo,titulo){
   try{const f=new File([contenido],nombre,{type:tipo});if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:titulo});return true}}catch(e){if(e&&e.name==='AbortError')return false}
   descargar(nombre,contenido,tipo);toast('Archivo descargado: '+nombre,4000);return true;
 }
-function docStandalone(ev){if(ev.tipo==='incidencia')return incStandalone(ev);if(ev.tipo==='pare')return ptStandalone(ev);if(ev.tipo==='caja')return cajaHTML(ev);
+function docStandalone(ev){if(ev.tipo==='estrella')return `<!DOCTYPE html><meta charset="utf-8"><p>⭐ ${esc(ev.nombre)} · ${esc(ev.tienda)} · ${esc(ev.motivo||'')} ${esc(ev.nota||'')}</p>`;if(ev.tipo==='incidencia')return incStandalone(ev);if(ev.tipo==='pare')return ptStandalone(ev);if(ev.tipo==='caja')return cajaHTML(ev);
   const css=document.querySelector('style').textContent;const paper=css.slice(css.indexOf('/*PAPER*/'),css.indexOf('/*ENDPAPER*/'));
   return `<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Evaluación ${esc(ev.tienda)} ${fmtFecha(ev.fechaHora)}</title><style>body{margin:0;padding:14px;background:#fff}${paper}@page{size:A4;margin:9mm}@media print{body{padding:0}.paper{min-width:0}}</style></head><body>${docHTML(ev)}</body></html>`;
 }
@@ -2320,7 +2322,7 @@ function repoPropio(){return NUBE.repo}
 let USUARIOS=[],USR_SHA=null;
 const usrActivos=()=>USUARIOS.filter(u=>!u.del);
 function reposLectura(){return[NUBE.repo]}
-function visibles(L){L=L.filter(e=>e.tipo!=='pare'&&e.tipo!=='caja'&&e.tipo!=='incidencia');const s=getSes();if(!s)return L;if(s.rol==='bodega')return[];
+function visibles(L){L=L.filter(e=>e.tipo!=='pare'&&e.tipo!=='caja'&&e.tipo!=='incidencia'&&e.tipo!=='estrella');const s=getSes();if(!s)return L;if(s.rol==='bodega')return[];
   if(s.rol==='evaluador')return L.filter(e=>e.evaluadorUsuario===s.usuario);
   if(s.rol==='responsable')return L.filter(e=>e.tipo==='colaborador'&&(s.tiendas||[]).includes(e.tienda));
   if(s.rol==='director'&&Array.isArray(s.tiendas)&&s.tiendas.length)return L.filter(e=>s.tiendas.includes(e.tienda));return L}
@@ -2338,7 +2340,7 @@ async function gh(path,opt,repo){opt=opt||{};
 function b64utf8(s){const b=new TextEncoder().encode(s);let bin='';for(let i=0;i<b.length;i+=0x8000)bin+=String.fromCharCode.apply(null,b.subarray(i,i+0x8000));return btoa(bin)}
 function utf8b64(b64){const bin=atob(String(b64).replace(/\s/g,''));const u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);return new TextDecoder().decode(u)}
 const jsonLimpio=ev=>JSON.stringify(ev,(k,v)=>k&&k[0]==='_'?undefined:v);
-const rutaNube=(ev,ext)=>ev.tipo==='caja'?`datos/cajas/${ev.id}${ext}`:`datos/${limpio(ev.tienda)}/${ev.tipo==='colaborador'?'colaboradores/':ev.tipo==='pare'?'pare-tecnico/':ev.tipo==='incidencia'?'incidencias/':''}${nombreBase(ev)}${ext}`;
+const rutaNube=(ev,ext)=>ev.tipo==='caja'?`datos/cajas/${ev.id}${ext}`:`datos/${limpio(ev.tienda)}/${ev.tipo==='colaborador'?'colaboradores/':ev.tipo==='pare'?'pare-tecnico/':ev.tipo==='incidencia'?'incidencias/':ev.tipo==='estrella'?'estrellas/':''}${nombreBase(ev)}${ext}`;
 const encPath=p=>p.split('/').map(encodeURIComponent).join('/');
 async function putFile(path,content,sha,msg,repo){
   const body={message:msg,content:b64utf8(content),branch:NUBE.branch};if(sha)body.sha=sha;
@@ -2475,12 +2477,12 @@ function buscarPersonas(q,tienda,perfil){if(perfil==='personas')perfil='responsa
     .sort((a,b)=>nomPer(a).localeCompare(nomPer(b),'es'));}
 function pintarAjustes(){
   $('aj-evaluador').value=getEvaluador();
-  $('aj-tiendas').innerHTML=activos('tiendas').sort((a,b)=>a.nombre.localeCompare(b.nombre,'es')).map(x=>filaHTML('tiendas',x,x.nombre+(x.tipo==='bodega'?' · bodega':''),x.correo||'sin correo')).join('')||'<p class="desc">No hay tiendas.</p>';
+  $('aj-tiendas').innerHTML=activos('tiendas').sort((a,b)=>a.nombre.localeCompare(b.nombre,'es')).map(x=>filaHTML('tiendas',x,x.nombre+(x.tipo==='bodega'?' · bodega':x.cat?' · categoría '+x.cat:''),x.correo||'sin correo')).join('')||'<p class="desc">No hay tiendas.</p>';
   $('btnRespaldo').classList.toggle('hidden',!window.showDirectoryPicker);
   pintarGente();pintarAjCajas();
 }
 const CAMPOS={
-  tiendas:[['nombre','Nombre','text',1],['tipo','Tipo','lugar',0],['correo','Correo','email',0]],
+  tiendas:[['nombre','Nombre','text',1],['tipo','Tipo','lugar',0],['cat','Categoría para el ranking (A, B o C)','cat',0],['correo','Correo','email',0]],
   directores:[['nombre','Nombre','text',1],['correo','Correo','email',1]],
   personas:[['nombres','Nombres','text',1],['apellidos','Apellidos','text',1],['cedula','Cédula','tel',0],['cargo','Cargo','text',0],['tienda','Tienda','tienda',0]],
   colaboradores:[['nombres','Nombres','text',1],['apellidos','Apellidos','text',1],['cedula','Cédula','tel',0],['cargo','Cargo','text',0],['seccion','Sección o área a cargo','text',0],['tienda','Tienda','tienda',1]]};
@@ -2489,7 +2491,7 @@ const misTiendas=()=>{const s=getSes();return ROL()==='responsable'&&s&&Array.is
 function editar(tipo,id,pre,despues){
   const x=id?CONF[tipo].find(o=>o.id===id):Object.assign({cargo:tipo==='personas'?'Administrador de tienda':tipo==='colaboradores'?'Vendedor/a':''},pre||{});
   $('edTit').textContent=(id?'Editar ':'Nuevo/a ')+TIT[tipo];$('edErr').textContent='';
-  $('edBody').innerHTML=CAMPOS[tipo].map(([k,l,t])=>`<label class="f">${l}</label>`+(t==='lugar'?`<select class="t" data-k="${k}"><option value="tienda">Tienda</option><option value="bodega" ${x[k]==='bodega'?'selected':''}>Bodega</option></select>`:t==='tienda'?`<select class="t" data-k="${k}"><option value="">— Sin tienda —</option>${(tipo==='colaboradores'?misTiendas():tiendasAct()).map(n=>`<option ${x[k]===n?'selected':''}>${esc(n)}</option>`).join('')}</select>`:`<input class="t" data-k="${k}" type="${t==='tel'?'text':t}" ${t==='tel'?'inputmode="numeric"':''} value="${esc(x[k]||'')}" autocomplete="off">`)).join('');
+  $('edBody').innerHTML=CAMPOS[tipo].map(([k,l,t])=>`<label class="f">${l}</label>`+(t==='cat'?`<select class="t" data-k="${k}"><option value="">— Sin categoría —</option>${['A','B','C'].map(c=>`<option ${x[k]===c?'selected':''}>${c}</option>`).join('')}</select>`:t==='lugar'?`<select class="t" data-k="${k}"><option value="tienda">Tienda</option><option value="bodega" ${x[k]==='bodega'?'selected':''}>Bodega</option></select>`:t==='tienda'?`<select class="t" data-k="${k}"><option value="">— Sin tienda —</option>${(tipo==='colaboradores'?misTiendas():tiendasAct()).map(n=>`<option ${x[k]===n?'selected':''}>${esc(n)}</option>`).join('')}</select>`:`<input class="t" data-k="${k}" type="${t==='tel'?'text':t}" ${t==='tel'?'inputmode="numeric"':''} value="${esc(x[k]||'')}" autocomplete="off">`)).join('');
   $('mEdit').classList.add('show');setTimeout(()=>{const f=$('edBody').querySelector('input');f&&f.focus()},100);
   $('edOk').onclick=async()=>{
     const v={};$('edBody').querySelectorAll('[data-k]').forEach(i=>v[i.dataset.k]=i.value.trim());
@@ -3764,7 +3766,7 @@ async function aplicarBorrados(tree,repo){const it=tree.find(x=>x.path===BORR_PA
   try{const g=await gh('/git/blobs/'+it.sha,null,repo);if(!g.ok)return;const o=JSON.parse(utf8b64((await g.json()).content)),ids=o.ids||[];BORRADOS=new Set(ids);BORR_T=o.t||{};await kvSet('borrados',ids);await kvSet('borradosT',BORR_T);await kvSet('borradosSha',it.sha);
     for(const e of await idbAll())if(estaBorrado(e))await idbDel(e.id)}catch(e){}}
 // ---------------- Señal de sincronización de cada usuario ----------------
-let TREE0=[],ESTADOS={};const VERSION_APP='v43';
+let TREE0=[],ESTADOS={};const VERSION_APP='v44';
 async function senalSync(tree){
   const s=getSes();if(!s||!s.usuario)return;
   const todos=await idbAll();const mios=visibles(todos);const pend=todos.filter(e=>!e._sync).length;
@@ -3973,8 +3975,63 @@ async function loadGest(){const r=ROL();if(!['admin','local','director'].include
     <p class="desc" style="margin:6px 0 0">Toca una tienda para ver el detalle día por día.</p></div>`;
   if(ft){const f=filas[0];h+=`<div class="card"><b>📅 Detalle de ${esc(ft)}</b><div style="overflow-x:auto"><table class="pthtab" style="margin-top:6px"><tr><th style="text-align:left">Día</th><th>Pare (12·14·17·19·C)</th><th>Apertura</th><th>Evaluados</th><th>Nota</th></tr>${D.map((d,i)=>{const x=f.X[i];return `<tr><td class="ptht">${fmtFecha(d+'T12:00').slice(0,5)} <small>${DIAS[new Date(d+'T12:00').getDay()]}</small></td><td style="letter-spacing:2px">${x.det.join(' ')}</td><td>${x.eP==null?'·':x.man?'✓':'✗'}</td><td>${x.eP==null?'·':x.nE+'/'+(x.nV||'?')}</td><td><b style="color:${col(x.nota)}">${x.nota==null?'—':x.nota.toFixed(1)}</b></td></tr>`}).reverse().join('')}</table></div>
     <p class="desc" style="margin:6px 0 0">✓ a tiempo · ½ fuera de hora · ✗ no se hizo · · aún no toca.</p></div>`}
-  $('gsPanel').innerHTML=h;document.querySelectorAll('[data-gst]').forEach(el=>el.onclick=()=>{$('gsTienda').value=el.dataset.gst;loadGest()})}
+  if(r==='admin'||r==='local'){try{await generarEstrellas()}catch(e){}}h+=await pintarEstrellas();
+  $('gsPanel').innerHTML=h;if($('estDar'))$('estDar').onclick=estOtorgar;
+  const upd=async(id,fn)=>{const e=(await idbAll()).find(x=>x.id===id);if(!e)return;fn(e);e.upd=Date.now();await guardarLocal(e);loadGest()};
+  document.querySelectorAll('[data-estent]').forEach(b=>b.onclick=()=>upd(b.dataset.estent,e=>{e.entregada=new Date().toISOString()}));
+  document.querySelectorAll('[data-estcan]').forEach(b=>b.onclick=()=>{const p=prompt('¿Por qué premio se canjea? (ej.: bono, día libre, regalo)');if(p===null)return;upd(b.dataset.estcan,e=>{e.canjeada=new Date().toISOString();e.premio=p.trim()})});
+  document.querySelectorAll('[data-estdel]').forEach(b=>b.onclick=async()=>{const e=(await idbAll()).find(x=>x.id===b.dataset.estdel);if(e&&confirm('¿Quitar esta estrella?'))if(await borrarRegistro(e))loadGest()});
+  document.querySelectorAll('[data-gst]').forEach(el=>el.onclick=()=>{$('gsTienda').value=el.dataset.gst;loadGest()})}
 $('gsPer').onchange=loadGest;$('gsTienda').onchange=loadGest;$('gsAct').onclick=async()=>{$('gsAct').textContent='⏳';try{await sincronizar(false)}catch(e){}$('gsAct').textContent='🔄 Actualizar';loadGest()};
+// ================= Ranking (podio) por categoría y estrellas =================
+const catDe=t=>(activos('tiendas').find(x=>x.nombre===t)||{}).cat||'';
+const admDeT=t=>{const p=activos('personas').find(p=>p.tienda===t&&perfilDe(p)==='responsable');return p?{pid:p.id,nombre:nomPer(p)||p.nombres}:null};
+async function rankingSemana(){await ptCargarTodo();const EVs=(await idbAll()).filter(e=>e.tipo==='colaborador'&&!estaBorrado(e)),D=gsDias('7');
+  const ST=(await idbAll()).filter(e=>e.tipo==='estrella'&&!estaBorrado(e));
+  return tiendasAct().map(t=>{const X=D.map(d=>gsDia(t,d,PT.all,EVs)),a=X.map(x=>x.nota).filter(v=>v!=null);const ad=admDeT(t);
+    return{t,cat:catDe(t),adm:ad?ad.nombre:'—',nota:a.length?a.reduce((x,y)=>x+y,0)/a.length:null,est:ST.filter(e=>e.tienda===t&&(!ad||e.pid===ad.pid)).length}})}
+let POD_CAT=null;
+async function pintarPodio(){const r=ROL();if(!['admin','local','director','responsable'].includes(r)){$('podioW').classList.add('hidden');return}
+  if(r==='admin'||r==='local'){try{await generarEstrellas()}catch(e){}}
+  const L=await rankingSemana();const mia=r==='responsable'?misTiendas()[0]:null;const cats=[...new Set(L.map(x=>x.cat||'—'))].sort();
+  if(!POD_CAT||!cats.includes(POD_CAT))POD_CAT=mia?(catDe(mia)||'—'):cats[0];
+  const G=L.filter(x=>(x.cat||'—')===POD_CAT).sort((a,b)=>(b.nota??-1)-(a.nota??-1)||b.est-a.est);
+  const med=['🥇','🥈','🥉'],top=G.slice(0,3),orden=[top[1],top[0],top[2]];
+  const pos=mia?G.findIndex(x=>x.t===mia)+1:0;
+  $('podioW').innerHTML=`<div style="display:flex;justify-content:space-between;align-items:center"><h2 style="margin:0">🏆 Ranking de la semana</h2>${cats.length>1?`<div class="podcats">${cats.map(c=>`<button data-pcat="${c}" class="${c===POD_CAT?'on':''}">${c==='—'?'Sin cat.':'Cat. '+c}</button>`).join('')}</div>`:''}</div>
+    <div class="podio">${orden.map((x,i)=>x?`<div class="pod p${[2,1,3][i]}"><div class="pm">${med[[1,0,2][i]]}</div><b>${esc(x.adm.split(' ').slice(0,2).join(' '))}</b><small>${esc(x.t)}</small><div class="pn">${x.nota==null?'—':x.nota.toFixed(1)}</div><small>⭐ ${x.est}</small><div class="pb"></div></div>`:'<div class="pod"></div>').join('')}</div>
+    ${G.length>3?`<div class="podrest">${G.slice(3).map((x,i)=>`<div><span>${i+4}. ${esc(x.adm.split(' ').slice(0,2).join(' '))} · ${esc(x.t)}</span><b>${x.nota==null?'—':x.nota.toFixed(1)} · ⭐ ${x.est}</b></div>`).join('')}</div>`:''}
+    ${mia&&pos?`<p class="desc" style="margin:8px 0 0">Tu tienda <b>${esc(mia)}</b> va en el puesto <b>${pos} de ${G.length}</b> de su categoría.</p>`:''}
+    <p class="desc" style="margin:6px 0 0">Nota de 1 a 10 de los últimos 7 días (pare técnico y evaluaciones). ⭐ = estrellas ganadas.</p>`;
+  $('podioW').classList.remove('hidden');document.querySelectorAll('[data-pcat]').forEach(b=>b.onclick=()=>{POD_CAT=b.dataset.pcat;pintarPodio()})}
+// --- Estrellas: automáticas cada semana (lunes a domingo cerrada) y otorgadas a mano ---
+const EST_REGLAS={puntual:'⏱️ Pare técnico puntual toda la semana (95% o más a tiempo)',evals:'📋 Evaluaciones completas en la semana (90% o más)',ppto:'💰 Cumplimiento del presupuesto',reco:'🌟 Reconocimiento especial',otro:'✨ Otro'};
+function semanasCerradas(n){const L=[];const d=new Date(hoyISO()+'T12:00');const dow=(d.getDay()+6)%7;const lunes=new Date(d);lunes.setDate(d.getDate()-dow);
+  for(let k=1;k<=n;k++){const ini=new Date(lunes);ini.setDate(lunes.getDate()-7*k);const dias=[];for(let i=0;i<7;i++){const x=new Date(ini);x.setDate(ini.getDate()+i);dias.push(diaLocal(x.toISOString()))}L.push(dias)}return L}
+const EST_DESDE='2026-12-07';// las estrellas automáticas empiezan con la primera semana completa con todas las funciones
+async function generarEstrellas(){if(!(ROL()==='admin'||ROL()==='local'))return 0;await ptCargarTodo();const todo=await idbAll(),EVs=todo.filter(e=>e.tipo==='colaborador'&&!estaBorrado(e));let n=0;
+  for(const dias of semanasCerradas(4)){if(dias[0]<EST_DESDE)continue;
+    for(const t of tiendasAct()){const ad=admDeT(t);if(!ad)continue;const X=dias.map(d=>gsDia(t,d,PT.all,EVs));
+      const p=X.map(x=>x.pPct).filter(v=>v!=null),e=X.map(x=>x.eP).filter(v=>v!=null);const pp=p.length?p.reduce((a,b)=>a+b,0)/p.length:0,ep=e.length?e.reduce((a,b)=>a+b,0)/e.length:0;
+      for(const[k,ok]of[['puntual',pp>=.95],['evals',ep>=.9]]){if(!ok)continue;const id=`ST-${k}-${slug(t)}-${dias[0]}`;if(todo.some(x=>x.id===id)||BORRADOS.has(id))continue;
+        await guardarLocal({id,tipo:'estrella',regla:k,motivo:EST_REGLAS[k],tienda:t,pid:ad.pid,nombre:ad.nombre,semana:dias[0],fechaHora:new Date(dias[6]+'T20:00').toISOString(),auto:true,upd:Date.now()});n++}}}
+  return n}
+async function pintarEstrellas(){const r=ROL(),sup=r==='admin'||r==='local';const ft=$('gsTienda').value;
+  const ST=(await idbAll()).filter(e=>e.tipo==='estrella'&&!estaBorrado(e)&&(!ft||e.tienda===ft)).sort((a,b)=>b.fechaHora.localeCompare(a.fechaHora));
+  const por={};ST.forEach(e=>{const k=e.pid+'|'+e.tienda;(por[k]=por[k]||{n:e.nombre,t:e.tienda,tot:0,ent:0,can:0}).tot++;if(e.entregada)por[k].ent++;if(e.canjeada)por[k].can++});
+  const R=Object.values(por).sort((a,b)=>b.tot-a.tot);
+  return `<div class="card"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><h2 style="margin:0">⭐ Estrellas</h2>${sup?'<button class="btn" id="estDar" style="padding:8px 12px">⭐ Otorgar</button>':''}</div>
+    <p class="desc" style="margin:6px 0">Se ganan solas cada semana: <b>pare técnico puntual</b> (95% o más a tiempo) y <b>evaluaciones completas</b> (90% o más). Tú puedes otorgar más por presupuesto, reconocimientos, etc. Marca cuando entregues la estrella física y cuando se canjee por un premio.</p>
+    ${R.length?`<table class="pthtab"><tr><th style="text-align:left">Administrador</th><th>Ganadas</th><th>Por<br>entregar</th><th>Canjeadas</th><th>Disponibles</th></tr>${R.map(x=>`<tr><td class="ptht">${esc(x.n)}<small>${esc(x.t)}</small></td><td>⭐ ${x.tot}</td><td class="${x.tot-x.ent?'pthw':''}">${x.tot-x.ent}</td><td>${x.can}</td><td><b>${x.tot-x.can}</b></td></tr>`).join('')}</table>`:'<p class="desc">Aún no hay estrellas.</p>'}
+    ${ST.length?`<details class="ptmas" style="margin-top:8px"><summary>Ver cada estrella (${ST.length})</summary>${ST.map(e=>`<div class="estrow"><div><b>⭐ ${esc(e.nombre)}</b> · ${esc(e.tienda)}<br><small>${esc(e.motivo||'')}${e.nota?' — '+esc(e.nota):''} · ${e.semana?'semana del '+fmtFecha(e.semana+'T12:00'):fmtFecha(e.fechaHora)}${e.por?' · por '+esc(e.por):''}</small><br><small>${e.entregada?'✅ entregada '+fmtFecha(e.entregada):'⏳ por entregar'}${e.canjeada?' · 🎁 canjeada '+fmtFecha(e.canjeada)+(e.premio?' ('+esc(e.premio)+')':''):''}</small></div>${sup?`<div class="estbtn">${e.entregada?'':`<button class="btn sec" data-estent="${esc(e.id)}">Entregada</button>`}${e.canjeada?'':`<button class="btn sec" data-estcan="${esc(e.id)}">Canjear</button>`}<button class="btn gray" data-estdel="${esc(e.id)}">🗑️</button></div>`:''}</div>`).join('')}</details>`:''}</div>`}
+function estOtorgar(){const T=tiendasAct();$('usTit').textContent='⭐ Otorgar estrella';$('usErr').textContent='';$('usOk').disabled=false;$('usOk').textContent='Otorgar';
+  $('usBody').innerHTML=`<label class="f">Tienda</label><select class="t" id="eoT">${T.map(t=>`<option>${esc(t)}</option>`).join('')}</select><p class="desc" id="eoA"></p>
+    <label class="f">Motivo</label><select class="t" id="eoM">${['ppto','reco','otro'].map(k=>`<option value="${k}">${EST_REGLAS[k]}</option>`).join('')}</select>
+    <label class="f">Detalle</label><input class="t" id="eoN" placeholder="Ej.: cumplió 112% del presupuesto de noviembre"><label class="f">Cantidad de estrellas</label><input class="t" id="eoC" inputmode="numeric" value="1">`;
+  const va=()=>{const a=admDeT($('eoT').value);$('eoA').textContent=a?'Administrador: '+a.nombre:'⚠️ Esta tienda no tiene administrador registrado'};$('eoT').onchange=va;va();$('mUser').classList.add('show');
+  $('usOk').onclick=async()=>{const t=$('eoT').value,a=admDeT(t),k=$('eoM').value,c=Math.max(1,Math.min(10,parseInt($('eoC').value)||1)),nota=$('eoN').value.trim();if(!a){$('usErr').textContent='La tienda no tiene administrador';return}if(nota.length<3){$('usErr').textContent='Escribe el detalle';return}
+    const s=getSes();for(let i=0;i<c;i++)await guardarLocal({id:nid('ST'),tipo:'estrella',regla:k,motivo:EST_REGLAS[k],nota,tienda:t,pid:a.pid,nombre:a.nombre,fechaHora:new Date().toISOString(),auto:false,por:s?s.nombre:'',upd:Date.now()});
+    $('mUser').classList.remove('show');toast(`⭐ ${c} estrella(s) para ${a.nombre}`);loadGest()}}
 // ================= Evaluaciones del día por tienda (vista de administrador general y directores) =================
 const EH_MANANA=12;// antes de las 12:00 = evaluación de apertura
 async function loadEvHoy(){const r=ROL();if(!['admin','local','director'].includes(r))return;if(!$('ehDia').value)$('ehDia').value=hoyISO();const dia=$('ehDia').value,hoy=dia===hoyISO();
@@ -4029,7 +4086,7 @@ async function guardarEnCarpetas(auto){
       if(ev.tipo==='caja'){for(const [lug,sub] of [[ev.origen,'enviadas'],[ev.destino,'recibidas']]){let d=await root.getDirectoryHandle(limpio(lug),{create:true});d=await d.getDirectoryHandle('cajas',{create:true});d=await d.getDirectoryHandle(sub,{create:true});
           for(const [ext,txt] of [['.json',jsonLimpio(ev)],['.html',cajaHTML(ev)]]){const fh=await d.getFileHandle(ev.id+ext,{create:true});const w=await fh.createWritable();await w.write(txt);await w.close()}}
         bk[ev.id]=ev._sha||ev.id;n++;continue}
-      let dir=await root.getDirectoryHandle(limpio(ev.tienda),{create:true});if(ev.tipo==='colaborador'||ev.tipo==='pare'||ev.tipo==='incidencia')dir=await dir.getDirectoryHandle(ev.tipo==='pare'?'pare-tecnico':ev.tipo==='incidencia'?'incidencias':'colaboradores',{create:true});const base=nombreBase(ev);
+      let dir=await root.getDirectoryHandle(limpio(ev.tienda),{create:true});if(ev.tipo==='colaborador'||ev.tipo==='pare'||ev.tipo==='incidencia'||ev.tipo==='estrella')dir=await dir.getDirectoryHandle(ev.tipo==='pare'?'pare-tecnico':ev.tipo==='incidencia'?'incidencias':ev.tipo==='estrella'?'estrellas':'colaboradores',{create:true});const base=nombreBase(ev);
       const esc1=async(ext,txt)=>{const fh=await dir.getFileHandle(base+ext,{create:true});const w=await fh.createWritable();await w.write(txt);await w.close()};
       await esc1('.json',JSON.stringify(ev));try{await esc1('.html',docStandalone(ev))}catch(x){console.warn('Documento no generado',ev.id,x)}
       bk[ev.id]=ev._sha||ev.id;n++;
@@ -4048,7 +4105,7 @@ function show(v){
   if(v==='home')MODULO='home';
   document.querySelectorAll('nav.tabs button').forEach(b=>b.classList.toggle('offmod',!(b.dataset.mod==='all'||b.dataset.mod===MODULO)));
   $('hdrSub').textContent=MODULO==='gest'?'Gestión de administradores':MODULO==='inc'?'Incidencias':MODULO==='cajas'?'Control de cajas':MODULO==='pare'?'Pare técnico':MODULO==='home'?'Inicio':'Evaluación de tiendas';
-  if(v==='home'){const s=getSes();$('homeHola').textContent='Hola'+(s?', '+s.nombre.split(' ')[0]:'')+' 👋';$('tilePare').classList.toggle('hidden',ROL()==='evaluador'||ROL()==='bodega');$('tileInc').classList.toggle('hidden',!['admin','local','responsable','director'].includes(ROL()));$('tileGest').classList.toggle('hidden',!['admin','local','director'].includes(ROL()));$('tileCajas').classList.toggle('hidden',!['admin','local','responsable','bodega'].includes(ROL()));document.querySelector('[data-ir="eval"]').classList.toggle('hidden',ROL()==='bodega')}
+  if(v==='home'){setTimeout(pintarPodio,50);const s=getSes();$('homeHola').textContent='Hola'+(s?', '+s.nombre.split(' ')[0]:'')+' 👋';$('tilePare').classList.toggle('hidden',ROL()==='evaluador'||ROL()==='bodega');$('tileInc').classList.toggle('hidden',!['admin','local','responsable','director'].includes(ROL()));$('tileGest').classList.toggle('hidden',!['admin','local','director'].includes(ROL()));$('tileCajas').classList.toggle('hidden',!['admin','local','responsable','bodega'].includes(ROL()));document.querySelector('[data-ir="eval"]').classList.toggle('hidden',ROL()==='bodega')}
   if(v==='form'&&(ROL()==='responsable'||((ROL()==='admin'||ROL()==='local')&&MODO==='colab')))v='colab';
   ['home','gest','evhoy','inc','incf','incdoc','pare','pthist','ptrep','ptdoc','cajas','caja','cjxls','form','colab','doc','hist','rep','comp','aj'].forEach(x=>$('view-'+x).classList.toggle('hidden',x!==v));
   document.querySelectorAll('nav.tabs button').forEach(b=>b.classList.toggle('on',b.dataset.v===v||(v==='colab'&&b.dataset.v==='form')));
