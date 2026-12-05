@@ -1,6 +1,6 @@
 {
  "version": 1,
- "actualizado": "2026-12-05T00:34:26.323Z",
+ "actualizado": "2026-12-05T01:04:16.952Z",
  "usuarios": [
   {
    "usuario": "davidrodriguez",
@@ -136,14 +136,13 @@
    "tiendas": [
     "Feria CCI"
    ],
-   "upd": 1796430865779,
+   "upd": 1796432656952,
    "cred": {
-    "salt": "qowdWTaKptvrvAdQ2nMrBw==",
-    "iv": "Jb7jocwKoG/5dLLy",
+    "salt": "yg7KWiCj6OinStKBcl91hA==",
+    "iv": "S+5lsxlWqIivhTmF",
     "iter": 310000,
-    "ct": "FnQGzSURd62AcyozlB0F2pea+RDQiTSLtGP6DpX7AwNnEIOhHTcL4JcYfODklN6XfZ14cidVuPezDw9syMOgUBD3A2TXoxL4hnPTLXrThnoNRM4gH/niRiRmJSnYbayxvIy5DdY1KPEqyQcOwg=="
-   },
-   "cambiar": true
+    "ct": "iVF4N6K03rU6KaGdPNo+mnwmk3Kq9E/n+/DiFkTeK2yPh1KTk7yVPFXuOafrcg6wuclwLJZPZyHRxIN4PVusJjMLgsFt88sXhKEV4vWtUE+PrVMoH5GqU2XDQPyx5lPYXyCnC7A2HJ9nyLCNrA=="
+   }
   }
  ]
 }
