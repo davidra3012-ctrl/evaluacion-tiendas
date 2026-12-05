@@ -1,6 +1,6 @@
 {
  "version": 1,
- "actualizado": "2026-12-05T01:04:16.952Z",
+ "actualizado": "2026-12-05T18:57:02.962Z",
  "usuarios": [
   {
    "usuario": "davidrodriguez",
@@ -85,9 +85,9 @@
    "nombre": "GABRIELA ROMERO",
    "rol": "responsable",
    "tiendas": [
-    "Tienda Mabel"
+    "Colón"
    ],
-   "upd": 1795713355910,
+   "upd": 1796497022474,
    "cred": {
     "salt": "y5xB+YJKLF3f2nS/SrC/4Q==",
     "iv": "W4QaXFB7MTBPcYNp",
