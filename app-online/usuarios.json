@@ -1,6 +1,6 @@
 {
  "version": 1,
- "actualizado": "2026-12-04T19:59:49.970Z",
+ "actualizado": "2026-12-05T00:34:26.323Z",
  "usuarios": [
   {
    "usuario": "davidrodriguez",
@@ -125,6 +125,23 @@
     "iv": "H1b5dvK2q/42xPZc",
     "iter": 310000,
     "ct": "K1l90BDuo2j3/NFV8NPl9kwBsceTWozurhI+CPXcKkCV36IBH0m7w0mEPlmjHEC7vP7LBfkxIphntlxtxV1yxmk9J4/br9XDsUhIBR25zeIxAlegFwz7l2zIXp+gZ/bG7gKLLmurrYQie0z0LA=="
+   },
+   "cambiar": true
+  },
+  {
+   "usuario": "angelicacarrasco",
+   "personaId": "p-mwmsyeb94jux",
+   "nombre": "ANGELICA CARRASCO",
+   "rol": "responsable",
+   "tiendas": [
+    "Feria CCI"
+   ],
+   "upd": 1796430865779,
+   "cred": {
+    "salt": "qowdWTaKptvrvAdQ2nMrBw==",
+    "iv": "Jb7jocwKoG/5dLLy",
+    "iter": 310000,
+    "ct": "FnQGzSURd62AcyozlB0F2pea+RDQiTSLtGP6DpX7AwNnEIOhHTcL4JcYfODklN6XfZ14cidVuPezDw9syMOgUBD3A2TXoxL4hnPTLXrThnoNRM4gH/niRiRmJSnYbayxvIy5DdY1KPEqyQcOwg=="
    },
    "cambiar": true
   }
