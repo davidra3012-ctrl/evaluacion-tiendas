@@ -222,7 +222,7 @@ nav.tabs button{font-size:12px;line-height:1.25;padding:8px 2px}
 <body>
 <div id="bRespaldo" class="hidden no-print" style="position:fixed;left:12px;right:12px;bottom:14px;z-index:60;background:#1f2a1f;color:#fff;border-radius:14px;padding:12px 14px;font-size:14px;box-shadow:0 6px 20px rgba(0,0,0,.25);cursor:pointer;max-width:620px;margin:auto"></div>
 <header class="top">
-  <div><div class="brand">Gestión Tiendas</div><div class="sub"><span id="hdrSub">Evaluación de Administradores de Tienda</span> · <b>v56</b></div></div>
+  <div><div class="brand">Gestión Tiendas</div><div class="sub"><span id="hdrSub">Evaluación de Administradores de Tienda</span> · <b>v57</b></div></div>
   <div class="sp"></div>
   <button id="btnCel" title="Abrir en celular">📱 Celular</button>
 </header>
@@ -4029,6 +4029,12 @@ $('incBorrar').onclick=async()=>{const e=INC.cur;if(!e)return;if(!confirm('¿Eli
 // ================= Gestión de administradores: nota diaria de 1 a 10 =================
 const GS_DESDE='2026-12-05';// arranque oficial: la gestión, el ranking y las estrellas se miden desde este día
 function gsDias(per){const H=hoyISO(),L=[];const d=new Date(H+'T12:00');let n=per==='mes'?d.getDate():+per;for(let i=n-1;i>=0;i--){const x=new Date(d);x.setDate(d.getDate()-i);L.push(diaLocal(x.toISOString()))}return L.filter(d=>d>=GS_DESDE)}
+// A quién le tocaba evaluación ese día: 1) el módulo Horarios (si está lleno), 2) los vendedores puestos en el pare técnico, 3) todos los registrados
+function gsEsperados(t,dia,x){const P=activos('personas').filter(p=>p.tienda===t&&perfilDe(p)==='colaborador'),i=new Date(dia+'T12:00').getDay(),w=hrSem(t,hrMas(dia,-i)),H=P.map(p=>hrDia(w,p.id,i));
+  let E=P,fuente='';if(H.some(d=>d&&(d.l||hrTrabaja(d)))){E=P.filter((p,k)=>!(H[k]&&H[k].l));fuente='horario'}
+  else if(x&&P.some(p=>(x.vend||[]).some(v=>v.pid===p.id))){E=P.filter(p=>x.vend.some(v=>v.pid===p.id));fuente='pare técnico'}
+  return{n:E.length,fuente,fuera:P.filter(p=>!E.includes(p)).map(p=>(nomPer(p)||p.nombres).trim())}}
+const gsFuera=x=>x.fuera&&x.fuera.length?`<small style="display:block;font-weight:400">sin contar: ${esc(x.fuera.join(', '))} (según ${x.fuente})</small>`:'';
 function gsDia(t,dia,PTs,EVs){const hoy=dia===hoyISO(),ah=new Date(),hN=hoy?ah.getHours()+ah.getMinutes()/60:99;
   // Pare técnico: 5 reportes
   const x=PTs.find(e=>e.id==='PT-'+slug(t)+'-'+dia),C=x?ptCortes(x.cfg):ptCortes({inicio:PT_HORAS[0],cada:2,cierre:21,horas:PT_HORAS});
@@ -4036,15 +4042,14 @@ function gsDia(t,dia,PTs,EVs){const hoy=dia===hoyISO(),ah=new Date(),hN=hoy?ah.g
     const R=x&&(x.vend||[]).length?ptPasoReg(x,st):{ok:false};const v=!R.ok?0:(R.est&&R.est!=='ok')?.5:1;pP+=v;det.push(v===1?'✓':v?'½':'✗')}
   // Evaluación de tiendas: apertura + cobertura de vendedores
   const L=EVs.filter(e=>e.tienda===t&&diaLocal(e.fechaHora)===dia),man=L.some(e=>new Date(e.fechaHora).getHours()<EH_MANANA);
-  const nV=activos('personas').filter(p=>p.tienda===t&&perfilDe(p)==='colaborador').length,nE=new Set(L.map(e=>(e.nombres+' '+e.apellidos).trim().toUpperCase())).size;
+  const Q=gsEsperados(t,dia,x),nV=Q.n,nE=new Set(L.map(e=>(e.nombres+' '+e.apellidos).trim().toUpperCase())).size;
   let eP=null;if(!hoy||hN>=11){const cob=nV?Math.min(1,nE/nV):(L.length?1:0);eP=(man?.5:0)+.5*cob}
   const pPct=pT?pP/pT:null;const partes=[pPct,eP].filter(v=>v!=null);const nota=partes.length?Math.max(1,Math.round(partes.reduce((a,b)=>a+b,0)/partes.length*100)/10):null;
-  const h1=L.length?Math.min(...L.map(e=>{const f=new Date(e.fechaHora);return f.getHours()*60+f.getMinutes()})):null;
-  return{pPct,eP,nota,det,man,nE,nV,h1}}
+  return{pPct,eP,nota,det,man,nE,nV,fuera:Q.fuera,fuente:Q.fuente}}
 // Días de descanso: un día sin NINGUNA actividad (ni pare ni evaluaciones) se toma como descanso; se permiten 2 por cada 7 días.
 const gsActivo=x=>x.det.some(c=>c==='✓'||c==='½')||x.nE>0;
 function gsSinDescansos(X){const lim=X.length<2?0:Math.max(1,Math.floor(X.length*2/7+1e-9));let usados=0;return X.map(x=>{if(x.nota==null)return x;if(!gsActivo(x)&&usados<lim){usados++;return{...x,descanso:true,nota:null,pPct:null,eP:null}}return x})}
-async function loadGest(){const r=ROL();if(!['admin','local','director'].includes(r))return;await ptCargarTodo();
+async function loadGest(){const r=ROL();if(!['admin','local','director'].includes(r))return;await ptCargarTodo();await hrCargar();
   const s=getSes();let T=tiendasAct();if(r==='director'&&s&&Array.isArray(s.tiendas)&&s.tiendas.length)T=T.filter(t=>s.tiendas.includes(t));
   const tv=$('gsTienda').value;$('gsTienda').innerHTML='<option value="">Todas las tiendas</option>'+T.map(t=>`<option>${esc(t)}</option>`).join('');$('gsTienda').value=T.includes(tv)?tv:'';
   const D=gsDias($('gsPer').value),EVs=(await idbAll()).filter(e=>e.tipo==='colaborador'&&!estaBorrado(e)),ft=$('gsTienda').value;
@@ -4054,7 +4059,7 @@ async function loadGest(){const r=ROL();if(!['admin','local','director'].include
   const filas=(ft?[ft]:T).map(t=>{const X=gsSinDescansos(D.map(d=>gsDia(t,d,PT.all,EVs)));return{t,adm:admDe(t),X,nota:prom(X.map(x=>x.nota)),p:prom(X.map(x=>x.pPct)),e:prom(X.map(x=>x.eP))}}).sort((a,b)=>(b.nota??-1)-(a.nota??-1));
   let h=`<div class="card"><table class="pthtab"><tr><th>#</th><th style="text-align:left">Tienda · administrador</th><th>Pare<br>técnico</th><th>Evalua-<br>ciones</th><th>Nota<br>(1-10)</th></tr>${filas.map((f,i)=>`<tr data-gst="${esc(f.t)}"><td>${i+1}</td><td class="ptht">${esc(f.t)}<small>${esc(f.adm)}</small></td><td>${f.p==null?'—':Math.round(f.p*100)+'%'}</td><td>${f.e==null?'—':Math.round(f.e*100)+'%'}</td><td><span class="gsnota" style="background:${col(f.nota)}">${f.nota==null?'—':f.nota.toFixed(1)}</span></td></tr>`).join('')}</table>
     <p class="desc" style="margin:6px 0 0">Toca una tienda para ver el detalle día por día.</p></div>`;
-  if(ft){const f=filas[0];h+=`<div class="card"><b>📅 Detalle de ${esc(ft)}</b><div style="overflow-x:auto"><table class="pthtab" style="margin-top:6px"><tr><th style="text-align:left">Día</th><th>Pare (12·14·17·19·C)</th><th>Apertura</th><th>Evaluados</th><th>Nota</th></tr>${D.map((d,i)=>{const x=f.X[i];return `<tr><td class="ptht">${fmtFecha(d+'T12:00').slice(0,5)} <small>${DIAS[new Date(d+'T12:00').getDay()]}</small></td><td style="letter-spacing:2px">${x.det.join(' ')}</td><td>${x.eP==null?'·':x.man?'✓':'✗'}</td><td>${x.eP==null?'·':x.nE+'/'+(x.nV||'?')}</td><td><b style="color:${col(x.nota)}">${x.descanso?'😴 descanso':x.nota==null?'—':x.nota.toFixed(1)}</b></td></tr>`}).reverse().join('')}</table></div>
+  if(ft){const f=filas[0];h+=`<div class="card"><b>📅 Detalle de ${esc(ft)}</b><div style="overflow-x:auto"><table class="pthtab" style="margin-top:6px"><tr><th style="text-align:left">Día</th><th>Pare (12·14·17·19·C)</th><th>Apertura</th><th>Evaluados</th><th>Nota</th></tr>${D.map((d,i)=>{const x=f.X[i];return `<tr><td class="ptht">${fmtFecha(d+'T12:00').slice(0,5)} <small>${DIAS[new Date(d+'T12:00').getDay()]}</small></td><td style="letter-spacing:2px">${x.det.join(' ')}</td><td>${x.eP==null?'·':x.man?'✓':'✗'}</td><td>${x.eP==null?'·':x.nE+'/'+(x.nV||'?')+gsFuera(x)}</td><td><b style="color:${col(x.nota)}">${x.descanso?'😴 descanso':x.nota==null?'—':x.nota.toFixed(1)}</b></td></tr>`}).reverse().join('')}</table></div>
     <p class="desc" style="margin:6px 0 0">✓ a tiempo · ½ fuera de hora · ✗ no se hizo · · aún no toca.</p></div>`}
   if(r==='admin'||r==='local'){try{await generarEstrellas()}catch(e){}}h+=await pintarEstrellas();
   $('gsPanel').innerHTML=h;if($('estDar'))$('estDar').onclick=estOtorgar;
@@ -4069,7 +4074,7 @@ const catDe=t=>(activos('tiendas').find(x=>x.nombre===t)||{}).cat||'';
 const tit1=x=>String(x||'').trim().split(/\s+/)[0].toLowerCase().replace(/^\p{L}/u,m=>m.toUpperCase());
 const nomCorto=p=>(tit1(p.nombres)+' '+tit1(p.apellidos)).trim();
 const admDeT=t=>{const P=activos('personas').filter(p=>p.tienda===t&&perfilDe(p)==='responsable');const p=P.find(p=>usrDe(p))||P[0];return p?{pid:p.id,nombre:nomCorto(p)||p.nombres,acceso:!!usrDe(p)||usrActivos().some(u=>u.rol==='responsable'&&(u.tiendas||[]).includes(t))}:null};
-async function rankingSemana(){await ptCargarTodo();const EVs=(await idbAll()).filter(e=>e.tipo==='colaborador'&&!estaBorrado(e)),D=gsDias('7');
+async function rankingSemana(){await ptCargarTodo();await hrCargar();const EVs=(await idbAll()).filter(e=>e.tipo==='colaborador'&&!estaBorrado(e)),D=gsDias('7');
   const ST=(await idbAll()).filter(e=>e.tipo==='estrella'&&!estaBorrado(e)&&diaLocal(e.fechaHora)>=GS_DESDE);
   return tiendasAct().filter(t=>{const a=admDeT(t);return a&&a.acceso}).map(t=>{const X=gsSinDescansos(D.map(d=>gsDia(t,d,PT.all,EVs))),a=X.map(x=>x.nota).filter(v=>v!=null);const ad=admDeT(t);
     return{t,X,cat:catDe(t),adm:ad?ad.nombre:'—',nota:a.length?a.reduce((x,y)=>x+y,0)/a.length:null,est:ST.filter(e=>e.tienda===t&&(!ad||e.pid===ad.pid)).length}})}
@@ -4091,37 +4096,36 @@ async function pintarPodio(){const r=ROL();if(!['admin','local','director','resp
 // --- Por qué está en esa posición: comparación solo de ejecución y puntualidad ---
 function podMedidas(x){const X=x.X.filter(d=>!d.descanso),det=X.flatMap(d=>d.det).filter(c=>c!=='·'),E=X.filter(d=>d.eP!=null),V=E.filter(d=>d.nV);
   const c=k=>det.filter(v=>v===k).length,suma=(a,f)=>a.reduce((n,d)=>n+f(d),0);
-  return{toca:det.length,hechos:c('✓')+c('½'),tiempo:c('✓'),tarde:c('½'),falta:c('✗'),dias:E.length,apert:E.filter(d=>d.man).length,eval:suma(V,d=>Math.min(d.nE,d.nV)),vend:suma(V,d=>d.nV),hora:(h=>h.length?Math.round(h.reduce((a,b)=>a+b,0)/h.length):null)(X.map(d=>d.h1).filter(v=>v!=null)),desc:x.X.filter(d=>d.descanso).length}}
+  return{toca:det.length,hechos:c('✓')+c('½'),tiempo:c('✓'),tarde:c('½'),falta:c('✗'),dias:E.length,apert:E.filter(d=>d.man).length,eval:suma(V,d=>Math.min(d.nE,d.nV)),vend:suma(V,d=>d.nV),desc:x.X.filter(d=>d.descanso).length}}
 const PM=[['Reportes del pare técnico hechos','hechos','toca','hizo más reportes del pare técnico'],['Reportes a tiempo','tiempo','toca','fue más puntual en el pare técnico'],['Evaluación de apertura antes de las 12:00','apert','dias','hizo más veces la evaluación de apertura a tiempo'],['Vendedores evaluados','eval','vend','evaluó a más de sus vendedores']];
 function podPorque(G,t,mia){
   const i=G.findIndex(x=>x.t===t);if(i<0)return;const a=G[i];
   // Se compara con «yo» si quien mira es administradora de otra tienda; si no, con quien le sigue o la antecede
   const yo=mia&&mia!==t?G.find(x=>x.t===mia):null,b=yo||(i>0?G[i-1]:G[i+1])||null;
   const A=podMedidas(a),B=b?podMedidas(b):null,pct=(m,k,d)=>m[d]?m[k]/m[d]:null,txt=(m,k,d)=>m[d]?`<span style="white-space:nowrap">${m[k]} de ${m[d]}</span><small style="display:block">${Math.round(m[k]/m[d]*100)}%</small>`:'—';
-  const hm=m=>m==null?'—':pad(Math.floor(m/60))+':'+pad(m%60);
+  const sino=m=>m.dias?(m.apert===m.dias?'✅ Sí':'❌ No')+(m.dias>1?`<small style="display:block">${m.apert} de ${m.dias} días</small>`:''):'—';
   const nota=x=>x.nota==null?'—':x.nota.toFixed(1),bn=yo?'tú':b?b.adm:'';
-  const gana=(P,Q)=>PM.filter(([,k,d])=>{const x=pct(P,k,d),y=pct(Q,k,d);return x!=null&&y!=null&&x>y+.001}).map(([,k,d,f])=>`${f} (${P[k]} de ${P[d]} contra ${Q[k]} de ${Q[d]})`).concat(P.hora!=null&&(Q.hora==null||P.hora<Q.hora)?[`fue más rápida en empezar sus evaluaciones (${hm(P.hora)} contra ${Q.hora==null?'sin evaluaciones':hm(Q.hora)})`]:[]);
+  const gana=(P,Q)=>PM.filter(([,k,d])=>{const x=pct(P,k,d),y=pct(Q,k,d);return x!=null&&y!=null&&x>y+.001}).map(([,k,d,f])=>`${f} ${k==='apert'&&P.dias===1?'':` (${P[k]} de ${P[d]} contra ${Q[k]} de ${Q[d]})`}`);
   let por='';
   if(b){const arriba=G.indexOf(a)<G.indexOf(b),M=arriba?a:b,mejor=arriba?gana(A,B):gana(B,A),quien=arriba?a.adm:(yo?'Tú':b.adm);
     if(a.nota===b.nota)por=`<p><b>${esc(a.adm)}</b> y <b>${esc(bn)}</b> tienen la misma nota${a.est!==b.est?'; el orden lo deciden las estrellas':''}.</p>`;
-    else por=`<p style="margin-bottom:4px"><b>${esc(quien)}</b> ${yo&&!arriba?'vas':'va'} arriba porque:</p><ul style="margin:0 0 8px;padding-left:18px">${(mejor.length?mejor:['su promedio diario de nota es mayor']).map(f=>`<li>${esc(yo&&!arriba?f.replace(/^hizo/,'hiciste').replace(/^fue/,'fuiste').replace(/^evaluó/,'evaluaste').replace('en empezar sus','en empezar tus'):f)}</li>`).join('')}</ul>`}
+    else por=`<p style="margin-bottom:4px"><b>${esc(quien)}</b> ${yo&&!arriba?'vas':'va'} arriba porque:</p><ul style="margin:0 0 8px;padding-left:18px">${(mejor.length?mejor:['su promedio diario de nota es mayor']).map(f=>`<li>${esc(yo&&!arriba?f.replace(/^hizo/,'hiciste').replace(/^fue/,'fuiste').replace(/^evaluó/,'evaluaste'):f)}</li>`).join('')}</ul>`}
   const pend=m=>[m.falta?`${m.falta} reporte(s) del pare sin hacer`:'',m.tarde?`${m.tarde} reporte(s) fuera de hora`:'',m.dias-m.apert>0?`${m.dias-m.apert} día(s) sin evaluación de apertura a tiempo`:'',m.vend-m.eval>0?`${m.vend-m.eval} evaluación(es) de vendedores pendientes`:''].filter(Boolean);
   const mp=yo?B:A,P=pend(mp);
   $('usTit').textContent=`${i+1}.º ${a.adm}`;$('usErr').textContent='';$('usOk').disabled=false;$('usOk').textContent='Cerrar';
   $('usBody').innerHTML=`<p class="desc" style="margin-top:0">${esc(a.t)} · puesto ${i+1} de ${G.length} · nota <b>${nota(a)}</b> · ⭐ ${a.est}</p>${por}
     <table class="pthtab"><tr><th style="text-align:left">Desde el 05/12</th><th>${esc(a.adm.split(' ')[0])}</th>${b?`<th>${esc(yo?'Tú':b.adm.split(' ')[0])}</th>`:''}</tr>
     <tr><td class="ptht">Nota (1 a 10)</td><td><b>${nota(a)}</b></td>${b?`<td><b>${nota(b)}</b></td>`:''}</tr>
-    ${PM.map(([n,k,d])=>`<tr><td class="ptht">${n}</td><td>${txt(A,k,d)}</td>${b?`<td>${txt(B,k,d)}</td>`:''}</tr>`).join('')}
-    <tr><td class="ptht">Hora de la primera evaluación</td><td>${hm(A.hora)}</td>${b?`<td>${hm(B.hora)}</td>`:''}</tr></table>
+    ${PM.map(([n,k,d])=>{const f=m=>k==='apert'?sino(m):txt(m,k,d);return `<tr><td class="ptht">${k==='apert'?'Puntual en la apertura (antes de las 12:00)':n}</td><td>${f(A)}</td>${b?`<td>${f(B)}</td>`:''}</tr>`}).join('')}</table>
     <p style="margin:10px 0 0">${P.length?`<b>${yo?'Para subir te falta corregir':'Le falta corregir'}:</b> ${esc(P.join(' · '))}.`:`✅ ${yo?'No tienes':'No tiene'} pendientes hasta esta hora.`}</p>
-    <p class="desc" style="margin:8px 0 0">La nota promedia cada día el pare técnico y las evaluaciones. No cuenta ventas ni las calificaciones que ellas ponen. Se mide desde el 05/12/2026 (máximo los últimos 7 días); ⭐ = estrellas ganadas.${A.desc?` Días de descanso no contados: ${A.desc}.`:''}</p>`;
-  $('mUser').classList.add('show');$('usOk').onclick=()=>$('mUser').classList.remove('show')}
+    <p class="desc" style="margin:8px 0 0">La nota promedia cada día el pare técnico y las evaluaciones. Solo se exigen evaluaciones a quienes trabajan ese día (según Horarios o, si no está lleno, el pare técnico). No cuenta ventas ni las calificaciones que ellas ponen. Se mide desde el 05/12/2026 (máximo los últimos 7 días); ⭐ = estrellas ganadas.${A.desc?` Días de descanso no contados: ${A.desc}.`:''}</p>`;
+  $('usCancel').style.display='none';$('mUser').classList.add('show');$('usOk').onclick=()=>{$('mUser').classList.remove('show');$('usCancel').style.display=''}}
 // --- Estrellas: automáticas cada semana (lunes a domingo cerrada) y otorgadas a mano ---
 const EST_REGLAS={mejor:'🏆 Mejor gestión de la semana',impecable:'⭐ Semana impecable: en sus días de trabajo, todo el pare técnico a tiempo y todas las evaluaciones de apertura hechas',ppto:'💰 Cumplimiento del presupuesto',reco:'🌟 Reconocimiento especial',otro:'✨ Otro'};
 function semanasCerradas(n){const L=[];const d=new Date(hoyISO()+'T12:00');const dow=(d.getDay()+6)%7;const lunes=new Date(d);lunes.setDate(d.getDate()-dow);
   for(let k=1;k<=n;k++){const ini=new Date(lunes);ini.setDate(lunes.getDate()-7*k);const dias=[];for(let i=0;i<7;i++){const x=new Date(ini);x.setDate(ini.getDate()+i);dias.push(diaLocal(x.toISOString()))}L.push(dias)}return L}
 const EST_DESDE='2026-12-07';// las estrellas automáticas empiezan con la primera semana completa con todas las funciones
-async function generarEstrellas(){if(!(ROL()==='admin'||ROL()==='local'))return 0;await ptCargarTodo();const todo=await idbAll(),EVs=todo.filter(e=>e.tipo==='colaborador'&&!estaBorrado(e));let n=0;
+async function generarEstrellas(){if(!(ROL()==='admin'||ROL()==='local'))return 0;await ptCargarTodo();await hrCargar();const todo=await idbAll(),EVs=todo.filter(e=>e.tipo==='colaborador'&&!estaBorrado(e));let n=0;
   for(const dias of semanasCerradas(4)){if(dias[0]<EST_DESDE)continue;
     for(const t of tiendasAct()){const ad=admDeT(t);if(!ad)continue;const X=dias.map(d=>gsDia(t,d,PT.all,EVs));
       // Semana impecable (solo ejecución y puntualidad, no resultados): 35 reportes del pare sin ninguno faltante y como máximo 1 fuera de hora,
@@ -4152,19 +4156,19 @@ function estOtorgar(){const T=tiendasAct();$('usTit').textContent='⭐ Otorgar e
 const EH_MANANA=12;// antes de las 12:00 = evaluación de apertura
 async function loadEvHoy(){const r=ROL();if(!['admin','local','director'].includes(r))return;if(!$('ehDia').value)$('ehDia').value=hoyISO();const dia=$('ehDia').value,hoy=dia===hoyISO();
   const s=getSes();let T=tiendasAct().filter(t=>!esBodegaN(t));if(r==='director'&&s&&Array.isArray(s.tiendas)&&s.tiendas.length)T=T.filter(t=>s.tiendas.includes(t));
-  const E=(await idbAll()).filter(e=>e.tipo==='colaborador'&&!estaBorrado(e)&&diaLocal(e.fechaHora)===dia);const ahora=new Date(),hN=ahora.getHours()+ahora.getMinutes()/60;
+  await ptCargarTodo();await hrCargar();const E=(await idbAll()).filter(e=>e.tipo==='colaborador'&&!estaBorrado(e)&&diaLocal(e.fechaHora)===dia);const ahora=new Date(),hN=ahora.getHours()+ahora.getMinutes()/60;
   let ok=0,ven=0;
   const filas=T.map(t=>{const L=E.filter(e=>e.tienda===t).sort((a,b)=>a.fechaHora.localeCompare(b.fechaHora));const man=L.filter(e=>new Date(e.fechaHora).getHours()<EH_MANANA),tar=L.filter(e=>new Date(e.fechaHora).getHours()>=EH_MANANA);
-    const nV=activos('personas').filter(x=>x.tienda===t&&perfilDe(x)==='colaborador').length,nE=new Set(L.map(e=>(e.nombres+' '+e.apellidos).trim().toUpperCase())).size;
+    const Q=gsEsperados(t,dia,PT.all.find(e=>e.id==='PT-'+slug(t)+'-'+dia)),nV=Q.n,nE=new Set(L.map(e=>(e.nombres+' '+e.apellidos).trim().toUpperCase())).size;
     const vencM=!hoy||hN>=11;if(vencM){ven++;if(man.length)ok++}
     const hh=e=>{const d=new Date(e.fechaHora);return pad(d.getHours())+':'+pad(d.getMinutes())};
     const cM=man.length?`<td class="pthok">✓ ${man.length}<small>desde ${hh(man[0])}</small></td>`:vencM?'<td class="pthno">✗</td>':'<td class="pthfut">·</td>';
     const cT=tar.length?`<td class="pthok">✓ ${tar.length}<small>desde ${hh(tar[0])}</small></td>`:(hoy&&hN<15)?'<td class="pthfut">·</td>':'<td class="pthfut">—</td>';
     const prom=L.length?Math.round(L.reduce((a,e)=>a+(e.calificacionFinal||0),0)/L.length):null;
-    return `<tr data-eht="${esc(t)}"><td class="ptht">${esc(t)}</td>${cM}${cT}<td class="${nV&&nE>=nV?'pthok':nE?'pthw':'pthno'}">${nE}/${nV||'?'}</td><td>${prom==null?'—':prom+'%'}</td></tr>`}).join('');
+    return `<tr data-eht="${esc(t)}"><td class="ptht">${esc(t)}</td>${cM}${cT}<td class="${nV&&nE>=nV?'pthok':nE?'pthw':'pthno'}">${nE}/${nV||'?'}${gsFuera(Q)}</td><td>${prom==null?'—':prom+'%'}</td></tr>`}).join('');
   $('ehPanel').innerHTML=`<p class="desc" style="margin:0 0 8px">Evaluación de apertura hecha: <b>${ok} de ${ven}</b> tiendas${ven?` (${Math.round(ok/ven*100)}%)`:''}${hoy&&hN<11?' · la de apertura se marca como no hecha desde las 11:00':''}</p>
     <div style="overflow-x:auto"><table class="pthtab"><tr><th>Tienda</th><th>Apertura<br>(antes 12:00)</th><th>Tarde<br>(ingreso)</th><th>Asesores<br>evaluados</th><th>Prom.</th></tr>${filas}</table></div>
-    <p class="desc" style="margin:6px 0 0">✓ hecho (cuántas evaluaciones y desde qué hora) · <span class="neg">✗</span> no se hizo · · aún no toca. "Asesores evaluados" compara con los vendedores registrados en la tienda. Toca una tienda para ver sus evaluaciones del día.</p>`;
+    <p class="desc" style="margin:6px 0 0">✓ hecho (cuántas evaluaciones y desde qué hora) · <span class="neg">✗</span> no se hizo · · aún no toca. "Asesores evaluados" compara con quienes trabajan ese día (módulo Horarios o, si no está lleno, los vendedores del pare técnico). Toca una tienda para ver sus evaluaciones del día.</p>`;
   document.querySelectorAll('[data-eht]').forEach(el=>el.onclick=()=>{show('hist');setTimeout(()=>{$('h-tienda').value=el.dataset.eht;$('h-desde').value=dia;$('h-hasta').value=dia;$('h-tipo').value='colaborador';paintHist()},300)})}
 $('ehDia').onchange=loadEvHoy;$('ehAct').onclick=async()=>{$('ehAct').textContent='⏳';try{await sincronizar(false)}catch(e){}$('ehAct').textContent='🔄 Actualizar';loadEvHoy();toast(SYNC_ERR?'⚠️ Sin conexión con la nube':'✓ Actualizado')};
 // ---------------- Enviar a la PC / Importar en la PC ----------------
