@@ -219,7 +219,7 @@ nav.tabs button{font-size:12px;line-height:1.25;padding:8px 2px}
 <body>
 <div id="bRespaldo" class="hidden no-print" style="position:fixed;left:12px;right:12px;bottom:14px;z-index:60;background:#1f2a1f;color:#fff;border-radius:14px;padding:12px 14px;font-size:14px;box-shadow:0 6px 20px rgba(0,0,0,.25);cursor:pointer;max-width:620px;margin:auto"></div>
 <header class="top">
-  <div><div class="brand">Gestión Tiendas</div><div class="sub"><span id="hdrSub">Evaluación de Administradores de Tienda</span> · <b>v48</b></div></div>
+  <div><div class="brand">Gestión Tiendas</div><div class="sub"><span id="hdrSub">Evaluación de Administradores de Tienda</span> · <b>v51</b></div></div>
   <div class="sp"></div>
   <button id="btnCel" title="Abrir en celular">📱 Celular</button>
 </header>
@@ -238,6 +238,7 @@ nav.tabs button{font-size:12px;line-height:1.25;padding:8px 2px}
   <button data-v="inc" data-mod="inc">📋<br>Incidencias</button>
   <button data-v="hor" data-mod="hor">🗓️<br>Horarios</button>
   <button data-v="gest" data-mod="gest">🏅<br>Gestión</button>
+  <button data-v="inv" data-mod="inv">🔫<br>Inventario</button>
   <button data-v="aj" data-mod="all">⚙️<br>Ajustes</button>
 </nav>
 
@@ -248,12 +249,18 @@ nav.tabs button{font-size:12px;line-height:1.25;padding:8px 2px}
   <div class="card hidden" id="podioW"></div>
   <button class="tile" data-ir="eval"><span class="ti">📋</span><b>Evaluación de tiendas</b><span>Evaluar administradores de tienda y vendedores, historial, reportes y compromisos.</span></button>
   <button class="tile" data-ir="cajas" id="tileCajas"><span class="ti">📦</span><b>Control de cajas</b><span>Despacho por cajas y recepción ciega, con fotos, conciliación y Excel para Latinium.</span></button>
+  <button class="tile" data-ir="inv" id="tileInv"><span class="ti">🔫</span><b>Toma de inventario</b><span>Pistolea toda la tienda y recibe un Excel para cruzarlo con el Kardex del día.</span></button>
   <button class="tile" data-ir="gest" id="tileGest"><span class="ti">🏅</span><b>Gestión de administradores</b><span>Calificación diaria de 1 a 10 de cada administrador de tienda: pare técnico y evaluaciones del día.</span></button>
   <button class="tile" data-ir="inc" id="tileInc"><span class="ti">📋</span><b>Incidencias</b><span>Seguimiento del personal (capacitación, feedback, one-to-one, roleplay, llamados) e incidencias de la tienda.</span></button>
   <button class="tile" data-ir="hor" id="tileHor"><span class="ti">🗓️</span><b>Horarios</b><span>Horario mensual del personal, 40 horas semanales, días libres y alertas de apertura y cierre. En prueba.</span></button>
   <button class="tile" data-ir="pare" id="tilePare"><span class="ti">⏱️</span><b>Pare técnico</b><span>Metas de venta por corte de cada vendedor, cierre, deuda acumulada y reporte de cumplimiento.</span></button>
 </section>
 <section id="view-hor" class="hidden"><div id="horBody"></div></section>
+<section id="view-inv" class="hidden">
+  <div class="card"><h2>🔫 Toma de inventario</h2><label class="f">Tienda</label><select class="t" id="invTienda"></select>
+    <details style="margin-top:8px"><summary style="cursor:pointer;color:var(--mut);font-size:13px">¿Cómo se hace?</summary><ol class="desc" style="padding-left:18px"><li>Conecta la pistola al celular con el adaptador.</li><li>Empieza un conteo y pistolea cada unidad. Para cajas con varias iguales usa «Poner cantidad».</li><li>Al terminar, toca «Enviar Excel» y elige el correo.</li><li>En la computadora abre el Excel, copia todo el Kardex del día y pégalo en la hoja KARDEX, celda A1.</li><li>Revisa las hojas DIFERENCIAS y NO PISTOLEADOS.</li></ol></details></div>
+  <div id="invMain"></div>
+</section>
 <section id="view-pare" class="hidden">
   <div class="card"><h2>⏱️ Pare técnico</h2>
     <div class="row2"><div><label class="f">Tienda</label><select class="t" id="ptTienda"></select></div><div><label class="f">Fecha</label><input class="t" type="date" id="ptFecha"></div></div>
@@ -3695,10 +3702,10 @@ async function escanearCamara(titulo,cb){
 const CRC_T=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0}return t})();
 function crc32(u){let c=0xFFFFFFFF;for(let i=0;i<u.length;i++)c=CRC_T[(c^u[i])&255]^(c>>>8);return (c^0xFFFFFFFF)>>>0}
 function zipear(files){const enc=new TextEncoder(),parts=[],cen=[];let off=0;const d=new Date(),dt=((d.getFullYear()-1980)<<9)|((d.getMonth()+1)<<5)|d.getDate(),tm=(d.getHours()<<11)|(d.getMinutes()<<5)|(d.getSeconds()>>1);
-  for(const f of files){const nm=enc.encode(f.name),data=typeof f.data==='string'?enc.encode(f.data):f.data,crc=crc32(data);
-    const h=new DataView(new ArrayBuffer(30));h.setUint32(0,0x04034b50,true);h.setUint16(4,20,true);h.setUint16(6,0x0800,true);h.setUint16(8,0,true);h.setUint16(10,tm,true);h.setUint16(12,dt,true);h.setUint32(14,crc,true);h.setUint32(18,data.length,true);h.setUint32(22,data.length,true);h.setUint16(26,nm.length,true);h.setUint16(28,0,true);
+  for(const f of files){const nm=enc.encode(f.name),raw=typeof f.data==='string'?enc.encode(f.data):f.data,crc=crc32(raw),data=f.comp||raw,met=f.comp?8:0;
+    const h=new DataView(new ArrayBuffer(30));h.setUint32(0,0x04034b50,true);h.setUint16(4,20,true);h.setUint16(6,0x0800,true);h.setUint16(8,met,true);h.setUint16(10,tm,true);h.setUint16(12,dt,true);h.setUint32(14,crc,true);h.setUint32(18,data.length,true);h.setUint32(22,raw.length,true);h.setUint16(26,nm.length,true);h.setUint16(28,0,true);
     parts.push(new Uint8Array(h.buffer),nm,data);
-    const c=new DataView(new ArrayBuffer(46));c.setUint32(0,0x02014b50,true);c.setUint16(4,20,true);c.setUint16(6,20,true);c.setUint16(8,0x0800,true);c.setUint16(10,0,true);c.setUint16(12,tm,true);c.setUint16(14,dt,true);c.setUint32(16,crc,true);c.setUint32(20,data.length,true);c.setUint32(24,data.length,true);c.setUint16(28,nm.length,true);c.setUint32(42,off,true);
+    const c=new DataView(new ArrayBuffer(46));c.setUint32(0,0x02014b50,true);c.setUint16(4,20,true);c.setUint16(6,20,true);c.setUint16(8,0x0800,true);c.setUint16(10,met,true);c.setUint16(12,tm,true);c.setUint16(14,dt,true);c.setUint32(16,crc,true);c.setUint32(20,data.length,true);c.setUint32(24,raw.length,true);c.setUint16(28,nm.length,true);c.setUint32(42,off,true);
     cen.push(new Uint8Array(c.buffer),nm);off+=30+nm.length+data.length}
   const cs=cen.reduce((s,x)=>s+x.length,0),e=new DataView(new ArrayBuffer(22));e.setUint32(0,0x06054b50,true);e.setUint16(8,files.length,true);e.setUint16(10,files.length,true);e.setUint32(12,cs,true);e.setUint32(16,off,true);
   const all=[...parts,...cen,new Uint8Array(e.buffer)],out=new Uint8Array(all.reduce((s,x)=>s+x.length,0));let p=0;all.forEach(x=>{out.set(x,p);p+=x.length});return out}
@@ -4254,16 +4261,176 @@ function hrDocMes(t,mes){return hrPag(`Horario ${t} · ${mes.slice(5)}/${mes.sli
 function hrStandalone(e){if(e.sub!=='sem')return hrPag('Reglas de horario · '+e.tienda,`<pre>${esc(JSON.stringify(e.h))}</pre>`);
   return hrPag(`Horario ${e.tienda} · semana del ${hrCorta(e.semana)}`,`<table class="hrt">${Object.entries(e.dias).map(([p,D])=>`<tr><td class="n">${esc((e.nombres||{})[p]||p)}</td>${HR_DIAS.map((d,i)=>{const x=D[i];return `<td>${d.slice(0,3)}<br>${!x?'—':x.l?'LIBRE':esc(x.e+' - '+x.s)}</td>`}).join('')}</tr>`).join('')}</table>`)}
 
+// ================= TOMA DE INVENTARIO =================
+// El conteo queda solo en este dispositivo: no se sube a la nube y no usa stock, precios ni maestro.
+const INV={t:null,a:null,h:[],buf:'',bt:0};
+const invRol=()=>['admin','local','responsable'].includes(ROL());
+const invKey=t=>'inv_'+t;
+const invGuardar=()=>kvSet(invKey(INV.t),{a:INV.a,h:INV.h});
+const invBodega=t=>String(t).normalize('NFD').replace(/[̀-ͯ]/g,'');
+function invTotales(c){const m=new Map();c.l.forEach(x=>{let r=m.get(x.c);if(!r){r={c:x.c,q:0,z:new Set(),t:x.t};m.set(x.c,r)}r.q+=x.q;if(x.z)r.z.add(x.z)});return[...m.values()].filter(r=>r.q>0)}
+async function abrirInv(){
+  const L=misTiendas().filter(Boolean),sel=$('invTienda');
+  if(!L.includes(INV.t))INV.t=L[0]||null;
+  sel.innerHTML=L.map(t=>`<option${t===INV.t?' selected':''}>${esc(t)}</option>`).join('');
+  sel.onchange=()=>{INV.t=sel.value;abrirInv()};
+  if(!INV.t){$('invMain').innerHTML='<div class="card"><p class="desc">No tienes una tienda asignada.</p></div>';return}
+  const d=await kvGet(invKey(INV.t))||{};INV.a=d.a||null;INV.h=d.h||[];pintarInv();
+}
+function pintarInv(){
+  const c=INV.a,M=$('invMain');
+  if(!c){
+    M.innerHTML=`<button class="btn" style="width:100%;font-size:17px;padding:16px;margin-bottom:14px" id="invNuevo">▶️ Empezar un conteo</button>`+
+     (INV.h.length?`<div class="card"><h2>Conteos terminados</h2>${INV.h.map((x,i)=>{const T=invTotales(x);return `<div style="border-top:1px solid #eee;padding:10px 0"><b>${fmtLocal(x.fin)}</b><div class="desc" style="margin:2px 0 8px">${T.length} códigos · ${T.reduce((a,r)=>a+r.q,0)} unidades · ${esc(x.por)}</div><div class="row2"><button class="btn" data-ienv="${i}">📧 Enviar Excel</button><button class="btn sec" data-ireab="${i}">✏️ Seguir contando</button></div></div>`}).join('')}</div>`:'');
+    $('invNuevo').onclick=async()=>{INV.a={id:'INV-'+Date.now(),tienda:INV.t,inicio:new Date().toISOString(),por:(getSes()||{}).nombre||'',zona:'',l:[]};await invGuardar();pintarInv()};
+    M.querySelectorAll('[data-ienv]').forEach(b=>b.onclick=()=>invExcel(INV.h[+b.dataset.ienv]));
+    M.querySelectorAll('[data-ireab]').forEach(b=>b.onclick=async()=>{INV.a=INV.h.splice(+b.dataset.ireab,1)[0];delete INV.a.fin;await invGuardar();pintarInv()});
+    return}
+  M.innerHTML=`<div class="card">
+    <label class="f">Zona que estás contando (opcional)</label><input class="t" id="invZona" list="invZonas" placeholder="Ej.: Bodega, Percha sartenes" value="${esc(c.zona||'')}">
+    <datalist id="invZonas">${[...new Set(c.l.map(x=>x.z).filter(Boolean))].map(z=>`<option value="${esc(z)}">`).join('')}</datalist>
+    <label class="f">Pistolea aquí</label><input class="t" id="invCod" autocomplete="off" autocapitalize="characters" inputmode="none" enterkeyhint="done" placeholder="Esperando la pistola…" style="font-size:20px;border:2px solid #84cc16">
+    <div class="row2" style="margin-top:8px"><button class="btn sec" id="invTecla">⌨️ Escribir a mano</button><button class="btn sec" id="invCam">📷 Usar cámara</button></div>
+    <div id="invUlt" style="margin-top:12px"></div></div>
+   <div class="card"><div id="invRes"></div><input class="t" id="invFil" placeholder="Buscar un código en este conteo"><div id="invLista"></div></div>
+   <button class="btn" style="width:100%;font-size:17px;padding:16px;margin-bottom:10px" id="invFin">✅ Terminar y enviar Excel</button>
+   <button class="btn danger" style="width:100%;margin-bottom:14px" id="invAnular">🗑️ Descartar este conteo</button>`;
+  const inp=$('invCod');
+  $('invZona').onchange=()=>{c.zona=$('invZona').value.trim();invGuardar();inp.focus()};
+  inp.onkeydown=e=>{if(e.key==='Enter'||(e.key==='Tab'&&inp.value.trim())){e.preventDefault();const v=inp.value;inp.value='';invLeer(v)}};
+  $('invTecla').onclick=()=>{const m=inp.inputMode==='none';inp.inputMode=m?'text':'none';inp.placeholder=m?'Escribe el código y pulsa Enter':'Esperando la pistola…';$('invTecla').textContent=m?'🔫 Volver a la pistola':'⌨️ Escribir a mano';inp.blur();setTimeout(()=>inp.focus(),50)};
+  $('invCam').onclick=()=>escanearCamara('Escanea el código del producto',v=>invLeer(v));
+  $('invFil').oninput=invLista;
+  $('invFin').onclick=async()=>{const T=invTotales(c);if(!T.length){toast('Todavía no has contado nada');return}
+    if(!confirm(`¿Terminar el conteo de ${INV.t}?\n${T.length} códigos · ${T.reduce((a,r)=>a+r.q,0)} unidades`))return;
+    c.zona=$('invZona').value.trim();c.fin=new Date().toISOString();INV.h.unshift(c);INV.h=INV.h.slice(0,10);INV.a=null;await invGuardar();pintarInv();window.scrollTo(0,0);toast('Conteo guardado. Pulsa «Enviar Excel».',4000)};
+  $('invAnular').onclick=async()=>{if(c.l.length&&!confirm('¿Descartar TODO este conteo? No se puede recuperar.'))return;INV.a=null;await invGuardar();pintarInv()};
+  invUltimo();invLista();setTimeout(()=>inp.focus(),50);
+}
+function invLeer(v){
+  const c=INV.a;if(!c)return;v=String(v||'').trim().toUpperCase();if(!v)return;
+  if(v.length<4||v.length>20||/^CJ-|^HTTP/.test(v)){pitido(false);$('invUlt').innerHTML=`<div class="mensaje error">✖ Lectura no válida: ${esc(v.slice(0,40))}. Vuelve a pistolear.</div>`;return}
+  const z=$('invZona');c.zona=z?z.value.trim():c.zona;
+  c.l.push({c:v,q:1,z:c.zona,t:new Date().toISOString()});invGuardar();pitido(true);invUltimo();invLista();
+}
+function invUltimo(){
+  const c=INV.a,U=$('invUlt');if(!U)return;const x=c.l[c.l.length-1];if(!x){U.innerHTML='';return}
+  const tot=c.l.reduce((a,y)=>a+(y.c===x.c?y.q:0),0);
+  U.innerHTML=`<div style="background:#f0fdd9;border-radius:12px;padding:12px;text-align:center"><div style="font-size:13px">Último leído</div><div style="font-size:20px;font-weight:800;word-break:break-all">${esc(x.c)}</div><div style="font-size:42px;font-weight:800;line-height:1.1">${tot}</div><div style="font-size:12px">unidades de este código</div>
+   <div class="row2" style="margin-top:8px"><button class="btn sec" id="invCant">🔢 Poner cantidad</button><button class="btn sec" id="invDes">↩️ Deshacer</button></div></div>`;
+  $('invCant').onclick=()=>invCantidad(x.c);
+  $('invDes').onclick=()=>{c.l.pop();invGuardar();invUltimo();invLista();$('invCod').focus()};
+}
+function invCantidad(cod){
+  const c=INV.a,tot=c.l.reduce((a,y)=>a+(y.c===cod?y.q:0),0);
+  const r=prompt(`Cantidad TOTAL contada de ${cod}\n(ahora: ${tot}). Escribe 0 para quitarlo.`,tot);if(r===null){$('invCod').focus();return}
+  const n=Number(r.trim());if(!/^\d+$/.test(r.trim())||n>99999){toast('Escribe un número entero');return}
+  if(n!==tot){if(n===0)c.l=c.l.filter(y=>y.c!==cod);else c.l.push({c:cod,q:n-tot,z:c.zona,t:new Date().toISOString(),manual:1})}
+  invGuardar();invUltimo();invLista();$('invCod').focus();
+}
+function invLista(){
+  const T=invTotales(INV.a),f=($('invFil').value||'').trim().toUpperCase();
+  $('invRes').innerHTML=`<h2>${T.reduce((a,r)=>a+r.q,0)} unidades · ${T.length} códigos</h2>`;
+  const V=T.reverse().filter(r=>!f||r.c.includes(f)).slice(0,30);
+  $('invLista').innerHTML=V.map(r=>`<div data-icod="${esc(r.c)}" style="display:flex;justify-content:space-between;gap:8px;padding:9px 0;border-top:1px solid #eee;cursor:pointer"><span style="word-break:break-all">${esc(r.c)}<small style="display:block;color:#777">${esc([...r.z].join(', '))}</small></span><b>${r.q} ✏️</b></div>`).join('')+(T.length>30&&!f?'<p class="desc">Se muestran 30 códigos; usa el buscador para ver otro. El Excel los lleva todos.</p>':'');
+  $('invLista').querySelectorAll('[data-icod]').forEach(d=>d.onclick=()=>invCantidad(d.dataset.icod));
+}
+// La pistola también funciona si el cursor no está en la casilla
+document.addEventListener('keydown',e=>{if($('view-inv').classList.contains('hidden')||!INV.a||document.querySelector('.modal.show'))return;const tg=e.target;if(tg&&/INPUT|TEXTAREA|SELECT/.test(tg.tagName))return;
+  const n=Date.now();if(n-INV.bt>150)INV.buf='';INV.bt=n;
+  if(e.key==='Enter'){const v=INV.buf;INV.buf='';if(v.length>=4){e.preventDefault();invLeer(v)}}else if(e.key.length===1)INV.buf+=e.key});
+
+// ---- Excel de cruce con el Kardex ----
+const INV_MAXK=60000,INV_MAXN=3000;
+function invLibro(c){
+  const T=invTotales(c),N=T.length,bod=invBodega(c.tienda);
+  const t=(r,v,s)=>`<c r="${r}" t="inlineStr"${s?` s="${s}"`:''}><is><t xml:space="preserve">${xmlEsc(v)}</t></is></c>`;
+  const n=(r,v,s)=>`<c r="${r}"${s?` s="${s}"`:''}><v>${v}</v></c>`;
+  const f=(r,x,s,str)=>`<c r="${r}"${s?` s="${s}"`:''}${str?' t="str"':''}><f>${xmlEsc(x)}</f></c>`;
+  const row=(i,cs)=>`<row r="${i}">${cs.join('')}</row>`;
+  const hoja=(rows,{cols='',freeze=0,extra=''}={})=>`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">${freeze?`<sheetViews><sheetView workbookViewId="0"><pane ySplit="${freeze}" topLeftCell="A${freeze+1}" state="frozen"/></sheetView></sheetViews>`:''}${cols}<sheetData>${rows.join('')}</sheetData>${extra}</worksheet>`;
+  const anchos=a=>`<cols>${a.map((w,i)=>`<col min="${i+1}" max="${i+1}" width="${Math.abs(w)}" customWidth="1"${w<0?' hidden="1"':''}/>`).join('')}</cols>`;
+  // CONTEO
+  const conteo=[row(1,['Codigo leido','Cantidad','Zonas','Primera lectura'].map((v,i)=>t(colL(i)+1,v,1)))].concat(T.map((r,i)=>{const k=i+2;return row(k,[t('A'+k,r.c,2),n('B'+k,r.q),t('C'+k,[...r.z].join(', ')),t('D'+k,fmtLocal(r.t))])}));
+  // DIFERENCIAS
+  const ini=8,fin=ini+Math.max(N,1)-1,rg=x=>`$${x}$${ini}:$${x}$${fin}`;
+  const dif=[
+    row(1,[t('A1',`TOMA DE INVENTARIO · ${c.tienda} · ${fmtLocal(c.inicio)} · ${c.por}`,3)]),
+    row(2,[t('A2','Bodega en el Kardex:',1),t('B2',bod,4)]),
+    row(3,[f('A3','IF(COUNTA(KARDEX!$A$1:$AF$2)=0,"PASO 1: copia todo el Kardex del dia y pegalo en la hoja KARDEX, celda A1",IF(ISERROR(AUX!$C$1+AUX!$C$2+AUX!$C$3+AUX!$C$4),"REVISA: la fila 1 de KARDEX debe tener los titulos Codigo, Descripcion, Saldo y Bodega",IF(COUNTIF(kBod,$B$2)=0,"REVISA: el Kardex no tiene filas de la bodega escrita en B2","LISTO: Kardex cargado")))',3,1)]),
+    row(4,[t('A4','Códigos contados:',1),n('B4',N),t('C4','OK:'),f('D4',`COUNTIF(${rg('G')},"OK")`),t('E4','Faltantes:'),f('F4',`COUNTIF(${rg('G')},"FALTANTE")+B6`),t('G4','Sobrantes:'),f('H4',`COUNTIF(${rg('G')},"SOBRANTE")+COUNTIF(${rg('G')},"NO ESTA EN KARDEX")`)]),
+    row(5,[t('A5','Unidades contadas:',1),f('B5','SUM(CONTEO!$B:$B)'),t('C5','Unidades faltantes:'),f('D5',`-SUMIF(${rg('F')},"<0")+SUM('NO PISTOLEADOS'!$D$5:$D$${4+INV_MAXN})`),t('E5','Unidades sobrantes:'),f('F5',`SUMIF(${rg('F')},">0")`)]),
+    row(6,[t('A6','Con saldo y sin pistolear:',1),f('B6','IF(LEFT($A$3,5)="LISTO",MAX(AUX!$A:$A),"")')]),
+    row(7,['Código leído','Código Kardex','Descripción','Saldo sistema','Contado','Diferencia','Resultado','Observación'].map((v,i)=>t(colL(i)+7,v,1)))
+  ].concat(T.map((r,i)=>{const k=ini+i,ok='LEFT($A$3,5)="LISTO"',nd=`AND(J${k}="",K${k}="")`;return row(k,[
+    t('A'+k,r.c,2),
+    f('B'+k,`IF(NOT(${ok}),"",IF(J${k}<>"",INDEX(kCod,J${k}),IF(K${k}<>"",INDEX(kCod,K${k}),"-")))`,0,1),
+    f('C'+k,`IF(NOT(${ok}),"",IF(J${k}<>"",INDEX(kDesc,J${k}),IF(K${k}<>"",INDEX(kDesc,K${k}),"-")))`,0,1),
+    f('D'+k,`IF(NOT(${ok}),"",IF(J${k}<>"",SUMIFS(kSaldo,kBod,$B$2,kDesc,L${k}&" *"),IF(K${k}<>"",SUMIFS(kSaldo,kBod,$B$2,kCod,L${k}),0)))`),
+    f('E'+k,`CONTEO!B${i+2}`),
+    f('F'+k,`IF(NOT(${ok}),"",E${k}-D${k})`),
+    f('G'+k,`IF(NOT(${ok}),"",IF(${nd},"NO ESTA EN KARDEX",IF(F${k}=0,"OK",IF(F${k}<0,"FALTANTE","SOBRANTE"))))`,0,1),
+    f('H'+k,`IF(NOT(${ok}),"",IF(J${k}="","",IF(COUNTIFS(kBod,$B$2,kDesc,L${k}&" *",kSaldo,"<>0")>1,"Varios codigos con saldo y el mismo EAN: se sumaron","")))`,0,1),
+    f('J'+k,`IFERROR(MATCH(L${k}&" *",kDesc,0),"")`),
+    f('K'+k,`IF(J${k}<>"","",IFERROR(MATCH(L${k},kCod,0),""))`),
+    f('L'+k,`IF(OR(ISNUMBER(MATCH(A${k}&" *",kDesc,0)),ISNUMBER(MATCH(A${k},kCod,0)),LEFT(A${k},1)<>"0"),A${k},MID(A${k},2,40))`,0,1)])}));
+  const cf=(txt,id,pr)=>`<cfRule type="cellIs" dxfId="${id}" priority="${pr}" operator="equal"><formula>"${txt}"</formula></cfRule>`;
+  const difX=`<autoFilter ref="A7:H${fin}"/><mergeCells count="2"><mergeCell ref="A1:H1"/><mergeCell ref="A3:H3"/></mergeCells><conditionalFormatting sqref="G${ini}:G${fin}">${cf('FALTANTE',0,1)}${cf('SOBRANTE',1,2)}${cf('NO ESTA EN KARDEX',1,3)}${cf('OK',2,4)}</conditionalFormatting>`;
+  // NO PISTOLEADOS
+  const np=[row(1,[t('A1','Productos con saldo en el sistema que NO se pistolearon (faltantes completos)',3)]),
+    row(2,[f('A2',`IF(LEFT(DIFERENCIAS!$A$3,5)<>"LISTO",DIFERENCIAS!$A$3,IF(MAX(AUX!$A:$A)>${INV_MAXN},"ATENCION: hay mas de ${INV_MAXN}; solo se listan los primeros",MAX(AUX!$A:$A)&" productos"))`,0,1)]),
+    row(4,['Código Kardex','EAN','Descripción','Saldo sistema'].map((v,i)=>t(colL(i)+4,v,1)))];
+  for(let i=1;i<=INV_MAXN;i++){const k=i+4,g=`$F${k}=""`;np.push(row(k,[
+    f('A'+k,`IF(${g},"",INDEX(kCod,$F${k}))`,0,1),f('B'+k,`IF(${g},"",LEFT(TRIM(C${k}),FIND(" ",TRIM(C${k})&" ")-1))`,0,1),
+    f('C'+k,`IF(${g},"",INDEX(kDesc,$F${k}))`,0,1),f('D'+k,`IF(${g},"",INDEX(kSaldo,$F${k}))`),
+    f('F'+k,`IFERROR(MATCH(${i},AUX!$A$1:$A$${INV_MAXK+1},0),"")`)]))}
+  // AUX: numera las filas del Kardex de la tienda con saldo que no se contaron
+  const celda=col=>`INDEX(KARDEX!$A2:$AF2,1,$C$${col})`,tok=`LEFT(TRIM(${celda(2)}),FIND(" ",TRIM(${celda(2)})&" ")-1)`,L=`CONTEO!$A$2:$A$${Math.max(N,1)+1}`;
+  const fa=`N(A1)+IFERROR(IF(${celda(4)}=DIFERENCIAS!$B$2,IF(N(${celda(3)})>0,IF(OR(ISNUMBER(MATCH(${tok},${L},0)),ISNUMBER(MATCH("0"&${tok},${L},0)),ISNUMBER(MATCH(TRIM(${celda(1)}),${L},0))),0,1),0),0),0)`;
+  const heads=['Codigo','Descripcion','Saldo','Bodega'],aux=[];
+  for(let k=1;k<=INV_MAXK+1;k++){const cs=[];
+    if(k===1)cs.push(n('A1',0));else if(k===2)cs.push(`<c r="A2"><f t="shared" ref="A2:A${INV_MAXK+1}" si="0">${xmlEsc(fa)}</f></c>`);else cs.push(`<c r="A${k}"><f t="shared" si="0"/></c>`);
+    if(k<=4)cs.push(f('C'+k,`MATCH("${heads[k-1]}",KARDEX!$A$1:$AF$1,0)`));
+    aux.push(row(k,cs))}
+  const NOMS=['KARDEX','DIFERENCIAS','NO PISTOLEADOS','CONTEO','AUX'];
+  const HOJAS=[hoja([]),hoja(dif,{cols:anchos([22,14,62,13,10,11,20,40,3,-8,-8,-8]),freeze:7,extra:difX}),hoja(np,{cols:anchos([16,16,70,13,3,-8]),freeze:4}),hoja(conteo,{cols:anchos([22,10,30,22]),freeze:1}),hoja(aux)];
+  const rk=col=>`INDEX(KARDEX!$A$1:$AF$${INV_MAXK+1},0,AUX!$C$${col})`;
+  const X='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>',R='http://schemas.openxmlformats.org/officeDocument/2006/relationships',S='http://schemas.openxmlformats.org/spreadsheetml/2006/main';
+  const fill=c=>`<fill><patternFill patternType="solid"><fgColor rgb="${c}"/><bgColor rgb="${c}"/></patternFill></fill>`;
+  return[
+    {name:'[Content_Types].xml',data:X+`<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>${HOJAS.map((h,i)=>`<Override PartName="/xl/worksheets/sheet${i+1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join('')}</Types>`},
+    {name:'_rels/.rels',data:X+`<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="${R}/officeDocument" Target="xl/workbook.xml"/></Relationships>`},
+    {name:'xl/workbook.xml',data:X+`<workbook xmlns="${S}" xmlns:r="${R}"><bookViews><workbookView activeTab="0"/></bookViews><sheets>${NOMS.map((h,i)=>`<sheet name="${h}" sheetId="${i+1}"${h==='AUX'?' state="hidden"':''} r:id="rId${i+1}"/>`).join('')}</sheets><definedNames><definedName name="kBod">${rk(4)}</definedName><definedName name="kCod">${rk(1)}</definedName><definedName name="kDesc">${rk(2)}</definedName><definedName name="kSaldo">${rk(3)}</definedName></definedNames><calcPr calcId="191029" fullCalcOnLoad="1"/></workbook>`},
+    {name:'xl/_rels/workbook.xml.rels',data:X+`<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${HOJAS.map((h,i)=>`<Relationship Id="rId${i+1}" Type="${R}/worksheet" Target="worksheets/sheet${i+1}.xml"/>`).join('')}<Relationship Id="rId9" Type="${R}/styles" Target="styles.xml"/></Relationships>`},
+    {name:'xl/styles.xml',data:X+`<styleSheet xmlns="${S}"><fonts count="3"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="13"/><name val="Calibri"/></font></fonts><fills count="4"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill>${fill('FFD9F99D')}${fill('FFFEF08A')}</fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="5"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1"/><xf numFmtId="49" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="0" fontId="2" fillId="0" borderId="0" xfId="0" applyFont="1"/><xf numFmtId="49" fontId="1" fillId="3" borderId="0" xfId="0" applyFont="1" applyFill="1" applyNumberFormat="1"/></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles><dxfs count="3">${['FFFECACA','FFFEF08A','FFD9F99D'].map(c=>`<dxf>${fill(c)}</dxf>`).join('')}</dxfs></styleSheet>`},
+    ...HOJAS.map((h,i)=>({name:`xl/worksheets/sheet${i+1}.xml`,data:h}))];
+}
+async function comprimirXlsx(files){
+  if(typeof CompressionStream==='undefined')return files;
+  try{const enc=new TextEncoder();return await Promise.all(files.map(async f=>{const data=enc.encode(f.data);const comp=new Uint8Array(await new Response(new Blob([data]).stream().pipeThrough(new CompressionStream('deflate-raw'))).arrayBuffer());return{name:f.name,data,comp}}))}catch(e){return files}
+}
+const INV_LISTO={};
+async function invExcel(c){
+  const d=new Date(c.inicio),nom=`Inventario ${invBodega(limpio(c.tienda))} ${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())} ${pad(d.getHours())}${pad(d.getMinutes())}.xlsx`;
+  const k=c.id+c.fin;
+  // El celular solo deja abrir "Compartir" justo después de tocar: si preparar tardó, se pide un segundo toque
+  const t0=Date.now();
+  if(!INV_LISTO[k]){toast('Preparando el Excel…',8000);await new Promise(r=>setTimeout(r,50));INV_LISTO[k]=zipear(await comprimirXlsx(invLibro(c)))}
+  const tipo='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+  if(navigator.share&&Date.now()-t0>800){toast('Excel listo. Toca otra vez «Enviar Excel».',5000);return}
+  await compartirArchivo(nom,INV_LISTO[k],tipo,nom.replace('.xlsx',''));
+}
+
 // ---------------- Navegación ----------------
 let MODULO='eval';
 function show(v){
-  if(v==='evhoy')MODULO='eval';if(v==='hor')MODULO='hor';if(v==='gest')MODULO='gest';if(v==='inc'||v==='incf'||v==='incdoc')MODULO='inc';else if(v==='pare'||v==='ptdoc'||v==='ptrep'||v==='pthist')MODULO='pare';else if(v==='cajas'||v==='caja'||v==='cjxls')MODULO='cajas';else if(['form','colab','doc','hist','rep','comp'].includes(v))MODULO='eval';
+  if(v==='evhoy')MODULO='eval';if(v==='inv')MODULO='inv';if(v==='hor')MODULO='hor';if(v==='gest')MODULO='gest';if(v==='inc'||v==='incf'||v==='incdoc')MODULO='inc';else if(v==='pare'||v==='ptdoc'||v==='ptrep'||v==='pthist')MODULO='pare';else if(v==='cajas'||v==='caja'||v==='cjxls')MODULO='cajas';else if(['form','colab','doc','hist','rep','comp'].includes(v))MODULO='eval';
   if(v==='home')MODULO='home';
   document.querySelectorAll('nav.tabs button').forEach(b=>b.classList.toggle('offmod',!(b.dataset.mod==='all'||b.dataset.mod===MODULO)));
-  $('hdrSub').textContent=MODULO==='hor'?'Horarios':MODULO==='gest'?'Gestión de administradores':MODULO==='inc'?'Incidencias':MODULO==='cajas'?'Control de cajas':MODULO==='pare'?'Pare técnico':MODULO==='home'?'Inicio':'Evaluación de tiendas';
-  if(v==='home'){setTimeout(pintarPodio,50);const s=getSes();$('homeHola').textContent='Hola'+(s?', '+s.nombre.split(' ')[0]:'')+' 👋';$('tilePare').classList.toggle('hidden',ROL()==='evaluador'||ROL()==='bodega');$('tileHor').classList.toggle('hidden',!['admin','local','responsable','director'].includes(ROL()));$('tileInc').classList.toggle('hidden',!['admin','local','responsable','director'].includes(ROL()));$('tileGest').classList.toggle('hidden',!['admin','local','director'].includes(ROL()));$('tileCajas').classList.toggle('hidden',!['admin','local','responsable','bodega'].includes(ROL()));document.querySelector('[data-ir="eval"]').classList.toggle('hidden',ROL()==='bodega')}
+  $('hdrSub').textContent=MODULO==='inv'?'Toma de inventario':MODULO==='hor'?'Horarios':MODULO==='gest'?'Gestión de administradores':MODULO==='inc'?'Incidencias':MODULO==='cajas'?'Control de cajas':MODULO==='pare'?'Pare técnico':MODULO==='home'?'Inicio':'Evaluación de tiendas';
+  if(v==='home'){setTimeout(pintarPodio,50);const s=getSes();$('homeHola').textContent='Hola'+(s?', '+s.nombre.split(' ')[0]:'')+' 👋';$('tilePare').classList.toggle('hidden',ROL()==='evaluador'||ROL()==='bodega');$('tileHor').classList.toggle('hidden',!['admin','local','responsable','director'].includes(ROL()));$('tileInc').classList.toggle('hidden',!['admin','local','responsable','director'].includes(ROL()));$('tileInv').classList.toggle('hidden',!invRol());$('tileGest').classList.toggle('hidden',!['admin','local','director'].includes(ROL()));$('tileCajas').classList.toggle('hidden',!['admin','local','responsable','bodega'].includes(ROL()));document.querySelector('[data-ir="eval"]').classList.toggle('hidden',ROL()==='bodega')}
   if(v==='form'&&(ROL()==='responsable'||((ROL()==='admin'||ROL()==='local')&&MODO==='colab')))v='colab';
-  ['home','hor','gest','evhoy','inc','incf','incdoc','pare','pthist','ptrep','ptdoc','cajas','caja','cjxls','form','colab','doc','hist','rep','comp','aj'].forEach(x=>$('view-'+x).classList.toggle('hidden',x!==v));
+  ['home','inv','hor','gest','evhoy','inc','incf','incdoc','pare','pthist','ptrep','ptdoc','cajas','caja','cjxls','form','colab','doc','hist','rep','comp','aj'].forEach(x=>$('view-'+x).classList.toggle('hidden',x!==v));
   document.querySelectorAll('nav.tabs button').forEach(b=>b.classList.toggle('on',b.dataset.v===v||(v==='colab'&&b.dataset.v==='form')));
   $('totalbar').classList.toggle('hidden',v!=='form');$('totalbarC').classList.toggle('hidden',v!=='colab');
   document.querySelectorAll('[data-modo]').forEach(b=>b.classList.toggle('on',b.dataset.modo===v));
@@ -4279,6 +4446,7 @@ function show(v){
   if(v==='hor')abrirHor();
   if(v==='evhoy')loadEvHoy();
   if(v==='gest')loadGest();
+  if(v==='inv')abrirInv();
   $('tabEvHoy').classList.toggle('hidden',!['admin','local','director'].includes(ROL()));
   if(v==='incf')setTimeout(()=>document.querySelectorAll('#incForm canvas[data-sig]').forEach(c=>c._resize&&c._resize()),30);
   if(v==='cajas')abrirCajas();
@@ -4289,7 +4457,7 @@ function show(v){
 }
 let MODO=(function(){try{return localStorage.getItem('ev_modo')||'form'}catch(e){return'form'}})();
 document.querySelectorAll('nav.tabs button').forEach(b=>b.onclick=()=>show(b.dataset.v));
-document.querySelectorAll('[data-ir]').forEach(b=>b.onclick=()=>{if(b.dataset.ir==='hor')show('hor');else if(b.dataset.ir==='gest')show('gest');else if(b.dataset.ir==='inc')show('inc');else if(b.dataset.ir==='cajas')show('cajas');else if(b.dataset.ir==='pare')show(ROL()==='director'?'ptrep':'pare');else show(['admin','local','director'].includes(ROL())?'evhoy':'form')});
+document.querySelectorAll('[data-ir]').forEach(b=>b.onclick=()=>{if(b.dataset.ir==='hor')show('hor');else if(b.dataset.ir==='inv')show('inv');else if(b.dataset.ir==='gest')show('gest');else if(b.dataset.ir==='inc')show('inc');else if(b.dataset.ir==='cajas')show('cajas');else if(b.dataset.ir==='pare')show(ROL()==='director'?'ptrep':'pare');else show(['admin','local','director'].includes(ROL())?'evhoy':'form')});
 document.querySelectorAll('[data-modo]').forEach(b=>b.onclick=()=>{MODO=b.dataset.modo;try{localStorage.setItem('ev_modo',MODO)}catch(e){}show(MODO)});
 $('btnFinalizar').onclick=finalizar;
 $('btnPrint').onclick=()=>window.print();
