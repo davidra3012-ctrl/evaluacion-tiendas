@@ -208,12 +208,18 @@ nav.tabs button{font-size:12px;line-height:1.25;padding:8px 2px}
 .inctipos{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:6px}.inctipos button{border:1px solid #d4d4d4;background:#fff;border-radius:10px;padding:8px 4px;font-size:12px;line-height:1.3}.inctipos button.on{background:#84cc16;color:#fff;border-color:#65a30d;font-weight:700}.incases{display:flex;flex-direction:column;gap:4px;max-height:220px;overflow:auto;border:1px solid #eee;border-radius:10px;padding:8px}.incases label{display:flex;gap:8px;align-items:center;font-size:14px}.incrub{display:flex;justify-content:space-between;align-items:center;gap:6px;padding:4px 0;font-size:13px}.incrub button{width:34px;height:34px;border:1px solid #d4d4d4;border-radius:8px;background:#fff;margin-left:2px}.incrub button.on{background:#84cc16;color:#fff;font-weight:700}.incfic{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:6px;font-size:13px}.incfotos>div{position:relative}.incfotos>div button{position:absolute;top:2px;right:2px;border:0;border-radius:50%;width:22px;height:22px;background:#0009;color:#fff}
 .ocrbar{height:8px;background:#eee;border-radius:4px;overflow:hidden}.ocrbar i{display:block;height:100%;width:0;background:#65a30d;transition:width .3s}.ocrf{border-top:1px solid #eee;padding:8px 0}.ocrn{font-weight:700;font-size:13px;margin-bottom:4px}.ocrok{color:#1f9d55;font-size:13px;margin:4px 0}.ocrmal{color:#c2410c;font-size:13px;margin:4px 0}
 .vok{display:block;color:#1f9d55;font-size:12px}.vwarn{display:block;color:#c2410c;font-size:12px}
+.hrsems{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px;margin-bottom:8px}.hrsems button{flex:0 0 auto;border:1px solid var(--ln);background:#fff;border-radius:10px;padding:8px 10px;font-size:12px;line-height:1.9}.hrsems button.on{border:2px solid var(--or);font-weight:700}
+.hrp{display:inline-block;border-radius:20px;padding:0 8px;font-size:12px;font-weight:700;background:#eee;color:#555;line-height:1.7}.hrp.r{background:#fde2e2;color:#b91c1c}.hrp.a{background:#fef3c7;color:#92400e}.hrp.ok{background:#dcfce7;color:#166534}
+.hral{border-radius:8px;padding:7px 9px;margin:5px 0;font-size:13px}.hral.r{background:#fde2e2;color:#8f1d1d}.hral.a{background:#fef3c7;color:#7c3f06}.hral.i{background:#e0f2fe;color:#075985}.hral.ok{background:#dcfce7;color:#166534}
+.hrper summary{cursor:pointer}.hrper summary .desc{display:block;margin:2px 0}.hrbar{height:6px;background:#eee;border-radius:3px;overflow:hidden}.hrbar i{display:block;height:100%}
+.hrd{display:grid;grid-template-columns:70px minmax(0,1fr);gap:6px;align-items:center;padding:8px 0;border-top:1px solid #eee}.hrdn{font-weight:700;font-size:13px}.hrdn small{display:block;font-weight:400;color:var(--mut)}.hrhs{grid-column:2;display:flex;gap:6px;align-items:center}.hrhs input{min-width:0;flex:1;width:0;padding:10px 4px;font-size:15px}.hrhs input::-webkit-calendar-picker-indicator{margin:0;padding:0}.hrd select{min-width:0}#hrCfgW summary{cursor:pointer;padding:6px 0;font-weight:700}
+.hrscroll{overflow-x:auto}.hrt{border-collapse:collapse;font-size:11px;width:100%;min-width:560px}.hrt th,.hrt td{border:1px solid #ddd;padding:4px;text-align:center}.hrt td.n{text-align:left;font-weight:700}.hrt td.l{background:#ecfccb;font-weight:700}.hrt td.v{color:#aaa}
 </style>
 </head>
 <body>
 <div id="bRespaldo" class="hidden no-print" style="position:fixed;left:12px;right:12px;bottom:14px;z-index:60;background:#1f2a1f;color:#fff;border-radius:14px;padding:12px 14px;font-size:14px;box-shadow:0 6px 20px rgba(0,0,0,.25);cursor:pointer;max-width:620px;margin:auto"></div>
 <header class="top">
-  <div><div class="brand">Gestión Tiendas</div><div class="sub"><span id="hdrSub">Evaluación de Administradores de Tienda</span> · <b>v47</b></div></div>
+  <div><div class="brand">Gestión Tiendas</div><div class="sub"><span id="hdrSub">Evaluación de Administradores de Tienda</span> · <b>v48</b></div></div>
   <div class="sp"></div>
   <button id="btnCel" title="Abrir en celular">📱 Celular</button>
 </header>
@@ -230,6 +236,7 @@ nav.tabs button{font-size:12px;line-height:1.25;padding:8px 2px}
   <button data-v="cajas" data-mod="cajas">📦<br>Cajas</button>
   <button data-v="cjxls" data-mod="cajas">📄<br>Excel</button>
   <button data-v="inc" data-mod="inc">📋<br>Incidencias</button>
+  <button data-v="hor" data-mod="hor">🗓️<br>Horarios</button>
   <button data-v="gest" data-mod="gest">🏅<br>Gestión</button>
   <button data-v="aj" data-mod="all">⚙️<br>Ajustes</button>
 </nav>
@@ -243,8 +250,10 @@ nav.tabs button{font-size:12px;line-height:1.25;padding:8px 2px}
   <button class="tile" data-ir="cajas" id="tileCajas"><span class="ti">📦</span><b>Control de cajas</b><span>Despacho por cajas y recepción ciega, con fotos, conciliación y Excel para Latinium.</span></button>
   <button class="tile" data-ir="gest" id="tileGest"><span class="ti">🏅</span><b>Gestión de administradores</b><span>Calificación diaria de 1 a 10 de cada administrador de tienda: pare técnico y evaluaciones del día.</span></button>
   <button class="tile" data-ir="inc" id="tileInc"><span class="ti">📋</span><b>Incidencias</b><span>Seguimiento del personal (capacitación, feedback, one-to-one, roleplay, llamados) e incidencias de la tienda.</span></button>
+  <button class="tile" data-ir="hor" id="tileHor"><span class="ti">🗓️</span><b>Horarios</b><span>Horario mensual del personal, 40 horas semanales, días libres y alertas de apertura y cierre. En prueba.</span></button>
   <button class="tile" data-ir="pare" id="tilePare"><span class="ti">⏱️</span><b>Pare técnico</b><span>Metas de venta por corte de cada vendedor, cierre, deuda acumulada y reporte de cumplimiento.</span></button>
 </section>
+<section id="view-hor" class="hidden"><div id="horBody"></div></section>
 <section id="view-pare" class="hidden">
   <div class="card"><h2>⏱️ Pare técnico</h2>
     <div class="row2"><div><label class="f">Tienda</label><select class="t" id="ptTienda"></select></div><div><label class="f">Fecha</label><input class="t" type="date" id="ptFecha"></div></div>
@@ -2051,13 +2060,13 @@ async function kvGet(k){const d=await idb();return new Promise(res=>{const q=d.t
 async function kvSet(k,v){const d=await idb();return new Promise(res=>{const t=d.transaction('kv','readwrite');t.objectStore('kv').put(v,k);t.oncomplete=()=>res();t.onerror=()=>res()})}
 const DIAS=['domingo','lunes','martes','miércoles','jueves','viernes','sábado'];
 const limpio=t=>String(t||'Sin tienda').replace(/[\\/:*?"<>|]/g,'').trim()||'Sin tienda';
-function nombreBase(ev){if(ev.tipo==='caja')return ev.id;if(ev.tipo==='estrella')return ev.id;if(ev.tipo==='incidencia'){const d=new Date(ev.fechaHora);return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}_${ev.clase==='personal'?ev.sub:'tienda-'+ev.cat}_${ev.id}`}if(ev.tipo==='pare')return `${ev.fecha}_${DIAS[new Date(ev.fecha+'T12:00').getDay()]}_pare-tecnico`;const d=new Date(ev.fechaHora);return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}_${DIAS[d.getDay()]}_${ev.tipo==='colaborador'?limpio((ev.apellidos+' '+ev.nombres).trim()):limpio(ev.tienda)}_${pad(d.getHours())}h${pad(d.getMinutes())}m${pad(d.getSeconds())}s`}
+function nombreBase(ev){if(ev.tipo==='horario')return ev.id;if(ev.tipo==='caja')return ev.id;if(ev.tipo==='estrella')return ev.id;if(ev.tipo==='incidencia'){const d=new Date(ev.fechaHora);return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}_${ev.clase==='personal'?ev.sub:'tienda-'+ev.cat}_${ev.id}`}if(ev.tipo==='pare')return `${ev.fecha}_${DIAS[new Date(ev.fecha+'T12:00').getDay()]}_pare-tecnico`;const d=new Date(ev.fechaHora);return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}_${DIAS[d.getDay()]}_${ev.tipo==='colaborador'?limpio((ev.apellidos+' '+ev.nombres).trim()):limpio(ev.tienda)}_${pad(d.getHours())}h${pad(d.getMinutes())}m${pad(d.getSeconds())}s`}
 function descargar(nombre,contenido,tipo){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([contenido],{type:tipo}));a.download=nombre;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500)}
 async function compartirArchivo(nombre,contenido,tipo,titulo){
   try{const f=new File([contenido],nombre,{type:tipo});if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:titulo});return true}}catch(e){if(e&&e.name==='AbortError')return false}
   descargar(nombre,contenido,tipo);toast('Archivo descargado: '+nombre,4000);return true;
 }
-function docStandalone(ev){if(ev.tipo==='estrella')return `<!DOCTYPE html><meta charset="utf-8"><p>⭐ ${esc(ev.nombre)} · ${esc(ev.tienda)} · ${esc(ev.motivo||'')} ${esc(ev.nota||'')}</p>`;if(ev.tipo==='incidencia')return incStandalone(ev);if(ev.tipo==='pare')return ptStandalone(ev);if(ev.tipo==='caja')return cajaHTML(ev);
+function docStandalone(ev){if(ev.tipo==='horario')return hrStandalone(ev);if(ev.tipo==='estrella')return `<!DOCTYPE html><meta charset="utf-8"><p>⭐ ${esc(ev.nombre)} · ${esc(ev.tienda)} · ${esc(ev.motivo||'')} ${esc(ev.nota||'')}</p>`;if(ev.tipo==='incidencia')return incStandalone(ev);if(ev.tipo==='pare')return ptStandalone(ev);if(ev.tipo==='caja')return cajaHTML(ev);
   const css=document.querySelector('style').textContent;const paper=css.slice(css.indexOf('/*PAPER*/'),css.indexOf('/*ENDPAPER*/'));
   return `<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Evaluación ${esc(ev.tienda)} ${fmtFecha(ev.fechaHora)}</title><style>body{margin:0;padding:14px;background:#fff}${paper}@page{size:A4;margin:9mm}@media print{body{padding:0}.paper{min-width:0}}</style></head><body>${docHTML(ev)}</body></html>`;
 }
@@ -2322,7 +2331,7 @@ function repoPropio(){return NUBE.repo}
 let USUARIOS=[],USR_SHA=null;
 const usrActivos=()=>USUARIOS.filter(u=>!u.del);
 function reposLectura(){return[NUBE.repo]}
-function visibles(L){L=L.filter(e=>e.tipo!=='pare'&&e.tipo!=='caja'&&e.tipo!=='incidencia'&&e.tipo!=='estrella');const s=getSes();if(!s)return L;if(s.rol==='bodega')return[];
+function visibles(L){L=L.filter(e=>e.tipo!=='horario'&&e.tipo!=='pare'&&e.tipo!=='caja'&&e.tipo!=='incidencia'&&e.tipo!=='estrella');const s=getSes();if(!s)return L;if(s.rol==='bodega')return[];
   if(s.rol==='evaluador')return L.filter(e=>e.evaluadorUsuario===s.usuario);
   if(s.rol==='responsable')return L.filter(e=>e.tipo==='colaborador'&&(s.tiendas||[]).includes(e.tienda));
   if(s.rol==='director'&&Array.isArray(s.tiendas)&&s.tiendas.length)return L.filter(e=>s.tiendas.includes(e.tienda));return L}
@@ -2340,7 +2349,7 @@ async function gh(path,opt,repo){opt=opt||{};
 function b64utf8(s){const b=new TextEncoder().encode(s);let bin='';for(let i=0;i<b.length;i+=0x8000)bin+=String.fromCharCode.apply(null,b.subarray(i,i+0x8000));return btoa(bin)}
 function utf8b64(b64){const bin=atob(String(b64).replace(/\s/g,''));const u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);return new TextDecoder().decode(u)}
 const jsonLimpio=ev=>JSON.stringify(ev,(k,v)=>k&&k[0]==='_'?undefined:v);
-const rutaNube=(ev,ext)=>ev.tipo==='caja'?`datos/cajas/${ev.id}${ext}`:`datos/${limpio(ev.tienda)}/${ev.tipo==='colaborador'?'colaboradores/':ev.tipo==='pare'?'pare-tecnico/':ev.tipo==='incidencia'?'incidencias/':ev.tipo==='estrella'?'estrellas/':''}${nombreBase(ev)}${ext}`;
+const rutaNube=(ev,ext)=>ev.tipo==='caja'?`datos/cajas/${ev.id}${ext}`:`datos/${limpio(ev.tienda)}/${ev.tipo==='colaborador'?'colaboradores/':ev.tipo==='pare'?'pare-tecnico/':ev.tipo==='incidencia'?'incidencias/':ev.tipo==='estrella'?'estrellas/':ev.tipo==='horario'?'horarios/':''}${nombreBase(ev)}${ext}`;
 const encPath=p=>p.split('/').map(encodeURIComponent).join('/');
 async function putFile(path,content,sha,msg,repo){
   const body={message:msg,content:b64utf8(content),branch:NUBE.branch};if(sha)body.sha=sha;
@@ -2371,8 +2380,8 @@ async function sincronizar(silencio){
       if(e.tipo==='caja'){if(!LLAVE)continue;try{const rm=await leerRemoto(rutaNube(e,'.json'),repo);if(rm&&rm.obj.enc){const o=unirCaja(e,await descifrarObj(rm.obj));Object.keys(o).forEach(k=>{if(k[0]!=='_')e[k]=o[k]});e._sha=rm.sha}}catch(x){}
         e._sha=await putFile(rutaNube(e,'.json'),JSON.stringify(await cifrarObj(JSON.parse(jsonLimpio(e)))),e._sha,`Caja ${e.id}`,repo);e._html=true;e._repo=repo;e._sync=true;await idbPut(e);sub++;continue}
       if(e.tipo==='pare'){try{const rm=await leerRemoto(rutaNube(e,'.json'),repo);if(rm&&rm.sha!==e._sha&&rm.obj&&rm.obj.id===e.id){const m=ptMezclar(e,rm.obj);Object.keys(m).forEach(k=>{if(k[0]!=='_')e[k]=m[k]})}if(rm)e._sha=rm.sha}catch(x){}}
-      e._sha=await putFile(rutaNube(e,'.json'),jsonLimpio(e),e._sha,(e.tipo==='pare'?`Pare técnico ${e.tienda} ${e.fecha}`:`Evaluación ${e.tienda} ${fmtFecha(e.fechaHora)} ${fmtHora(e.fechaHora)}`),repo);
-      if(!e._html){try{await putFile(rutaNube(e,'.html'),docStandalone(e),null,`Documento ${e.tienda} ${fmtFecha(e.fechaHora)}`,repo);e._html=true}catch(x){}}
+      e._sha=await putFile(rutaNube(e,'.json'),jsonLimpio(e),e._sha,(e.tipo==='horario'?`Horario ${e.tienda} ${e.semana||'reglas'}`:e.tipo==='pare'?`Pare técnico ${e.tienda} ${e.fecha}`:`Evaluación ${e.tienda} ${fmtFecha(e.fechaHora)} ${fmtHora(e.fechaHora)}`),repo);
+      if(!e._html&&e.tipo!=='horario'){try{await putFile(rutaNube(e,'.html'),docStandalone(e),null,`Documento ${e.tienda} ${fmtFecha(e.fechaHora)}`,repo);e._html=true}catch(x){}}
       e._repo=repo;e._sync=true;await idbPut(e);sub++;
     }
     // 2) bajar de cada repositorio visible
@@ -2403,7 +2412,7 @@ async function sincronizar(silencio){
   if(!SYNC_ERR&&!$('view-aj').classList.contains('hidden')&&$('gLista'))pintarGente();
   if(!SYNC_ERR&&ROL()==='admin'&&!window._migrando){window._migrando=1;try{await migrarPersonas()}catch(e){}window._migrando=0}
   if(!silencio&&(sub||baj))toast(`☁️ ${sub?sub+' subida(s) ':''}${baj?baj+' descargada(s)':''}`.trim());
-  if((sub||baj)){if(!$('view-hist').classList.contains('hidden'))loadHist();if(!$('view-rep').classList.contains('hidden'))loadRep();if(!$('view-comp').classList.contains('hidden'))loadComp();if(!$('view-ptrep').classList.contains('hidden'))loadPtRep();if(!$('view-inc').classList.contains('hidden'))abrirInc();if(!$('view-evhoy').classList.contains('hidden'))loadEvHoy();if(!$('view-gest').classList.contains('hidden'))loadGest();if(!$('view-pare').classList.contains('hidden')&&!(document.activeElement&&document.activeElement.closest&&document.activeElement.closest('#view-pare input,#mUser')))ptCambiar();if(!$('view-pthist').classList.contains('hidden'))loadPtHist();if(!$('view-cajas').classList.contains('hidden')&&!document.activeElement.matches('#view-cajas input'))abrirCajas();if(!$('view-caja').classList.contains('hidden')&&!document.activeElement.matches('#view-caja input'))cjCargar().then(pintarCaja);if(!$('view-cjxls').classList.contains('hidden'))cjCargar().then(pintarXls);if(!$('view-pare').classList.contains('hidden')&&!(document.activeElement&&document.activeElement.matches('#view-pare input[inputmode],#view-pare input[data-ptx]')))abrirPare();}
+  if((sub||baj)){if(!$('view-hist').classList.contains('hidden'))loadHist();if(!$('view-rep').classList.contains('hidden'))loadRep();if(!$('view-comp').classList.contains('hidden'))loadComp();if(!$('view-ptrep').classList.contains('hidden'))loadPtRep();if(!$('view-inc').classList.contains('hidden'))abrirInc();if(!$('view-hor').classList.contains('hidden')&&!(document.activeElement&&document.activeElement.closest&&document.activeElement.closest('#view-hor input,#view-hor select')))abrirHor();if(!$('view-evhoy').classList.contains('hidden'))loadEvHoy();if(!$('view-gest').classList.contains('hidden'))loadGest();if(!$('view-pare').classList.contains('hidden')&&!(document.activeElement&&document.activeElement.closest&&document.activeElement.closest('#view-pare input,#mUser')))ptCambiar();if(!$('view-pthist').classList.contains('hidden'))loadPtHist();if(!$('view-cajas').classList.contains('hidden')&&!document.activeElement.matches('#view-cajas input'))abrirCajas();if(!$('view-caja').classList.contains('hidden')&&!document.activeElement.matches('#view-caja input'))cjCargar().then(pintarCaja);if(!$('view-cjxls').classList.contains('hidden'))cjCargar().then(pintarXls);if(!$('view-pare').classList.contains('hidden')&&!(document.activeElement&&document.activeElement.matches('#view-pare input[inputmode],#view-pare input[data-ptx]')))abrirPare();}
 }
 async function copiarConfAEvaluadores(){
   const hechos=(await kvGet('confCopias'))||{};const key=confKey(CONF);let cambio=false;
@@ -3766,7 +3775,7 @@ async function aplicarBorrados(tree,repo){const it=tree.find(x=>x.path===BORR_PA
   try{const g=await gh('/git/blobs/'+it.sha,null,repo);if(!g.ok)return;const o=JSON.parse(utf8b64((await g.json()).content)),ids=o.ids||[];BORRADOS=new Set(ids);BORR_T=o.t||{};await kvSet('borrados',ids);await kvSet('borradosT',BORR_T);await kvSet('borradosSha',it.sha);
     for(const e of await idbAll())if(estaBorrado(e))await idbDel(e.id)}catch(e){}}
 // ---------------- Señal de sincronización de cada usuario ----------------
-let TREE0=[],ESTADOS={};const VERSION_APP='v47';
+let TREE0=[],ESTADOS={};const VERSION_APP='v48';
 async function senalSync(tree){
   const s=getSes();if(!s||!s.usuario)return;
   const todos=await idbAll();const mios=visibles(todos);const pend=todos.filter(e=>!e._sync).length;
@@ -4095,7 +4104,7 @@ async function guardarEnCarpetas(auto){
       if(ev.tipo==='caja'){for(const [lug,sub] of [[ev.origen,'enviadas'],[ev.destino,'recibidas']]){let d=await root.getDirectoryHandle(limpio(lug),{create:true});d=await d.getDirectoryHandle('cajas',{create:true});d=await d.getDirectoryHandle(sub,{create:true});
           for(const [ext,txt] of [['.json',jsonLimpio(ev)],['.html',cajaHTML(ev)]]){const fh=await d.getFileHandle(ev.id+ext,{create:true});const w=await fh.createWritable();await w.write(txt);await w.close()}}
         bk[ev.id]=ev._sha||ev.id;n++;continue}
-      let dir=await root.getDirectoryHandle(limpio(ev.tienda),{create:true});if(ev.tipo==='colaborador'||ev.tipo==='pare'||ev.tipo==='incidencia'||ev.tipo==='estrella')dir=await dir.getDirectoryHandle(ev.tipo==='pare'?'pare-tecnico':ev.tipo==='incidencia'?'incidencias':ev.tipo==='estrella'?'estrellas':'colaboradores',{create:true});const base=nombreBase(ev);
+      let dir=await root.getDirectoryHandle(limpio(ev.tienda),{create:true});if(ev.tipo==='horario')dir=await dir.getDirectoryHandle('horarios',{create:true});else if(ev.tipo==='colaborador'||ev.tipo==='pare'||ev.tipo==='incidencia'||ev.tipo==='estrella')dir=await dir.getDirectoryHandle(ev.tipo==='pare'?'pare-tecnico':ev.tipo==='incidencia'?'incidencias':ev.tipo==='estrella'?'estrellas':'colaboradores',{create:true});const base=nombreBase(ev);
       const esc1=async(ext,txt)=>{const fh=await dir.getFileHandle(base+ext,{create:true});const w=await fh.createWritable();await w.write(txt);await w.close()};
       await esc1('.json',JSON.stringify(ev));try{await esc1('.html',docStandalone(ev))}catch(x){console.warn('Documento no generado',ev.id,x)}
       bk[ev.id]=ev._sha||ev.id;n++;
@@ -4107,16 +4116,154 @@ async function guardarEnCarpetas(auto){
 $('impGo').onclick=guardarEnCarpetas;
 $('btnShare').onclick=()=>currentDoc&&compartirArchivo(nombreBase(currentDoc)+'.html',docStandalone(currentDoc),'text/html','Evaluación '+currentDoc.tienda);
 
+// ================= HORARIOS =================
+// La administradora arma el horario; la app solo calcula horas y marca las alertas. No genera horarios.
+const HR_DIAS=['Domingo','Lunes','Martes','Miércoles','Jueves','Viernes','Sábado'];
+const HR_FUERA=/ambato|9 de octubre/i,HR_MALL=/scala|san luis|quicentro|cci/i;
+let HR={all:[],tienda:'',mes:'2027-01',sem:'',abiertos:new Set(),cfgAbierta:false};
+const hrTiendas=()=>{const r=ROL(),s=getSes();let T=tiendasAct();if(r==='responsable')T=misTiendas();else if(r==='director'&&s&&Array.isArray(s.tiendas)&&s.tiendas.length)T=T.filter(t=>s.tiendas.includes(t));return T.filter(t=>!HR_FUERA.test(t))};
+const hrEdita=t=>esAdmin()||(ROL()==='responsable'&&misTiendas().includes(t));
+const hrSlug=t=>String(t).normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-');
+const hrIdCfg=t=>'HORCFG-'+hrSlug(t),hrIdSem=(t,s)=>'HOR-'+hrSlug(t)+'-'+s;
+const hrRec=id=>HR.all.find(e=>e.id===id);
+const hrISO=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const hrMas=(iso,n)=>{const d=new Date(iso+'T12:00');d.setDate(d.getDate()+n);return hrISO(d)};
+const hrCorta=iso=>iso.slice(8)+'/'+iso.slice(5,7);
+// Semanas de domingo a sábado cuyo sábado cae en el mes
+function hrSemanas(mes){const d=new Date(mes+'-01T12:00');d.setDate(d.getDate()+(6-d.getDay()));const L=[];while(hrISO(d).startsWith(mes)){L.push(hrMas(hrISO(d),-6));d.setDate(d.getDate()+7)}return L}
+const hrMin=h=>{const m=/^(\d{1,2}):(\d{2})/.exec(h||'');return m?+m[1]*60+ +m[2]:null};
+const hrHM=m=>{m=Math.max(0,Math.min(1439,m));return pad(Math.floor(m/60))+':'+pad(m%60)};
+const hrFmtH=m=>{const h=Math.floor(Math.abs(m)/60),r=Math.abs(m)%60;return h+' h'+(r?' '+r+' min':'')};
+const hrTipoDia=i=>i===0?'d':i>=5?'vs':'lj';
+function hrPersonas(t){return activos('personas').filter(x=>['responsable','colaborador','bodega'].includes(perfilDe(x))&&(x.tienda===t||(perfilDe(x)==='responsable'&&Array.isArray(x.tiendas)&&x.tiendas.includes(t)))).map(x=>({pid:x.id,n:nomPer(x)||x.nombres,adm:perfilDe(x)==='responsable'})).sort((a,b)=>(b.adm-a.adm)||a.n.localeCompare(b.n,'es'))}
+function hrPersona(pid){const x=activos('personas').find(p=>p.id===pid);return x?{pid,n:nomPer(x)||x.nombres,tienda:x.tienda||(x.tiendas||[])[0]||''}:null}
+function hrCfg(t){const g=hrRec(hrIdCfg(t))||{};let apoyo=g.apoyo;
+  if(apoyo===undefined&&/feria saldos/i.test(t)){const m=tiendasAct().find(n=>/mabel/i.test(n));const a=m&&hrPersonas(m).find(p=>p.adm);apoyo=a?a.pid:''}
+  return{mall:g.mall!==undefined?g.mall:HR_MALL.test(t),h:g.h||{lj:['10:00','20:00'],vs:['10:00','21:00'],d:['10:00','19:00']},alm:g.alm!==undefined?g.alm:60,sem:g.sem||40,dia:g.dia||8,cierran:g.cierran||{},apoyo:apoyo||'',ok:!!g.h}}
+const hrCierra=(c,p)=>p.adm||!!c.cierran[p.pid];
+const hrSem=(t,s)=>hrRec(hrIdSem(t,s))||{dias:{}};
+const hrDia=(w,pid,i)=>(w.dias[pid]||[])[i]||null;
+function hrHoras(x,c){if(!x||x.l)return 0;const a=hrMin(x.e),b=hrMin(x.s);if(a==null||b==null||b<=a)return 0;const d=b-a;return d>360?d-c.alm:d}
+const hrTrabaja=x=>!!(x&&!x.l&&hrMin(x.e)!=null&&hrMin(x.s)!=null&&hrMin(x.s)>hrMin(x.e));
+// Alertas de una semana: [{n:'r'|'a'|'i', t:texto, pid?, d?}]
+function hrAlertas(t,sem){const c=hrCfg(t),P=hrPersonas(t),w=hrSem(t,sem),A=[],add=(n,txt,o)=>A.push(Object.assign({n,t:txt},o||{}));
+  if(!P.length){add('a','No hay personas registradas en esta tienda.');return A}
+  for(const p of P){let min=0,lib=0,falt=0;
+    for(let i=0;i<7;i++){const x=hrDia(w,p.pid,i),o={pid:p.pid},dn=HR_DIAS[i]+' '+hrCorta(hrMas(sem,i));
+      if(!x||(!x.l&&(!x.e||!x.s))){falt++;continue}
+      if(x.l){lib++;if(i>=5)add('r',`${p.n}: tiene libre el ${dn}. Viernes y sábado nadie descansa.`,o);continue}
+      if(!hrTrabaja(x)){add('r',`${p.n}: el ${dn} la salida debe ser después de la entrada.`,o);continue}
+      const h=hrHoras(x,c);min+=h;if(h>c.dia*60)add('a',`${p.n}: el ${dn} trabaja ${hrFmtH(h)} (más de ${c.dia} h en el día).`,o)}
+    const tope=c.sem*60;
+    if(min>tope)add('r',`${p.n}: ${hrFmtH(min)} en la semana. Se pasa por ${hrFmtH(min-tope)}.`,{pid:p.pid});
+    else if(!falt&&min<tope)add('r',`${p.n}: ${hrFmtH(min)} en la semana. Le faltan ${hrFmtH(tope-min)}.`,{pid:p.pid});
+    if(lib>2)add('r',`${p.n}: tiene ${lib} días libres (son 2).`,{pid:p.pid});
+    else if(!falt&&lib<2)add('r',`${p.n}: tiene ${lib} día(s) libre(s) (son 2).`,{pid:p.pid});
+    if(falt)add('a',`${p.n}: faltan ${falt} día(s) por llenar.`,{pid:p.pid})}
+  // cobertura de la tienda, día por día
+  const apoyo=c.apoyo&&hrPersona(c.apoyo);
+  for(let i=0;i<7;i++){const[ab,ci]=c.h[hrTipoDia(i)],dn=HR_DIAS[i]+' '+hrCorta(hrMas(sem,i)),o={d:i};
+    const X=P.map(p=>({p,x:hrDia(w,p.pid,i)}));if(!X.some(y=>y.x))continue;
+    const T=X.filter(y=>hrTrabaja(y.x)),completo=X.every(y=>y.x&&(y.x.l||(y.x.e&&y.x.s))),nivel=completo?'r':'a';
+    const abre=T.filter(y=>hrMin(y.x.e)<=hrMin(ab)),cierra=T.filter(y=>hrMin(y.x.s)>=hrMin(ci)),resp=cierra.filter(y=>hrCierra(c,y.p));
+    if(!T.length)add(nivel,`${dn}: no hay nadie trabajando.`,o);
+    else{if(!abre.length)add(nivel,`${dn}: nadie entra para la apertura (${ab}).`,o);
+      if(!cierra.length)add(nivel,`${dn}: nadie se queda hasta el cierre (${ci}).`,o)}
+    if(!resp.length&&(T.length||apoyo)){
+      if(apoyo){const ws=hrSem(apoyo.tienda,sem),x=hrDia(ws,apoyo.pid,i);
+        if(x&&x.l)add('r',`${dn}: sin responsable de cierre y ${apoyo.n} (apoyo de ${apoyo.tienda}) está libre.`,o);
+        else if(hrTrabaja(x))add('i',`${dn}: el cierre queda a cargo de ${apoyo.n} (apoyo de ${apoyo.tienda}, sale ${x.s}).`,o);
+        else add('a',`${dn}: sin responsable de cierre propio. Falta que ${apoyo.tienda} llene el horario de ${apoyo.n}.`,o)}
+      else add(nivel,`${dn}: sin administradora ni supervisor al cierre (cuadre de caja).`,o)}
+    if(completo&&T.length===1&&P.length>1)add('a',`${dn}: una sola persona en todo el día (${T[0].p.n}).`,o)}
+  // si alguien de esta tienda es apoyo de cierre de otra
+  for(const ot of hrTiendasTodas().filter(n=>n!==t)){const co=hrCfg(ot),ap=P.find(p=>p.pid===co.apoyo);if(!ap)continue;const wo=hrSem(ot,sem),PO=hrPersonas(ot);
+    for(let i=0;i<7;i++){const X=PO.map(p=>({p,x:hrDia(wo,p.pid,i)}));const K=X.filter(y=>hrCierra(co,y.p));if(!K.length||!K.every(y=>y.x))continue;
+      if(X.some(y=>hrTrabaja(y.x)&&hrCierra(co,y.p)&&hrMin(y.x.s)>=hrMin(co.h[hrTipoDia(i)][1])))continue;
+      const x=hrDia(w,ap.pid,i),dn=HR_DIAS[i]+' '+hrCorta(hrMas(sem,i));
+      if(x&&x.l)add('r',`${dn}: ${ap.n} está libre, pero ${ot} necesita que haga su cierre.`,{d:i});
+      else{const otro=P.some(p=>p.pid!==ap.pid&&hrCierra(c,p)&&hrTrabaja(hrDia(w,p.pid,i))&&hrMin(hrDia(w,p.pid,i).s)>=hrMin(c.h[hrTipoDia(i)][1]));
+        add('a',`${dn}: ${ap.n} también debe cerrar ${ot}.${otro?'':' Deja otro responsable para el cierre de '+t+'.'}`,{d:i})}}}
+  return A}
+const hrTiendasTodas=()=>tiendasAct().filter(t=>!HR_FUERA.test(t));
+async function hrCargar(){HR.all=(await idbAll()).filter(e=>e.tipo==='horario'&&!estaBorrado(e))}
+async function hrAsegurarTiendas(){if(ROL()!=='admin'||!activos('tiendas').length)return;let c=false;
+  for(const[id,nombre,re]of[['t-bomboli','Bombolí',/bombol/i],['t-feria-saldos','Feria Saldos',/feria saldos/i]])
+    if(!(CONF.tiendas||[]).some(x=>x.id===id||re.test(x.nombre))){CONF.tiendas.push({id,nombre,correo:'',upd:Date.now()});c=true}
+  if(c){await guardarConf(true);refrescarListas();setTimeout(()=>sincronizar(true),300)}}
+async function abrirHor(){await hrAsegurarTiendas();await hrCargar();const T=hrTiendas();
+  if(!T.includes(HR.tienda))HR.tienda=T[0]||'';
+  const S=hrSemanas(HR.mes);if(!S.includes(HR.sem))HR.sem=S[0];hrPintar()}
+async function hrGuardar(id,base,cambio){const prev=hrRec(id);const r=prev?JSON.parse(JSON.stringify(prev)):Object.assign({id,tipo:'horario'},base);
+  cambio(r);r.upd=Date.now();r.por=(getSes()||{}).nombre||getEvaluador()||'';const k=HR.all.findIndex(e=>e.id===id);if(k<0)HR.all.push(r);else HR.all[k]=r;hrPintar();await guardarLocal(r)}
+const hrGuardarSem=fn=>hrGuardar(hrIdSem(HR.tienda,HR.sem),{sub:'sem',tienda:HR.tienda,semana:HR.sem,fechaHora:new Date(HR.sem+'T12:00').toISOString(),dias:{},nombres:{}},r=>{fn(r);for(const p of hrPersonas(r.tienda))r.nombres[p.pid]=p.n});
+const hrGuardarCfg=fn=>{const c=hrCfg(HR.tienda);return hrGuardar(hrIdCfg(HR.tienda),{sub:'cfg',tienda:HR.tienda,fechaHora:new Date().toISOString()},r=>{for(const k of ['mall','h','alm','sem','dia','cierran','apoyo'])if(r[k]===undefined)r[k]=JSON.parse(JSON.stringify(c[k]));fn(r)})};
+// Turno rápido: solo rellena las horas; se pueden cambiar a mano
+function hrTurno(k,i,c){const[ab,ci]=c.h[hrTipoDia(i)],j=c.dia*60,largo=j+(j>360?c.alm:0);
+  if(k==='L')return{l:1};if(k==='A')return{e:ab,s:hrHM(Math.min(hrMin(ci),hrMin(ab)+largo))};
+  if(k==='C')return{e:hrHM(Math.max(hrMin(ab),hrMin(ci)-largo)),s:ci};if(k==='T')return{e:ab,s:ci};if(k==='O')return{e:'',s:'',o:1};return null}
+function hrClave(x,i,c){if(!x)return'';if(x.l)return'L';if(!x.o)for(const k of ['A','C','T']){const y=hrTurno(k,i,c);if(y.e===x.e&&y.s===x.s)return k}return'O'}
+const hrPill=(A)=>{const r=A.filter(a=>a.n==='r').length,a=A.filter(a=>a.n==='a').length;return r?`<span class="hrp r">${r} ⛔</span>`:a?`<span class="hrp a">${a} ⚠️</span>`:'<span class="hrp ok">✓</span>'};
+const hrListaA=A=>['r','a','i'].flatMap(n=>A.filter(a=>a.n===n)).map(a=>`<div class="hral ${a.n}">${a.n==='r'?'⛔':a.n==='a'?'⚠️':'ℹ️'} ${esc(a.t)}</div>`).join('');
+function hrCuadro(t,sem){const c=hrCfg(t),P=hrPersonas(t),w=hrSem(t,sem);
+  return `<div class="hrscroll"><table class="hrt"><tr><th>Persona</th>${HR_DIAS.map((d,i)=>`<th>${d.slice(0,3)}<br>${hrCorta(hrMas(sem,i))}</th>`).join('')}<th>Horas</th></tr>${P.map(p=>{let m=0;const f=HR_DIAS.map((_,i)=>{const x=hrDia(w,p.pid,i);m+=hrHoras(x,c);return !x?'<td class="v">—</td>':x.l?'<td class="l">LIBRE</td>':`<td>${esc(x.e||'?')}<br>${esc(x.s||'?')}</td>`}).join('');return `<tr><td class="n">${esc(p.n)}${hrCierra(c,p)?' 🔑':''}</td>${f}<td><b style="color:${m>c.sem*60?'#d64545':m===c.sem*60?'#1f9d55':'#c2410c'}">${hrFmtH(m)}</b></td></tr>`}).join('')}</table></div>`}
+function hrPintar(){const T=hrTiendas(),box=$('horBody');if(!box)return;const y=window.scrollY;
+  if(!HR.tienda){box.innerHTML='<div class="card"><p class="desc">No hay tiendas disponibles para horarios.</p></div>';return}
+  const t=HR.tienda,c=hrCfg(t),P=hrPersonas(t),S=hrSemanas(HR.mes),sem=HR.sem,w=hrSem(t,sem),ed=hrEdita(t),dis=ed?'':'disabled',A=hrAlertas(t,sem);
+  const otros=hrTiendasTodas().filter(n=>n!==t).flatMap(n=>hrPersonas(n).filter(p=>p.adm).map(p=>({pid:p.pid,n:p.n+' · '+n})));
+  let h=`<div class="card"><h2>🗓️ Horarios</h2><p class="desc" style="margin-top:0">🧪 En prueba: se usará desde enero 2027.</p>
+   <div class="row2"><div><label class="f">Tienda</label><select class="t" id="hrTienda">${T.map(n=>`<option ${n===t?'selected':''}>${esc(n)}</option>`).join('')}</select></div><div><label class="f">Mes</label><input class="t" type="month" id="hrMes" value="${HR.mes}"></div></div>
+   <label class="f">Semana (domingo a sábado)</label><div class="hrsems">${S.map(s=>`<button data-hrsem="${s}" class="${s===sem?'on':''}">${hrCorta(s)} al ${hrCorta(hrMas(s,6))}<br>${hrRec(hrIdSem(t,s))?hrPill(hrAlertas(t,s)):'<span class="hrp">vacía</span>'}</button>`).join('')}</div>
+   <details id="hrCfgW" ${HR.cfgAbierta?'open':''}><summary>⚙️ Horario de la tienda y reglas${c.ok?'':' <span class="hrp a">revisar</span>'}</summary>
+    ${c.ok?'':'<div class="hral a">⚠️ Las horas de abajo son de ejemplo. Ponga las reales de la tienda.</div>'}
+    ${[['lj','Lunes a jueves'],['vs','Viernes y sábado'],['d','Domingo']].map(([k,l])=>`<label class="f">${l}</label><div class="row2"><div><span class="desc">Entrada</span><input class="t" type="time" data-hrh="${k}|0" value="${c.h[k][0]}" ${dis}></div><div><span class="desc">Salida (cierre)</span><input class="t" type="time" data-hrh="${k}|1" value="${c.h[k][1]}" ${dis}></div></div>`).join('')}
+    <div class="row2"><div><label class="f">Almuerzo (minutos)</label><input class="t" type="number" min="0" step="5" data-hrn="alm" value="${c.alm}" ${dis}></div><div><label class="f">Horas por semana</label><input class="t" type="number" min="1" data-hrn="sem" value="${c.sem}" ${dis}></div></div>
+    <p class="desc">El almuerzo se descuenta en turnos de más de 6 horas.</p>
+    <label class="chk"><input type="checkbox" id="hrMall" ${c.mall?'checked':''} ${dis}> Tienda de centro comercial (turnos de apertura y cierre)</label>
+    <label class="f">🔑 ¿Quién puede cerrar caja?</label>${P.map(p=>`<label class="chk"><input type="checkbox" data-hrk="${esc(p.pid)}" ${hrCierra(c,p)?'checked':''} ${p.adm||!ed?'disabled':''}> ${esc(p.n)}${p.adm?' (administrador de tienda)':''}</label>`).join('')}
+    <label class="f">Apoyo de cierre desde otra tienda (opcional)</label><select class="t" id="hrApoyo" ${dis}><option value="">Ninguno</option>${otros.map(p=>`<option value="${esc(p.pid)}" ${p.pid===c.apoyo?'selected':''}>${esc(p.n)}</option>`).join('')}</select>
+   </details></div>
+   <div class="card"><h2 style="display:flex;justify-content:space-between">Alertas de la semana ${hrPill(A)}</h2>${hrListaA(A)||'<div class="hral ok">✅ La semana cumple todas las reglas.</div>'}</div>`;
+  h+=P.map(p=>{const mias=A.filter(a=>a.pid===p.pid);let m=0,l=0;for(let i=0;i<7;i++){const x=hrDia(w,p.pid,i);m+=hrHoras(x,c);if(x&&x.l)l++}
+    return `<details class="card hrper" data-hrper="${esc(p.pid)}" ${HR.abiertos.has(p.pid)?'open':''}><summary><b>${esc(p.n)}${hrCierra(c,p)?' 🔑':''}</b> ${hrPill(mias)}<span class="desc">${hrFmtH(m)} de ${c.sem} h · ${l} libre(s)</span><div class="hrbar"><i style="width:${Math.min(100,m/(c.sem*60)*100)}%;background:${m>c.sem*60?'#d64545':m===c.sem*60?'#1f9d55':'#f59e0b'}"></i></div></summary>
+    ${HR_DIAS.map((d,i)=>{const x=hrDia(w,p.pid,i),k=hrClave(x,i,c);const ops=[['','— Sin llenar'],['L','Libre'],...(c.mall?[['A','Apertura'],['C','Cierre'],['T','Todo el día']]:[['T','Todo el día'],['A','Apertura'],['C','Cierre']]),['O','Otro horario']];
+      return `<div class="hrd"><div class="hrdn">${d.slice(0,3)} ${hrCorta(hrMas(sem,i))}${x&&!x.l?`<small>${hrFmtH(hrHoras(x,c))}</small>`:''}</div><select class="t" data-hrt="${esc(p.pid)}|${i}" ${dis}>${ops.map(([v,n])=>`<option value="${v}" ${v===k?'selected':''}>${n}</option>`).join('')}</select>${x&&!x.l?`<div class="hrhs"><input class="t" type="time" aria-label="Entrada" data-hre="${esc(p.pid)}|${i}|e" value="${esc(x.e)}" ${dis}><span>a</span><input class="t" type="time" aria-label="Salida" data-hre="${esc(p.pid)}|${i}|s" value="${esc(x.s)}" ${dis}></div>`:''}</div>`}).join('')}</details>`}).join('');
+  h+=`<div class="card"><h2>Cuadro de la semana</h2>${P.length?hrCuadro(t,sem):'<p class="desc">Agregue a los vendedores en Ajustes › Personas y usuarios.</p>'}<p class="desc">🔑 puede cerrar caja</p>
+   ${ed?'<div class="row2"><button class="btn sec" id="hrCopiar">📋 Copiar semana anterior</button><button class="btn gray" id="hrVaciar">🧹 Vaciar semana</button></div>':''}
+   <button class="btn" style="width:100%;margin-top:8px" id="hrComp">📤 Compartir horario del mes</button></div>`;
+  box.innerHTML=h;window.scrollTo(0,y);
+  const on=(q,ev,fn)=>box.querySelectorAll(q).forEach(el=>el[ev]=()=>fn(el));
+  $('hrTienda').onchange=()=>{HR.tienda=$('hrTienda').value;HR.abiertos.clear();hrPintar()};
+  $('hrMes').onchange=()=>{if(!$('hrMes').value)return;HR.mes=$('hrMes').value;HR.sem=hrSemanas(HR.mes)[0];hrPintar()};
+  on('[data-hrsem]','onclick',b=>{HR.sem=b.dataset.hrsem;hrPintar()});
+  $('hrCfgW').ontoggle=()=>{HR.cfgAbierta=$('hrCfgW').open};
+  on('.hrper','ontoggle',d=>{d.open?HR.abiertos.add(d.dataset.hrper):HR.abiertos.delete(d.dataset.hrper)});
+  on('[data-hrh]','onchange',el=>{const[k,n]=el.dataset.hrh.split('|');if(!el.value)return;hrGuardarCfg(r=>{r.h[k][+n]=el.value})});
+  on('[data-hrn]','onchange',el=>{const v=parseInt(el.value,10);if(isNaN(v)||v<0||(el.dataset.hrn==='sem'&&!v))return hrPintar();hrGuardarCfg(r=>{r[el.dataset.hrn]=v})});
+  $('hrMall').onchange=()=>{const v=$('hrMall').checked;hrGuardarCfg(r=>{r.mall=v})};
+  on('[data-hrk]','onchange',el=>{const v=el.checked;hrGuardarCfg(r=>{r.cierran[el.dataset.hrk]=v})});
+  $('hrApoyo').onchange=()=>{const v=$('hrApoyo').value;hrGuardarCfg(r=>{r.apoyo=v})};
+  on('[data-hrt]','onchange',el=>{const[pid,i]=el.dataset.hrt.split('|'),k=el.value;let v=hrTurno(k,+i,c);if(k==='O'){const x=hrDia(w,pid,+i);if(x&&!x.l)v={e:x.e,s:x.s,o:1}}hrGuardarSem(r=>{r.dias[pid]=r.dias[pid]||Array(7).fill(null);r.dias[pid][+i]=v})});
+  on('[data-hre]','onchange',el=>{const[pid,i,k]=el.dataset.hre.split('|'),v=el.value;hrGuardarSem(r=>{const x=r.dias[pid][+i];x[k]=v})});
+  if($('hrCopiar'))$('hrCopiar').onclick=()=>{const a=hrRec(hrIdSem(t,hrMas(sem,-7)));if(!a){toast('La semana anterior está vacía');return}if(hrRec(hrIdSem(t,sem))&&!confirm('¿Reemplazar esta semana con la anterior?'))return;hrGuardarSem(r=>{r.dias=JSON.parse(JSON.stringify(a.dias))})};
+  if($('hrVaciar'))$('hrVaciar').onclick=()=>{if(confirm('¿Vaciar todo el horario de esta semana?'))hrGuardarSem(r=>{r.dias={}})};
+  $('hrComp').onclick=()=>compartirArchivo(`Horario ${limpio(t)} ${HR.mes}.html`,hrDocMes(t,HR.mes),'text/html','Horario '+t)}
+const HR_CSS='.hrscroll{overflow-x:auto}.hrt{border-collapse:collapse;font-size:11px;width:100%;min-width:560px}.hrt th,.hrt td{border:1px solid #ddd;padding:4px;text-align:center}.hrt td.n{text-align:left;font-weight:700}.hrt td.l{background:#ecfccb;font-weight:700}.hrt td.v{color:#aaa}';
+const hrPag=(titulo,cuerpo)=>`<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(titulo)}</title><style>body{font-family:system-ui,Arial,sans-serif;margin:14px}${HR_CSS}@page{size:A4 landscape;margin:9mm}</style></head><body><h2>${esc(titulo)}</h2>${cuerpo}<p style="font-size:11px">🔑 puede cerrar caja</p></body></html>`;
+function hrDocMes(t,mes){return hrPag(`Horario ${t} · ${mes.slice(5)}/${mes.slice(0,4)}`,hrSemanas(mes).map(s=>{const r=hrAlertas(t,s).filter(a=>a.n==='r').length;return `<h4>Semana del ${hrCorta(s)} al ${hrCorta(hrMas(s,6))}${r?` · ⛔ ${r} regla(s) sin cumplir`:''}</h4>${hrCuadro(t,s)}`}).join(''))}
+function hrStandalone(e){if(e.sub!=='sem')return hrPag('Reglas de horario · '+e.tienda,`<pre>${esc(JSON.stringify(e.h))}</pre>`);
+  return hrPag(`Horario ${e.tienda} · semana del ${hrCorta(e.semana)}`,`<table class="hrt">${Object.entries(e.dias).map(([p,D])=>`<tr><td class="n">${esc((e.nombres||{})[p]||p)}</td>${HR_DIAS.map((d,i)=>{const x=D[i];return `<td>${d.slice(0,3)}<br>${!x?'—':x.l?'LIBRE':esc(x.e+' - '+x.s)}</td>`}).join('')}</tr>`).join('')}</table>`)}
+
 // ---------------- Navegación ----------------
 let MODULO='eval';
 function show(v){
-  if(v==='evhoy')MODULO='eval';if(v==='gest')MODULO='gest';if(v==='inc'||v==='incf'||v==='incdoc')MODULO='inc';else if(v==='pare'||v==='ptdoc'||v==='ptrep'||v==='pthist')MODULO='pare';else if(v==='cajas'||v==='caja'||v==='cjxls')MODULO='cajas';else if(['form','colab','doc','hist','rep','comp'].includes(v))MODULO='eval';
+  if(v==='evhoy')MODULO='eval';if(v==='hor')MODULO='hor';if(v==='gest')MODULO='gest';if(v==='inc'||v==='incf'||v==='incdoc')MODULO='inc';else if(v==='pare'||v==='ptdoc'||v==='ptrep'||v==='pthist')MODULO='pare';else if(v==='cajas'||v==='caja'||v==='cjxls')MODULO='cajas';else if(['form','colab','doc','hist','rep','comp'].includes(v))MODULO='eval';
   if(v==='home')MODULO='home';
   document.querySelectorAll('nav.tabs button').forEach(b=>b.classList.toggle('offmod',!(b.dataset.mod==='all'||b.dataset.mod===MODULO)));
-  $('hdrSub').textContent=MODULO==='gest'?'Gestión de administradores':MODULO==='inc'?'Incidencias':MODULO==='cajas'?'Control de cajas':MODULO==='pare'?'Pare técnico':MODULO==='home'?'Inicio':'Evaluación de tiendas';
-  if(v==='home'){setTimeout(pintarPodio,50);const s=getSes();$('homeHola').textContent='Hola'+(s?', '+s.nombre.split(' ')[0]:'')+' 👋';$('tilePare').classList.toggle('hidden',ROL()==='evaluador'||ROL()==='bodega');$('tileInc').classList.toggle('hidden',!['admin','local','responsable','director'].includes(ROL()));$('tileGest').classList.toggle('hidden',!['admin','local','director'].includes(ROL()));$('tileCajas').classList.toggle('hidden',!['admin','local','responsable','bodega'].includes(ROL()));document.querySelector('[data-ir="eval"]').classList.toggle('hidden',ROL()==='bodega')}
+  $('hdrSub').textContent=MODULO==='hor'?'Horarios':MODULO==='gest'?'Gestión de administradores':MODULO==='inc'?'Incidencias':MODULO==='cajas'?'Control de cajas':MODULO==='pare'?'Pare técnico':MODULO==='home'?'Inicio':'Evaluación de tiendas';
+  if(v==='home'){setTimeout(pintarPodio,50);const s=getSes();$('homeHola').textContent='Hola'+(s?', '+s.nombre.split(' ')[0]:'')+' 👋';$('tilePare').classList.toggle('hidden',ROL()==='evaluador'||ROL()==='bodega');$('tileHor').classList.toggle('hidden',!['admin','local','responsable','director'].includes(ROL()));$('tileInc').classList.toggle('hidden',!['admin','local','responsable','director'].includes(ROL()));$('tileGest').classList.toggle('hidden',!['admin','local','director'].includes(ROL()));$('tileCajas').classList.toggle('hidden',!['admin','local','responsable','bodega'].includes(ROL()));document.querySelector('[data-ir="eval"]').classList.toggle('hidden',ROL()==='bodega')}
   if(v==='form'&&(ROL()==='responsable'||((ROL()==='admin'||ROL()==='local')&&MODO==='colab')))v='colab';
-  ['home','gest','evhoy','inc','incf','incdoc','pare','pthist','ptrep','ptdoc','cajas','caja','cjxls','form','colab','doc','hist','rep','comp','aj'].forEach(x=>$('view-'+x).classList.toggle('hidden',x!==v));
+  ['home','hor','gest','evhoy','inc','incf','incdoc','pare','pthist','ptrep','ptdoc','cajas','caja','cjxls','form','colab','doc','hist','rep','comp','aj'].forEach(x=>$('view-'+x).classList.toggle('hidden',x!==v));
   document.querySelectorAll('nav.tabs button').forEach(b=>b.classList.toggle('on',b.dataset.v===v||(v==='colab'&&b.dataset.v==='form')));
   $('totalbar').classList.toggle('hidden',v!=='form');$('totalbarC').classList.toggle('hidden',v!=='colab');
   document.querySelectorAll('[data-modo]').forEach(b=>b.classList.toggle('on',b.dataset.modo===v));
@@ -4129,6 +4276,7 @@ function show(v){
   if(v==='ptrep')loadPtRep();
   if(v==='pthist')loadPtHist();
   if(v==='inc')abrirInc();
+  if(v==='hor')abrirHor();
   if(v==='evhoy')loadEvHoy();
   if(v==='gest')loadGest();
   $('tabEvHoy').classList.toggle('hidden',!['admin','local','director'].includes(ROL()));
@@ -4141,7 +4289,7 @@ function show(v){
 }
 let MODO=(function(){try{return localStorage.getItem('ev_modo')||'form'}catch(e){return'form'}})();
 document.querySelectorAll('nav.tabs button').forEach(b=>b.onclick=()=>show(b.dataset.v));
-document.querySelectorAll('[data-ir]').forEach(b=>b.onclick=()=>{if(b.dataset.ir==='gest')show('gest');else if(b.dataset.ir==='inc')show('inc');else if(b.dataset.ir==='cajas')show('cajas');else if(b.dataset.ir==='pare')show(ROL()==='director'?'ptrep':'pare');else show(['admin','local','director'].includes(ROL())?'evhoy':'form')});
+document.querySelectorAll('[data-ir]').forEach(b=>b.onclick=()=>{if(b.dataset.ir==='hor')show('hor');else if(b.dataset.ir==='gest')show('gest');else if(b.dataset.ir==='inc')show('inc');else if(b.dataset.ir==='cajas')show('cajas');else if(b.dataset.ir==='pare')show(ROL()==='director'?'ptrep':'pare');else show(['admin','local','director'].includes(ROL())?'evhoy':'form')});
 document.querySelectorAll('[data-modo]').forEach(b=>b.onclick=()=>{MODO=b.dataset.modo;try{localStorage.setItem('ev_modo',MODO)}catch(e){}show(MODO)});
 $('btnFinalizar').onclick=finalizar;
 $('btnPrint').onclick=()=>window.print();
