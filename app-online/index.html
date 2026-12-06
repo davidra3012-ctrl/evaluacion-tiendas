@@ -220,7 +220,7 @@ nav.tabs button{font-size:12px;line-height:1.25;padding:8px 2px}
 <body>
 <div id="bRespaldo" class="hidden no-print" style="position:fixed;left:12px;right:12px;bottom:14px;z-index:60;background:#1f2a1f;color:#fff;border-radius:14px;padding:12px 14px;font-size:14px;box-shadow:0 6px 20px rgba(0,0,0,.25);cursor:pointer;max-width:620px;margin:auto"></div>
 <header class="top">
-  <div><div class="brand">Gestión Tiendas</div><div class="sub"><span id="hdrSub">Evaluación de Administradores de Tienda</span> · <b>v52</b></div></div>
+  <div><div class="brand">Gestión Tiendas</div><div class="sub"><span id="hdrSub">Evaluación de Administradores de Tienda</span> · <b>v53</b></div></div>
   <div class="sp"></div>
   <button id="btnCel" title="Abrir en celular">📱 Celular</button>
 </header>
@@ -3783,7 +3783,7 @@ async function aplicarBorrados(tree,repo){const it=tree.find(x=>x.path===BORR_PA
   try{const g=await gh('/git/blobs/'+it.sha,null,repo);if(!g.ok)return;const o=JSON.parse(utf8b64((await g.json()).content)),ids=o.ids||[];BORRADOS=new Set(ids);BORR_T=o.t||{};await kvSet('borrados',ids);await kvSet('borradosT',BORR_T);await kvSet('borradosSha',it.sha);
     for(const e of await idbAll())if(estaBorrado(e))await idbDel(e.id)}catch(e){}}
 // ---------------- Señal de sincronización de cada usuario ----------------
-let TREE0=[],ESTADOS={};const VERSION_APP='v52';
+let TREE0=[],ESTADOS={};const VERSION_APP='v53';
 async function senalSync(tree){
   const s=getSes();if(!s||!s.usuario)return;
   const todos=await idbAll();const mios=visibles(todos);const pend=todos.filter(e=>!e._sync).length;
@@ -4271,10 +4271,11 @@ async function hrGenerar(t,semanas){
     if(conBase){const w=hrSem(base,sem);if(w.auto&&!w.man){await hrEscribir(base,sem,hrArmar(base,sem,hrLibresDe(base,sem)));hechas.add(base)}}
   }
   return[...hechas]}
-async function hrBoton(semanas,que){const t=HR.tienda,c=hrCfg(t);
+const hrNomMes=m=>['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'][+m.slice(5)-1]+' '+m.slice(0,4);
+async function hrBoton(semanas,que,yaConfirmado){const t=HR.tienda,c=hrCfg(t);
   if(!hrPersonas(t).length){toast('Primero registre a las personas de la tienda');return}
-  if(!c.ok){HR.cfgAbierta=true;hrPintar();toast('Primero revise las horas de la tienda y toque "Guardar reglas"',5000);$('hrCfgW').scrollIntoView();return}
-  if(semanas.some(s=>hrRec(hrIdSem(t,s)))&&!confirm(`${que} ya tiene horario. ¿Generarlo de nuevo? Se reemplazan los cambios hechos a mano (también en las tiendas que dependen de su apoyo de cierre).`))return;
+  if(!c.ok){HR.cfgAbierta=true;hrPintar();toast('Primero revise las reglas de la tienda y toque "Guardar reglas"',5000);$('hrCfgW').scrollIntoView();return}
+  if(!yaConfirmado&&semanas.some(s=>hrRec(hrIdSem(t,s)))&&!confirm(`${que} ya tiene horario. ¿Generarlo de nuevo? Se reemplazan los cambios hechos a mano (también en las tiendas que dependen de su apoyo de cierre).`))return;
   toast('Generando…',8000);await new Promise(r=>setTimeout(r,60));
   const hechas=await hrGenerar(t,semanas);hrPintar();toast('✨ Horario generado: '+hechas.join(' y '),5000)}
 // Resumen de equidad del mes
@@ -4307,8 +4308,8 @@ function hrPintar(){const T=hrTiendas(),box=$('horBody');if(!box)return;const y=
   const hayMes=S.some(s=>hrRec(hrIdSem(t,s))),hay=!!hrRec(hrIdSem(t,sem));
   let h=`<div class="card"><h2>🗓️ Horarios</h2><p class="desc" style="margin-top:0">🧪 En prueba: se usará desde enero 2027.</p>
    <div class="row2"><div><label class="f">Tienda</label><select class="t" id="hrTienda">${T.map(n=>`<option ${n===t?'selected':''}>${esc(n)}</option>`).join('')}</select></div><div><label class="f">Mes</label><input class="t" type="month" id="hrMes" value="${HR.mes}"></div></div>
-   ${ed?`<button class="btn grande" id="hrGenMes">✨ ${hayMes?'Volver a generar':'Generar'} horario del mes</button>`:''}</div>
-   <div class="card"><details id="hrCfgW" ${HR.cfgAbierta||!c.ok?'open':''}><summary>⚙️ Reglas de la tienda (se configuran una vez)${c.ok?' <span class="hrp ok">✓</span>':' <span class="hrp a">falta revisar</span>'}</summary>
+   </div>
+   <div class="card"><details id="hrCfgW" ${HR.cfgAbierta||!c.ok?'open':''}><summary>1️⃣ Reglas de la tienda (se configuran una vez)${c.ok?' <span class="hrp ok">✓</span>':' <span class="hrp a">falta revisar</span>'}</summary>
     ${c.ok?'':'<div class="hral a">⚠️ Las horas de abajo son de ejemplo. Ponga las reales y toque "Guardar reglas".</div>'}
     ${[['lj','Lunes a jueves'],['vs','Viernes y sábado'],['d','Domingo']].map(([k,l])=>`<label class="f">${l}</label><div class="row2"><div><span class="desc">Entrada</span><input class="t" type="time" data-hrh="${k}|0" value="${c.h[k][0]}" ${dis}></div><div><span class="desc">Salida (cierre)</span><input class="t" type="time" data-hrh="${k}|1" value="${c.h[k][1]}" ${dis}></div></div>`).join('')}
     <div class="row2"><div><label class="f">Almuerzo (minutos)</label><input class="t" type="number" min="0" step="5" data-hrn="alm" value="${c.alm}" ${dis}></div><div><label class="f">Horas por semana</label><input class="t" type="number" min="1" data-hrn="sem" value="${c.sem}" ${dis}></div></div>
@@ -4320,11 +4321,12 @@ function hrPintar(){const T=hrTiendas(),box=$('horBody');if(!box)return;const y=
     <label class="f">Apoyo de cierre desde otra tienda (opcional)</label><select class="t" id="hrApoyo" ${dis}><option value="">Ninguno</option>${otros.map(p=>`<option value="${esc(p.pid)}" ${p.pid===c.apoyo?'selected':''}>${esc(p.n)}</option>`).join('')}</select>
     ${ed?'<button class="btn" style="width:100%;margin-top:10px" id="hrOk">💾 Guardar reglas</button>':''}
    </details></div>`;
-  if(!hayMes)h+=`<div class="card"><p class="desc" style="margin:0">Todavía no hay horario para este mes. ${ed?'Revise las reglas y toque <b>Generar horario del mes</b>.':''}</p></div>`;
-  h+=`<div class="card"><label class="f" style="margin-top:0">Semana (domingo a sábado)</label><div class="hrsems">${S.map(s=>`<button data-hrsem="${s}" class="${s===sem?'on':''}">${hrCorta(s)} al ${hrCorta(hrMas(s,6))}<br>${hrRec(hrIdSem(t,s))?hrPill(hrAlertas(t,s)):'<span class="hrp">vacía</span>'}</button>`).join('')}</div>
+  if(ed)h+=`<div class="card"><h2>2️⃣ Horario del mes</h2>${c.ok?`<button class="btn grande" id="hrGenMes">✨ ${hayMes?'Volver a generar':'Generar'} horario de ${hrNomMes(HR.mes)}</button>`:'<p class="desc" style="margin:0">Primero complete las reglas y toque <b>Guardar reglas</b>.</p>'}</div>`;
+  else if(!hayMes)h+='<div class="card"><p class="desc" style="margin:0">Todavía no hay horario para este mes.</p></div>';
+  if(hayMes)h+=`<div class="card"><label class="f" style="margin-top:0">Semana (domingo a sábado)</label><div class="hrsems">${S.map(s=>`<button data-hrsem="${s}" class="${s===sem?'on':''}">${hrCorta(s)} al ${hrCorta(hrMas(s,6))}<br>${hrRec(hrIdSem(t,s))?hrPill(hrAlertas(t,s)):'<span class="hrp">vacía</span>'}</button>`).join('')}</div>
    ${hay?hrCuadro(t,sem)+'<p class="desc">🔑 puede cerrar caja</p>'+(hrListaA(A)||'<div class="hral ok">✅ La semana cumple todas las reglas.</div>'):'<p class="desc">Esta semana está vacía.</p>'}
    ${ed?'<button class="btn sec" style="width:100%;margin-top:8px" id="hrGenSem">🔄 Generar solo esta semana</button>':''}</div>`;
-  if(ed)h+=`<div class="card"><details class="hrfold" id="hrMod" ${HR.modAbierto?'open':''}><summary>✏️ Modificar a mano (opcional)</summary>`+P.map(p=>{const mias=A.filter(a=>a.pid===p.pid);let m=0,l=0;for(let i=0;i<7;i++){const x=hrDia(w,p.pid,i);m+=hrHoras(x,c);if(x&&x.l)l++}
+  if(ed&&hayMes)h+=`<div class="card"><details class="hrfold" id="hrMod" ${HR.modAbierto?'open':''}><summary>✏️ Modificar a mano (opcional)</summary>`+P.map(p=>{const mias=A.filter(a=>a.pid===p.pid);let m=0,l=0;for(let i=0;i<7;i++){const x=hrDia(w,p.pid,i);m+=hrHoras(x,c);if(x&&x.l)l++}
     return `<details class="card hrper" data-hrper="${esc(p.pid)}" ${HR.abiertos.has(p.pid)?'open':''}><summary><b>${esc(p.n)}${hrCierra(c,p)?' 🔑':''}</b> ${hay?hrPill(mias):''}<span class="desc">${hrFmtH(m)} de ${c.sem} h · ${l} libre(s)</span><div class="hrbar"><i style="width:${Math.min(100,m/(c.sem*60)*100)}%;background:${m>c.sem*60?'#d64545':m===c.sem*60?'#1f9d55':'#f59e0b'}"></i></div></summary>
     ${HR_DIAS.map((d,i)=>{const x=hrDia(w,p.pid,i),k=hrClave(x,i,c);const ops=[['','— Sin llenar'],['L','Libre'],['A','Apertura'],['C','Cierre'],['T','Todo el día'],['O','Otro horario']];
       return `<div class="hrd"><div class="hrdn">${d.slice(0,3)} ${hrCorta(hrMas(sem,i))}${x&&!x.l?`<small>${hrFmtH(hrHoras(x,c))}</small>`:''}</div><select class="t" data-hrt="${esc(p.pid)}|${i}">${ops.map(([v,n])=>`<option value="${v}" ${v===k?'selected':''}>${n}</option>`).join('')}</select>${x&&!x.l?`<div class="hrhs"><input class="t" type="time" aria-label="Entrada" data-hre="${esc(p.pid)}|${i}|e" value="${esc(x.e)}"><span>a</span><input class="t" type="time" aria-label="Salida" data-hre="${esc(p.pid)}|${i}|s" value="${esc(x.s)}"></div>`:''}</div>`}).join('')}</details>`}).join('')+`<button class="btn gray" style="width:100%;margin-top:8px" id="hrVaciar">🧹 Vaciar semana</button></details></div>`;
@@ -4346,7 +4348,9 @@ function hrPintar(){const T=hrTiendas(),box=$('horBody');if(!box)return;const y=
   if($('hrMod'))$('hrMod').ontoggle=()=>{HR.modAbierto=$('hrMod').open};
   $('hrSeg').onchange=()=>{const v=$('hrSeg').checked;hrGuardarCfg(r=>{r.seguidos=v})};
   $('hrDom').onchange=()=>{const v=$('hrDom').checked;hrGuardarCfg(r=>{r.domLibre=v})};
-  if($('hrOk'))$('hrOk').onclick=()=>{HR.cfgAbierta=false;hrGuardarCfg(r=>{r.rev=true});toast('Reglas guardadas ✓')};
+  if($('hrOk'))$('hrOk').onclick=async()=>{HR.cfgAbierta=false;await hrGuardarCfg(r=>{r.rev=true});toast('Reglas guardadas ✓');
+    const ya=S.some(s=>hrRec(hrIdSem(t,s)));
+    setTimeout(()=>{if(confirm(`Reglas guardadas ✓\n\n¿Quiere ${ya?'volver a generar':'generar'} el horario de ${hrNomMes(HR.mes)} para ${t}?${ya?'\nSe reemplaza el horario actual, incluidos los cambios hechos a mano (también en las tiendas que dependen de su apoyo de cierre).':''}`))hrBoton(S,'Este mes',true)},150)};
   if($('hrGenMes'))$('hrGenMes').onclick=()=>hrBoton(S,'Este mes');
   if($('hrGenSem'))$('hrGenSem').onclick=()=>hrBoton([sem],'Esta semana');
   if($('hrVaciar'))$('hrVaciar').onclick=()=>{if(confirm('¿Vaciar todo el horario de esta semana?'))hrGuardarSem(r=>{r.dias={}})};
