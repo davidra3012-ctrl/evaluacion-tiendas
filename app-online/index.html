@@ -222,7 +222,7 @@ nav.tabs button{font-size:12px;line-height:1.25;padding:8px 2px}
 <body>
 <div id="bRespaldo" class="hidden no-print" style="position:fixed;left:12px;right:12px;bottom:14px;z-index:60;background:#1f2a1f;color:#fff;border-radius:14px;padding:12px 14px;font-size:14px;box-shadow:0 6px 20px rgba(0,0,0,.25);cursor:pointer;max-width:620px;margin:auto"></div>
 <header class="top">
-  <div><div class="brand">Gestión Tiendas</div><div class="sub"><span id="hdrSub">Evaluación de Administradores de Tienda</span> · <b>v63</b></div></div>
+  <div><div class="brand">Gestión Tiendas</div><div class="sub"><span id="hdrSub">Evaluación de Administradores de Tienda</span> · <b>v64</b></div></div>
   <div class="sp"></div>
   <button id="btnCel" title="Abrir en celular">📱 Celular</button>
 </header>
@@ -262,8 +262,9 @@ nav.tabs button{font-size:12px;line-height:1.25;padding:8px 2px}
 </section>
 <section id="view-hor" class="hidden"><div id="horBody"></div></section>
 <section id="view-inv" class="hidden">
-  <div class="card"><h2>🔫 Toma de inventario</h2><label class="f">Tienda</label><select class="t" id="invTienda"></select>
+  <div class="card" id="invHead"><h2>🔫 Toma de inventario</h2><label class="f">Tienda</label><select class="t" id="invTienda"></select>
     <details style="margin-top:8px"><summary style="cursor:pointer;color:var(--mut);font-size:13px">¿Cómo se hace?</summary><ol class="desc" style="padding-left:18px"><li>Conecta la pistola al celular con el adaptador.</li><li>Empieza un conteo y pistolea cada unidad. Para cajas con varias iguales usa «Poner cantidad».</li><li>Al terminar, toca «Enviar Excel» y envíalo a tu propio chat de WhatsApp.</li><li>En la computadora abre el Excel, copia todo el Kardex del día y pégalo en la hoja KARDEX, celda A1.</li><li>Revisa DIFERENCIAS (solo lo pistoleado). De vez en cuando, verifica la hoja VERIFICAR UNIDADES.</li></ol></details></div>
+  <div id="invSes"></div>
   <div id="invMain"></div>
 </section>
 <section id="view-pare" class="hidden">
@@ -565,6 +566,13 @@ nav.tabs button{font-size:12px;line-height:1.25;padding:8px 2px}
   <p id="tokMsg" style="font-size:13px;min-height:18px"></p>
   <button class="btn" id="tokOk" style="width:100%">Guardar y probar</button>
   <button class="btn gray" style="width:100%;margin-top:8px" id="tokCancel">Cerrar</button>
+</div></div>
+<div class="modal" id="mInvQR"><div class="box">
+  <h3 style="margin-top:0" id="iqTit">QR para el asesor</h3>
+  <p style="font-size:13px;color:#666" id="iqTxt"></p>
+  <div id="iqQR"></div>
+  <p style="font-size:12px;color:#d64545">Que lo escanee solo el asesor, con la cámara de su celular. No lo envíes por grupos.</p>
+  <button class="btn" style="width:100%" onclick="document.getElementById('mInvQR').classList.remove('show');document.getElementById('iqQR').innerHTML=''">Cerrar</button>
 </div></div>
 <div class="modal" id="mVinc"><div class="box">
   <h3 style="margin-top:0">Vincular otro dispositivo</h3>
@@ -2068,12 +2076,13 @@ const mapsURL=u=>`https://maps.google.com/?q=${u.lat},${u.lon}`;
 // ---------------- Almacenamiento en el dispositivo (IndexedDB) ----------------
 function idb(){return new Promise((res,rej)=>{const r=indexedDB.open('evaluaciones_warenhaus',2);r.onupgradeneeded=()=>{const d=r.result;if(!d.objectStoreNames.contains('ev'))d.createObjectStore('ev',{keyPath:'id'});if(!d.objectStoreNames.contains('kv'))d.createObjectStore('kv');if(!d.objectStoreNames.contains('fotos'))d.createObjectStore('fotos',{keyPath:'id'})};r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)})}
 async function idbPut(ev){const d=await idb();return new Promise((res,rej)=>{const t=d.transaction('ev','readwrite');t.objectStore('ev').put(ev);t.oncomplete=()=>res(true);t.onerror=()=>rej(t.error)})}
+async function idbGet(id){const d=await idb();return new Promise(res=>{const q=d.transaction('ev').objectStore('ev').get(id);q.onsuccess=()=>res(q.result||null);q.onerror=()=>res(null)})}
 async function idbAll(){const d=await idb();return new Promise(res=>{const q=d.transaction('ev').objectStore('ev').getAll();q.onsuccess=()=>res(q.result||[]);q.onerror=()=>res([])})}
 async function kvGet(k){const d=await idb();return new Promise(res=>{const q=d.transaction('kv').objectStore('kv').get(k);q.onsuccess=()=>res(q.result);q.onerror=()=>res(null)})}
 async function kvSet(k,v){const d=await idb();return new Promise(res=>{const t=d.transaction('kv','readwrite');t.objectStore('kv').put(v,k);t.oncomplete=()=>res();t.onerror=()=>res()})}
 const DIAS=['domingo','lunes','martes','miércoles','jueves','viernes','sábado'];
 const limpio=t=>String(t||'Sin tienda').replace(/[\\/:*?"<>|]/g,'').trim()||'Sin tienda';
-function nombreBase(ev){if(ev.tipo==='horario')return ev.id;if(ev.tipo==='caja')return ev.id;if(ev.tipo==='estrella')return ev.id;if(ev.tipo==='incidencia'){const d=new Date(ev.fechaHora);return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}_${ev.clase==='personal'?ev.sub:'tienda-'+ev.cat}_${ev.id}`}if(ev.tipo==='pare')return `${ev.fecha}_${DIAS[new Date(ev.fecha+'T12:00').getDay()]}_pare-tecnico`;const d=new Date(ev.fechaHora);return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}_${DIAS[d.getDay()]}_${ev.tipo==='colaborador'?limpio((ev.apellidos+' '+ev.nombres).trim()):limpio(ev.tienda)}_${pad(d.getHours())}h${pad(d.getMinutes())}m${pad(d.getSeconds())}s`}
+function nombreBase(ev){if(ev.tipo==='horario'||INVT(ev))return ev.id;if(ev.tipo==='caja')return ev.id;if(ev.tipo==='estrella')return ev.id;if(ev.tipo==='incidencia'){const d=new Date(ev.fechaHora);return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}_${ev.clase==='personal'?ev.sub:'tienda-'+ev.cat}_${ev.id}`}if(ev.tipo==='pare')return `${ev.fecha}_${DIAS[new Date(ev.fecha+'T12:00').getDay()]}_pare-tecnico`;const d=new Date(ev.fechaHora);return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}_${DIAS[d.getDay()]}_${ev.tipo==='colaborador'?limpio((ev.apellidos+' '+ev.nombres).trim()):limpio(ev.tienda)}_${pad(d.getHours())}h${pad(d.getMinutes())}m${pad(d.getSeconds())}s`}
 function descargar(nombre,contenido,tipo){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([contenido],{type:tipo}));a.download=nombre;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500)}
 async function compartirArchivo(nombre,contenido,tipo,titulo){
   try{const f=new File([contenido],nombre,{type:tipo});if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:titulo});return true}}catch(e){if(e&&e.name==='AbortError')return false}
@@ -2338,13 +2347,17 @@ const APP_REPO='evaluacion-tiendas',USERS_PATH='app-online/usuarios.json';
 // ---- Sesión y roles ----
 function getSes(){try{return JSON.parse(localStorage.getItem('ev_sesion')||'null')}catch(e){return null}}
 function setSes(o){try{o?localStorage.setItem('ev_sesion',JSON.stringify(o)):localStorage.removeItem('ev_sesion')}catch(e){}}
-function ROL(){const s=getSes();if(s&&s.rol)return s.rol;return getTok()?'admin':'local'}
+// Celular de un asesor vinculado solo para pistolear inventario (por QR de la administradora)
+function INVSOLO(){try{return JSON.parse(localStorage.getItem('ev_invsolo')||'null')}catch(e){return null}}
+function setInvSolo(o){try{o?localStorage.setItem('ev_invsolo',JSON.stringify(o)):localStorage.removeItem('ev_invsolo')}catch(e){}}
+const INVT=e=>e&&(e.tipo==='invses'||e.tipo==='invcnt');
+function ROL(){if(INVSOLO())return 'asesorinv';const s=getSes();if(s&&s.rol)return s.rol;return getTok()?'admin':'local'}
 const esAdmin=()=>ROL()==='admin'||ROL()==='local';
 function repoPropio(){return NUBE.repo}
 let USUARIOS=[],USR_SHA=null;
 const usrActivos=()=>USUARIOS.filter(u=>!u.del);
 function reposLectura(){return[NUBE.repo]}
-function visibles(L){L=L.filter(e=>e.tipo!=='horario'&&e.tipo!=='pare'&&e.tipo!=='caja'&&e.tipo!=='incidencia'&&e.tipo!=='estrella');const s=getSes();if(!s)return L;if(s.rol==='bodega')return[];
+function visibles(L){L=L.filter(e=>e.tipo!=='horario'&&e.tipo!=='pare'&&e.tipo!=='caja'&&e.tipo!=='incidencia'&&e.tipo!=='estrella'&&!INVT(e));const s=getSes();if(!s)return L;if(s.rol==='bodega')return[];
   if(s.rol==='evaluador')return L.filter(e=>e.evaluadorUsuario===s.usuario);
   if(s.rol==='responsable')return L.filter(e=>e.tipo==='colaborador'&&(s.tiendas||[]).includes(e.tienda));
   if(s.rol==='director'&&Array.isArray(s.tiendas)&&s.tiendas.length)return L.filter(e=>s.tiendas.includes(e.tienda));return L}
@@ -2362,7 +2375,7 @@ async function gh(path,opt,repo){opt=opt||{};
 function b64utf8(s){const b=new TextEncoder().encode(s);let bin='';for(let i=0;i<b.length;i+=0x8000)bin+=String.fromCharCode.apply(null,b.subarray(i,i+0x8000));return btoa(bin)}
 function utf8b64(b64){const bin=atob(String(b64).replace(/\s/g,''));const u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);return new TextDecoder().decode(u)}
 const jsonLimpio=ev=>JSON.stringify(ev,(k,v)=>k&&k[0]==='_'?undefined:v);
-const rutaNube=(ev,ext)=>ev.tipo==='caja'?`datos/cajas/${ev.id}${ext}`:`datos/${limpio(ev.tienda)}/${ev.tipo==='colaborador'?'colaboradores/':ev.tipo==='pare'?'pare-tecnico/':ev.tipo==='incidencia'?'incidencias/':ev.tipo==='estrella'?'estrellas/':ev.tipo==='horario'?'horarios/':''}${nombreBase(ev)}${ext}`;
+const rutaNube=(ev,ext)=>INVT(ev)?`datos/inventario/${ev.id}${ext}`:ev.tipo==='caja'?`datos/cajas/${ev.id}${ext}`:`datos/${limpio(ev.tienda)}/${ev.tipo==='colaborador'?'colaboradores/':ev.tipo==='pare'?'pare-tecnico/':ev.tipo==='incidencia'?'incidencias/':ev.tipo==='estrella'?'estrellas/':ev.tipo==='horario'?'horarios/':''}${nombreBase(ev)}${ext}`;
 const encPath=p=>p.split('/').map(encodeURIComponent).join('/');
 async function putFile(path,content,sha,msg,repo){
   const body={message:msg,content:b64utf8(content),branch:NUBE.branch};if(sha)body.sha=sha;
@@ -2390,6 +2403,9 @@ async function sincronizar(silencio){
     if(!LLAVE)try{const c=await kvGet('llaveCajas');if(c)LLAVE=await llaveImport(b64d(c))}catch(x){}
     if(ROL()!=='director')for(const e of (await idbAll()).filter(x=>!x._sync)){
       const repo=e._repo||repoPropio();
+      if(INVT(e)){if(e.tipo==='invcnt'&&!LLAVE)continue;const u0=e.upd||0;
+        const sh=await putFile(rutaNube(e,'.json'),e.tipo==='invcnt'?JSON.stringify(await cifrarObj(JSON.parse(jsonLimpio(e)))):jsonLimpio(e),e._sha,`Inventario ${e.tienda}`,repo);
+        const cur=await idbGet(e.id)||e;cur._sha=sh;cur._repo=repo;if((cur.upd||0)===u0)cur._sync=true;await idbPut(cur);sub++;continue}
       if(e.tipo==='caja'){if(!LLAVE)continue;try{const rm=await leerRemoto(rutaNube(e,'.json'),repo);if(rm&&rm.obj.enc){const o=unirCaja(e,await descifrarObj(rm.obj));Object.keys(o).forEach(k=>{if(k[0]!=='_')e[k]=o[k]});e._sha=rm.sha}}catch(x){}
         e._sha=await putFile(rutaNube(e,'.json'),JSON.stringify(await cifrarObj(JSON.parse(jsonLimpio(e)))),e._sha,`Caja ${e.id}`,repo);e._html=true;e._repo=repo;e._sync=true;await idbPut(e);sub++;continue}
       if(e.tipo==='pare'){try{const rm=await leerRemoto(rutaNube(e,'.json'),repo);if(rm&&rm.sha!==e._sha&&rm.obj&&rm.obj.id===e.id){const m=ptMezclar(e,rm.obj);Object.keys(m).forEach(k=>{if(k[0]!=='_')e[k]=m[k]})}if(rm)e._sha=rm.sha}catch(x){}}
@@ -2405,7 +2421,7 @@ async function sincronizar(silencio){
       if(!r.ok)continue;leido=true;
       const t=await r.json();const tree=t.tree||[];if(repo===reposLectura()[0])TREE0=tree;
       if(repo===reposLectura()[0]){await syncConf(tree.find(x=>x.path===CONF_PATH),repo);await aplicarBorrados(tree,repo);await leerEstados(tree);await cargarLlave(tree,repo);await revisarLlave(tree,repo)}
-      for(const it of tree.filter(x=>x.type==='blob'&&x.path.startsWith('datos/')&&x.path.endsWith('.json'))){
+      for(const it of tree.filter(x=>x.type==='blob'&&x.path.startsWith('datos/')&&x.path.endsWith('.json')&&(!INVSOLO()||x.path.startsWith('datos/inventario/')))){
         if(shas.has(it.sha))continue;
         const g=await gh('/git/blobs/'+it.sha,null,repo);if(!g.ok)continue;
         let ev=JSON.parse(utf8b64((await g.json()).content));if(!ev||!ev.id)continue;
@@ -2425,7 +2441,7 @@ async function sincronizar(silencio){
   if(!SYNC_ERR&&!$('view-aj').classList.contains('hidden')&&$('gLista'))pintarGente();
   if(!SYNC_ERR&&ROL()==='admin'&&!window._migrando){window._migrando=1;try{await migrarPersonas()}catch(e){}window._migrando=0}
   if(!silencio&&(sub||baj))toast(`☁️ ${sub?sub+' subida(s) ':''}${baj?baj+' descargada(s)':''}`.trim());
-  if((sub||baj)){if(!$('view-hist').classList.contains('hidden'))loadHist();if(!$('view-rep').classList.contains('hidden'))loadRep();if(!$('view-comp').classList.contains('hidden'))loadComp();if(!$('view-ptrep').classList.contains('hidden'))loadPtRep();if(!$('view-inc').classList.contains('hidden'))abrirInc();if(!$('view-hor').classList.contains('hidden')&&!(document.activeElement&&document.activeElement.closest&&document.activeElement.closest('#view-hor input,#view-hor select')))abrirHor();if(!$('view-evhoy').classList.contains('hidden'))loadEvHoy();if(!$('view-gest').classList.contains('hidden'))loadGest();if(!$('view-pare').classList.contains('hidden')&&!(document.activeElement&&document.activeElement.closest&&document.activeElement.closest('#view-pare input,#mUser')))ptCambiar();if(!$('view-pthist').classList.contains('hidden'))loadPtHist();if(!$('view-cajas').classList.contains('hidden')&&!document.activeElement.matches('#view-cajas input'))abrirCajas();if(!$('view-caja').classList.contains('hidden')&&!document.activeElement.matches('#view-caja input'))cjCargar().then(pintarCaja);if(!$('view-cjxls').classList.contains('hidden'))cjCargar().then(pintarXls);if(!$('view-pare').classList.contains('hidden')&&!(document.activeElement&&document.activeElement.matches('#view-pare input[inputmode],#view-pare input[data-ptx]')))abrirPare();}
+  if((sub||baj)){if(!$('view-inv').classList.contains('hidden')&&!INV.central&&!(document.activeElement&&document.activeElement.closest&&document.activeElement.closest('#invSes')))INVSOLO()?invAsesor():invPintarSes();if(!$('view-hist').classList.contains('hidden'))loadHist();if(!$('view-rep').classList.contains('hidden'))loadRep();if(!$('view-comp').classList.contains('hidden'))loadComp();if(!$('view-ptrep').classList.contains('hidden'))loadPtRep();if(!$('view-inc').classList.contains('hidden'))abrirInc();if(!$('view-hor').classList.contains('hidden')&&!(document.activeElement&&document.activeElement.closest&&document.activeElement.closest('#view-hor input,#view-hor select')))abrirHor();if(!$('view-evhoy').classList.contains('hidden'))loadEvHoy();if(!$('view-gest').classList.contains('hidden'))loadGest();if(!$('view-pare').classList.contains('hidden')&&!(document.activeElement&&document.activeElement.closest&&document.activeElement.closest('#view-pare input,#mUser')))ptCambiar();if(!$('view-pthist').classList.contains('hidden'))loadPtHist();if(!$('view-cajas').classList.contains('hidden')&&!document.activeElement.matches('#view-cajas input'))abrirCajas();if(!$('view-caja').classList.contains('hidden')&&!document.activeElement.matches('#view-caja input'))cjCargar().then(pintarCaja);if(!$('view-cjxls').classList.contains('hidden'))cjCargar().then(pintarXls);if(!$('view-pare').classList.contains('hidden')&&!(document.activeElement&&document.activeElement.matches('#view-pare input[inputmode],#view-pare input[data-ptx]')))abrirPare();}
 }
 async function copiarConfAEvaluadores(){
   const hechos=(await kvGet('confCopias'))||{};const key=confKey(CONF);let cambio=false;
@@ -2458,7 +2474,7 @@ $('btnVincular').onclick=()=>{if(!getTok()){toast('Primero configure la nube en 
   const u=APP_BASE+'#vincular='+b64url(getTok());$('vincQR').innerHTML=window.qrSVG(u,230);$('mVinc').classList.add('show')};
 $('btnRespaldo').onclick=async()=>{
   if(!window.showDirectoryPicker){toast('Abra la app en Chrome o Edge de la computadora para respaldar',4500);return}
-  const bk=(await kvGet('respaldo'))||{};IMP=(await idbAll()).filter(e=>bk[e.id]!==(e._sha||e.id));
+  const bk=(await kvGet('respaldo'))||{};IMP=(await idbAll()).filter(e=>!INVT(e)&&bk[e.id]!==(e._sha||e.id));
   if(!IMP.length){$('impTxt').textContent='Todas las evaluaciones ya están respaldadas. Se crearán/actualizarán las carpetas de las tiendas.';$('mImp').classList.add('show');return}
   $('impTxt').textContent=`${IMP.length} evaluación(es) por respaldar.`;$('mImp').classList.add('show');
 };
@@ -2637,7 +2653,7 @@ $('lgAdmin').onclick=e=>{e.preventDefault();$('login').classList.add('soloFondo'
 $('btnLogin').onclick=()=>mostrarLogin(true);
 async function cerrarSesion(forzar){let pend=(await idbAll()).filter(e=>!e._sync).length;try{pend+=(await fotosTodas()).filter(f=>!f.subida).length}catch(e){}
   if(!forzar&&!confirm(pend?`Hay ${pend} registro(s) o foto(s) sin subir a la nube que se perderán.\n\n¿Cerrar sesión de todos modos?`:'¿Cerrar sesión en este dispositivo?'))return;
-  setTok('');setSes(null);try{localStorage.removeItem('ev_evaluador');localStorage.removeItem('ev_local');localStorage.removeItem('ev_draft')}catch(e){}
+  setTok('');setSes(null);setInvSolo(null);try{localStorage.removeItem('ev_evaluador');localStorage.removeItem('ev_local');localStorage.removeItem('ev_draft')}catch(e){}
   await new Promise(r=>{const q=indexedDB.deleteDatabase('evaluaciones_warenhaus');q.onsuccess=q.onerror=q.onblocked=()=>r()});location.reload()}
 $('btnLogout').onclick=()=>cerrarSesion(false);
 // ---- Interfaz según el rol ----
@@ -2656,6 +2672,7 @@ function aplicarRol(){
     (r==='admin'?'<b>Administrador</b> <span class="rolp">conectado con clave</span>':'Sin cuenta: las evaluaciones quedan solo en este dispositivo.');
   $('btnLogout').classList.toggle('hidden',r==='local');$('btnLogin').classList.toggle('hidden',r!=='local');
   if(r==='director'&&!$('view-form').classList.contains('hidden'))show('rep');
+  const so=!!INVSOLO();document.querySelector('nav.tabs').classList.toggle('hidden',so);$('btnCel').classList.toggle('hidden',so);
 }
 
 // ================= EVALUACIÓN DE COLABORADORES =================
@@ -3348,7 +3365,7 @@ function pedirNuevaClave(x,t,vieja){return new Promise(res=>{
 
 // ---------------- Respaldo automático en la PC ----------------
 function esPC(){return !!window.showDirectoryPicker&&!/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent)}
-async function pendientesRespaldo(){const bk=(await kvGet('respaldo'))||{};return (await idbAll()).filter(e=>e._sync&&bk[e.id]!==(e._sha||e.id))}
+async function pendientesRespaldo(){const bk=(await kvGet('respaldo'))||{};return (await idbAll()).filter(e=>!INVT(e)&&e._sync&&bk[e.id]!==(e._sha||e.id))}
 async function pintarAvisoRespaldo(){const b=$('bRespaldo');if(!b||window._sinAviso)return;
   if(!esPC()||ROL()!=='admin'){b.classList.add('hidden');return}
   let root=null,perm='';try{root=await kvGet('carpeta');if(root)perm=await root.queryPermission({mode:'readwrite'})}catch(e){}
@@ -3837,7 +3854,7 @@ async function aplicarBorrados(tree,repo){const it=tree.find(x=>x.path===BORR_PA
   try{const g=await gh('/git/blobs/'+it.sha,null,repo);if(!g.ok)return;const o=JSON.parse(utf8b64((await g.json()).content)),ids=o.ids||[];BORRADOS=new Set(ids);BORR_T=o.t||{};await kvSet('borrados',ids);await kvSet('borradosT',BORR_T);await kvSet('borradosSha',it.sha);
     for(const e of await idbAll())if(estaBorrado(e))await idbDel(e.id)}catch(e){}}
 // ---------------- Señal de sincronización de cada usuario ----------------
-let TREE0=[],ESTADOS={};const VERSION_APP='v63';
+let TREE0=[],ESTADOS={};const VERSION_APP='v64';
 async function senalSync(tree){
   const s=getSes();if(!s||!s.usuario)return;
   const todos=await idbAll();const mios=visibles(todos);const pend=todos.filter(e=>!e._sync).length;
@@ -4186,7 +4203,7 @@ async function loadEvHoy(){const r=ROL();if(!['admin','local','director'].includ
 $('ehDia').onchange=loadEvHoy;$('ehAct').onclick=async()=>{$('ehAct').textContent='⏳';try{await sincronizar(false)}catch(e){}$('ehAct').textContent='🔄 Actualizar';loadEvHoy();toast(SYNC_ERR?'⚠️ Sin conexión con la nube':'✓ Actualizado')};
 // ---------------- Enviar a la PC / Importar en la PC ----------------
 async function exportar(){
-  const todos=(await idbAll());const pend=todos.filter(e=>!e.exportado);
+  const todos=(await idbAll()).filter(e=>!INVT(e));const pend=todos.filter(e=>!e.exportado);
   const lista=pend.length?pend:todos;
   if(!lista.length){toast('No hay evaluaciones para enviar');return}
   const n=new Date();const nombre=`evaluaciones_${n.getFullYear()}-${pad(n.getMonth()+1)}-${pad(n.getDate())}_${pad(n.getHours())}h${pad(n.getMinutes())}.json`;
@@ -4533,22 +4550,27 @@ function hrStandalone(e){if(e.sub!=='sem')return hrPag('Reglas de horario · '+e
 
 // ================= TOMA DE INVENTARIO =================
 // El conteo queda solo en este dispositivo: no se sube a la nube y no usa stock, precios ni maestro.
-const INV={t:null,a:null,h:[],buf:'',bt:0};
+const INV={t:null,a:null,h:[],buf:'',bt:0,central:false,ses:null};
 const invRol=()=>['admin','local','responsable'].includes(ROL());
 const invKey=t=>'inv_'+t;
-const invGuardar=()=>kvSet(invKey(INV.t),{a:INV.a,h:INV.h});
+const invGuardar=()=>INV.central?invGuardarC():kvSet(invKey(INV.t),{a:INV.a,h:INV.h});
 const invBodega=t=>String(t).normalize('NFD').replace(/[̀-ͯ]/g,'');
-function invTotales(c){const m=new Map();c.l.forEach(x=>{let r=m.get(x.c);if(!r){r={c:x.c,q:0,z:new Set(),t:x.t};m.set(x.c,r)}r.q+=x.q;if(x.z)r.z.add(x.z)});return[...m.values()].filter(r=>r.q>0)}
+function invTotales(c){const m=new Map();c.l.forEach(x=>{let r=m.get(x.c);if(!r){r={c:x.c,q:0,z:new Set(),p:new Set(),t:x.t};m.set(x.c,r)}r.q+=x.q;if(x.z)r.z.add(x.z);if(x.p)r.p.add(x.p)});return[...m.values()].filter(r=>r.q>0)}
 async function abrirInv(){
+  if(INVSOLO()){$('invHead').classList.add('hidden');return invAsesor()}
+  $('invHead').classList.remove('hidden');INV.central=false;INV.ses=null;
   const L=misTiendas().filter(Boolean),sel=$('invTienda');
   if(!L.includes(INV.t))INV.t=L[0]||null;
   sel.innerHTML=L.map(t=>`<option${t===INV.t?' selected':''}>${esc(t)}</option>`).join('');
   sel.onchange=()=>{INV.t=sel.value;abrirInv()};
   if(!INV.t){$('invMain').innerHTML='<div class="card"><p class="desc">No tienes una tienda asignada.</p></div>';return}
-  const d=await kvGet(invKey(INV.t))||{};INV.a=d.a||null;INV.h=d.h||[];pintarInv();
+  const d=await kvGet(invKey(INV.t))||{};INV.a=d.a||null;INV.h=d.h||[];pintarInv();invPintarSes();
 }
 function pintarInv(){
   const c=INV.a,M=$('invMain');
+  if(INV.central&&c&&c.fin){const T=invTotales(c);
+    M.innerHTML=`<div class="card"><h2>✅ Terminaste</h2><p class="desc">${T.length} códigos · ${T.reduce((a,r)=>a+r.q,0)} unidades. Tu administradora ya los ve; no tienes que enviar nada.</p><button class="btn sec" style="width:100%;margin-bottom:8px" id="icSeg">✏️ Seguir contando</button><button class="btn" style="width:100%" id="icVolver">← Mis líneas</button></div>`;
+    $('icSeg').onclick=async()=>{delete c.fin;await invGuardar();pintarInv()};$('icVolver').onclick=invVolverC;return}
   if(!c){
     M.innerHTML=`<button class="btn" style="width:100%;font-size:17px;padding:16px;margin-bottom:14px" id="invNuevo">▶️ Empezar un conteo</button>`+
      (INV.h.length?`<div class="card"><h2>Conteos terminados</h2>${INV.h.map((x,i)=>{const T=invTotales(x);return `<div style="border-top:1px solid #eee;padding:10px 0"><b>${fmtLocal(x.fin)}</b><div class="desc" style="margin:2px 0 8px">${T.length} códigos · ${T.reduce((a,r)=>a+r.q,0)} unidades · ${esc(x.por)}</div><div class="row2"><button class="btn" data-ienv="${i}">📲 Enviar Excel</button><button class="btn sec" data-ireab="${i}">✏️ Seguir contando</button></div><p class="desc" style="margin:6px 0 0;font-size:12px">Se envía por <b>WhatsApp</b> a tu propio chat (o por correo).</p><div data-icaja="${i}"></div></div>`}).join('')}</div>`:'');
@@ -4558,14 +4580,15 @@ function pintarInv(){
     M.querySelectorAll('[data-ireab]').forEach(b=>b.onclick=async()=>{INV.a=INV.h.splice(+b.dataset.ireab,1)[0];delete INV.a.fin;await invGuardar();pintarInv()});
     return}
   M.innerHTML=`<div class="card">
-    <label class="f">Zona que estás contando (opcional)</label><input class="t" id="invZona" list="invZonas" placeholder="Ej.: Bodega, Percha sartenes" value="${esc(c.zona||'')}">
-    <datalist id="invZonas">${[...new Set(c.l.map(x=>x.z).filter(Boolean))].map(z=>`<option value="${esc(z)}">`).join('')}</datalist>
+    ${INV.central?invZonaC(c):`<label class="f">Zona que estás contando (opcional)</label><input class="t" id="invZona" list="invZonas" placeholder="Ej.: Bodega, Percha sartenes" value="${esc(c.zona||'')}">
+    <datalist id="invZonas">${[...new Set(c.l.map(x=>x.z).filter(Boolean))].map(z=>`<option value="${esc(z)}">`).join('')}</datalist>`}
     <label class="f">Pistolea aquí</label><input class="t" id="invCod" autocomplete="off" autocapitalize="characters" inputmode="none" enterkeyhint="done" placeholder="Esperando la pistola…" style="font-size:20px;border:2px solid #84cc16">
     <div class="row2" style="margin-top:8px"><button class="btn sec" id="invTecla">⌨️ Escribir a mano</button><button class="btn sec" id="invCam">📷 Usar cámara</button></div>
     <div id="invUlt" style="margin-top:12px"></div></div>
    <div class="card"><div id="invRes"></div><input class="t" id="invFil" placeholder="Buscar un código en este conteo"><div id="invLista"></div></div>
-   <button class="btn" style="width:100%;font-size:17px;padding:16px;margin-bottom:10px" id="invFin">✅ Terminar conteo</button>
-   <button class="btn danger" style="width:100%;margin-bottom:14px" id="invAnular">🗑️ Descartar este conteo</button>`;
+   <button class="btn" style="width:100%;font-size:17px;padding:16px;margin-bottom:10px" id="invFin">${INV.central?'✅ Terminé mi línea':'✅ Terminar conteo'}</button>
+   <button class="btn danger" style="width:100%;margin-bottom:14px" id="invAnular">🗑️ Descartar este conteo</button>${INV.central?'<button class="btn sec" style="width:100%;margin-bottom:14px" id="icVolver2">← Volver</button>':''}`;
+  if(INV.central&&$('icVolver2'))$('icVolver2').onclick=invVolverC;
   const inp=$('invCod');
   $('invZona').onchange=()=>{c.zona=$('invZona').value.trim();invGuardar();inp.focus()};
   inp.onkeydown=e=>{if(e.key==='Enter'||(e.key==='Tab'&&inp.value.trim())){e.preventDefault();const v=inp.value;inp.value='';invLeer(v)}};
@@ -4573,9 +4596,10 @@ function pintarInv(){
   $('invCam').onclick=()=>escanearCamara('Escanea un producto',v=>{invLeer(v);const U=$('invUlt');if(U)U.scrollIntoView({block:'nearest'})},{confirmar:true});
   $('invFil').oninput=invLista;
   $('invFin').onclick=async()=>{const T=invTotales(c);if(!T.length){toast('Todavía no has contado nada');return}
+    if(INV.central){if(!confirm(`¿Terminaste tus líneas?\n${T.length} códigos · ${T.reduce((a,r)=>a+r.q,0)} unidades`))return;c.fin=new Date().toISOString();await invGuardar();pintarInv();window.scrollTo(0,0);toast('Listo. Tu administradora ya puede verlo.',4000);return}
     if(!confirm(`¿Terminar el conteo de ${INV.t}?\n${T.length} códigos · ${T.reduce((a,r)=>a+r.q,0)} unidades`))return;
     c.zona=$('invZona').value.trim();c.fin=new Date().toISOString();INV.h.unshift(c);INV.h=INV.h.slice(0,10);INV.a=null;await invGuardar();pintarInv();window.scrollTo(0,0);toast('Conteo guardado. Pulsa «Enviar Excel».',4000)};
-  $('invAnular').onclick=async()=>{if(c.l.length&&!confirm('¿Descartar TODO este conteo? No se puede recuperar.'))return;INV.a=null;await invGuardar();pintarInv()};
+  $('invAnular').onclick=async()=>{if(c.l.length&&!confirm(INV.central?'¿Borrar TODO lo que pistoleaste en este celular? No se puede recuperar.':'¿Descartar TODO este conteo? No se puede recuperar.'))return;if(INV.central){c.l=[];delete c.fin;await invGuardar();pintarInv();return}INV.a=null;await invGuardar();pintarInv()};
   invUltimo();invLista();setTimeout(()=>inp.focus(),50);
 }
 function invLeer(v){
@@ -4612,10 +4636,113 @@ document.addEventListener('keydown',e=>{if($('view-inv').classList.contains('hid
   const n=Date.now();if(n-INV.bt>150)INV.buf='';INV.bt=n;
   if(e.key==='Enter'){const v=INV.buf;INV.buf='';if(v.length>=4){e.preventDefault();invLeer(v)}}else if(e.key.length===1)INV.buf+=e.key});
 
+// ===== Inventario central por líneas =====
+// La app NO guarda saldos, precios ni el Kardex: solo lo pistoleado (código y cantidad), la línea y quién lo leyó. El cruce se hace en el Excel.
+const INV_MARCAS=['OSTER','WARENHAUS','WARENHAUS ELECTRICO','WARENHAUS MENAJE','WARENHAUS FUNDAS','PROMOCIONALES','WILMAX','WUSTHOF','SAN REMO','ROLAND'];
+function invDev(){let d='';try{d=localStorage.getItem('ev_dev')||'';if(!d){d=Math.random().toString(36).slice(2,6);localStorage.setItem('ev_dev',d)}}catch(e){d='x'+Math.random().toString(36).slice(2,5)}return d}
+async function invAsegurarLlave(){
+  if(LLAVE)return true;
+  try{await cargarLlave(TREE0,NUBE.repo)}catch(e){}
+  if(!LLAVE&&esSuper()){try{await activarCajas()}catch(e){}}
+  if(!LLAVE)toast('Falta activar el cifrado: el administrador general debe abrir Ajustes › Control de cajas',6000);
+  return !!LLAVE}
+function invJueves(){const d=new Date();d.setHours(12,0,0,0);let add=(4-d.getDay()+7)%7;if(add===0&&new Date()>d)add=7;d.setDate(d.getDate()+add);return d}
+const invLocalIn=iso=>{const d=new Date(iso);return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`};
+async function invSesiones(t){return (await idbAll()).filter(e=>e.tipo==='invses'&&e.tienda===t&&!estaBorrado(e)).sort((a,b)=>String(b.creada).localeCompare(String(a.creada)))}
+async function invConteos(sid){return (await idbAll()).filter(e=>e.tipo==='invcnt'&&e.sesion===sid&&!estaBorrado(e))}
+let INVS_T=null;
+function invProgramarSync(ms){clearTimeout(INVS_T);INVS_T=setTimeout(()=>sincronizar(true),ms||2500)}
+async function invGuardarSes(S){S.upd=Date.now();S._sync=false;S._html=true;S.fechaHora=S.creada;await idbPut(S);invProgramarSync(1500)}
+async function invGuardarC(){const c=INV.a;if(!c)return;c.upd=Date.now();c._sync=false;c._html=true;c.fechaHora=c.inicio;await idbPut(c);invProgramarSync(2500)}
+async function invSyncTick(){try{if(INV.central&&INV.a){const r=await idbGet(INV.a.id);if(r&&!r._sync)sincronizar(true)}else sincronizar(true)}catch(e){}}
+const invLineasDe=(S,pid)=>(S.lineas||[]).filter(l=>l.marca&&(pid===undefined||l.pid===pid));
+function invZonaC(c){const S=INV.ses,L=invLineasDe(S,c.pid||undefined).map(l=>l.marca);if(!L.length)return `<label class="f">Línea</label><input class="t" id="invZona" value="${esc(c.zona||'')}" placeholder="Escribe la línea">`;
+  if(!c.zona||!L.includes(c.zona))c.zona=L[0];
+  return `<label class="f">Línea que estás contando</label><select class="t" id="invZona">${L.map(z=>`<option${z===c.zona?' selected':''}>${esc(z)}</option>`).join('')}</select>`}
+async function invAbrirC(S,pid,nombre,zona){
+  if(!await invAsegurarLlave())return;
+  const id=`IVC-${S.id}-${String(pid||'adm').replace(/[^\w]/g,'').slice(-8)}-${invDev()}`;
+  let c=await idbGet(id);
+  if(!c)c={id,tipo:'invcnt',tienda:S.tienda,sesion:S.id,pid:pid||'',por:nombre||'Administrador',dev:invDev(),inicio:new Date().toISOString(),zona:'',l:[]};
+  if(zona)c.zona=zona;
+  INV.central=true;INV.ses=S;INV.t=S.tienda;INV.a=c;INV.h=[];$('invSes').innerHTML='';pintarInv();window.scrollTo(0,0)}
+function invVolverC(){INV.central=false;INV.a=null;INV.ses=null;abrirInv()}
+// ---- Vista del asesor (celular vinculado por QR) ----
+async function invAsesor(){
+  const me=INVSOLO();if(!me)return;INV.central=false;INV.a=null;INV.t=me.s;const M=$('invMain');$('invSes').innerHTML='';
+  const S=(await invSesiones(me.s)).find(x=>x.estado!=='cerrada');
+  let h=`<div class="card"><h2>Hola${me.n?', '+esc(String(me.n).split(' ').slice(-1)[0]):''} 👋</h2><div class="desc" style="margin:0">${esc(me.s)} · Toma de inventario</div>`;
+  if(!me.p){const P=[...buscarPersonas('',me.s,'colaborador'),...buscarPersonas('',me.s,'responsable')];
+    h+=`<label class="f">¿Quién eres?</label><select class="t" id="invYo"><option value="">— Toca tu nombre —</option>${P.map(p=>`<option value="${esc(p.id)}">${esc(nomPer(p))}</option>`).join('')}</select>${P.length?'':'<p class="desc">Todavía no se descargó la lista de personal. Toca «Actualizar».</p>'}</div>`;
+  }else if(!S){h+=`<p class="desc" style="margin-top:10px">Tu administradora todavía no abrió el inventario de esta semana. Toca «Actualizar» en unos minutos.</p></div>`}
+  else{const mis=invLineasDe(S,me.p),rec=await idbGet(`IVC-${S.id}-${String(me.p).replace(/[^\w]/g,'').slice(-8)}-${invDev()}`);
+    h+=`<div class="desc" style="margin:2px 0 8px">Entrega: <b>${fmtLocal(S.entrega)}</b></div>`;
+    if(!mis.length)h+='<p class="desc">Todavía no tienes una línea asignada. Pídele a tu administradora que te asigne una y toca «Actualizar».</p></div>';
+    else h+=`<p class="desc" style="margin:0 0 6px">Tus líneas de esta semana:</p>${mis.map((l,i)=>{const u=rec?rec.l.filter(x=>x.z===l.marca).reduce((a,x)=>a+x.q,0):0;return `<div class="lrow"><div class="i" style="flex:1"><b>${esc(l.marca)}</b><div class="desc" style="margin:0">${u} unidades pistoleadas${rec&&rec.fin?' · terminado':''}</div></div><button class="btn" data-ia="${i}">▶️ Pistolear</button></div>`}).join('')}</div>`}
+  h+=`<button class="btn sec" style="width:100%;margin-bottom:8px" id="invAct">🔄 Actualizar</button><button class="btn sec" style="width:100%;font-size:12px;opacity:.7" id="invSalir">Salir del modo inventario</button>`;
+  M.innerHTML=h;
+  if($('invYo'))$('invYo').onchange=()=>{const id=$('invYo').value;if(!id)return;const p=activos('personas').find(x=>x.id===id);me.p=id;me.n=p?nomPer(p):'';setInvSolo(me);invAsesor()};
+  M.querySelectorAll('[data-ia]').forEach(b=>b.onclick=()=>{const mis=invLineasDe(S,me.p);invAbrirC(S,me.p,me.n,mis[+b.dataset.ia].marca)});
+  $('invAct').onclick=async()=>{$('invAct').textContent='⏳ Actualizando…';try{await sincronizar(false)}catch(e){}invAsesor()};
+  $('invSalir').onclick=()=>{if(!confirm('¿Salir del modo inventario en este celular?'))return;if(me.tenia){setInvSolo(null);location.reload()}else cerrarSesion(true)}}
+// ---- Vista de la administradora ----
+function invQR(S,l){
+  const q=l?{p:l.pid,n:l.nom,s:S.tienda}:{p:'',n:'',s:S.tienda};
+  if(l&&!l.pid){toast('Primero elige el asesor de esta línea');return}
+  if(!getTok()){toast('Este celular no tiene conexión a la nube');return}
+  q.t=getTok();
+  $('iqTit').textContent=l?`QR de ${l.nom||'asesor'}`:`QR de ${S.tienda}`;
+  $('iqTxt').textContent=l?`Línea ${l.marca}. El asesor escanea este código con la cámara de su celular y se abre la app lista para pistolear.`:'El asesor escanea este código y, al abrir la app, toca su nombre en la lista.';
+  $('iqQR').innerHTML=window.qrSVG(APP_BASE+'#invasesor='+b64url(JSON.stringify(q)),250);$('mInvQR').classList.add('show')}
+async function invPintarSes(){
+  const W=$('invSes');if(!W)return;
+  if(INVSOLO()||!invRol()||INV.central){W.innerHTML='';return}
+  const t=INV.t;if(!t){W.innerHTML='';return}
+  const S=(await invSesiones(t))[0],abierta=S&&S.estado!=='cerrada';
+  if(!abierta){
+    W.innerHTML=`<div class="card"><h2>📋 Inventario de la semana</h2><p class="desc">Reparte las líneas (marcas) entre los asesores de ${esc(t)}. Cada uno pistolea la suya desde su celular y todo llega a un solo Excel.</p><button class="btn" style="width:100%" id="isNueva">➕ Nuevo inventario de la semana</button>${S?`<div style="margin-top:10px;border-top:1px solid #eee;padding-top:8px"><div class="desc">Último: ${fmtLocal(S.creada)} (cerrado)</div><button class="btn sec" id="isXlsOld">📥 Descargar su Excel</button></div>`:''}</div>`;
+    $('isNueva').onclick=async()=>{if(!await invAsegurarLlave())return;const d=new Date();
+      await invGuardarSes({id:`IVS-${limpio(t).replace(/\s/g,'')}-${d.getFullYear()}${pad(d.getMonth()+1)}${pad(d.getDate())}-${Math.random().toString(36).slice(2,5)}`,tipo:'invses',tienda:t,creada:d.toISOString(),entrega:invJueves().toISOString(),estado:'abierta',lineas:[],por:(getSes()||{}).nombre||'Administrador'});invPintarSes()};
+    if(S)$('isXlsOld').onclick=()=>invExcelC(S);return}
+  const C=await invConteos(S.id),P=[...buscarPersonas('',t,'colaborador'),...buscarPersonas('',t,'responsable')];
+  const unid=m=>C.reduce((a,r)=>a+(r.l||[]).filter(x=>x.z===m).reduce((b,x)=>b+x.q,0),0),cods=m=>new Set(C.flatMap(r=>(r.l||[]).filter(x=>x.z===m).map(x=>x.c))).size;
+  const quien=new Map();C.forEach(r=>(r.l||[]).forEach(x=>{if(!quien.has(x.c))quien.set(x.c,new Set());quien.get(x.c).add(r.por)}));const dup=[...quien.values()].filter(s=>s.size>1).length;
+  const tot=C.reduce((a,r)=>a+(r.l||[]).reduce((b,x)=>b+x.q,0),0);
+  W.innerHTML=`<div class="card"><h2>📋 Inventario de la semana</h2><div class="desc" style="margin:0 0 8px">${esc(t)} · ${tot} unidades pistoleadas${dup?` · <b style="color:#d9731a">${dup} código(s) leídos por más de una persona</b>`:''}</div>
+    <label class="f">Fecha de entrega</label><input class="t" type="datetime-local" id="isEnt" value="${invLocalIn(S.entrega)}">
+    <datalist id="isMarcas">${INV_MARCAS.map(m=>`<option value="${esc(m)}">`).join('')}</datalist>
+    <label class="f" style="margin-top:10px">Líneas y asesores</label>
+    ${(S.lineas||[]).map((l,i)=>`<div style="display:flex;flex-wrap:wrap;gap:6px;border-top:1px solid #eee;padding:8px 0"><input class="t" data-lm="${i}" list="isMarcas" value="${esc(l.marca||'')}" placeholder="Línea o marca" style="flex:1 1 130px"><select class="t" data-lp="${i}" style="flex:1 1 150px"><option value="">— Asesor —</option>${P.map(p=>`<option value="${esc(p.id)}"${p.id===l.pid?' selected':''}>${esc(nomPer(p))}</option>`).join('')}</select><div class="desc" style="flex:1 1 100%;margin:0">${unid(l.marca)} unidades · ${cods(l.marca)} códigos</div><button class="btn sec" data-lqr="${i}">📱 QR</button><button class="btn sec" data-lgo="${i}">▶️ Pistolear</button><button class="btn danger" data-ldel="${i}">🗑️</button></div>`).join('')}
+    <button class="btn sec" style="width:100%;margin-top:6px" id="isAdd">➕ Agregar línea</button>
+    <button class="btn sec" style="width:100%;margin-top:6px" id="isQRt">📱 QR de la tienda (cada asesor toca su nombre)</button>
+    <div class="row2" style="margin-top:10px"><button class="btn sec" id="isAct">🔄 Actualizar</button><button class="btn" id="isXls">📥 Excel del inventario</button></div>
+    <button class="btn danger" style="width:100%;margin-top:8px" id="isCerrar">🔒 Cerrar este inventario</button>
+    <p class="desc" style="margin:8px 0 0;font-size:12px">En el Excel pegas el Kardex una sola vez; lo demás se cruza solo. La app no guarda saldos ni precios.</p></div>`;
+  $('isEnt').onchange=async()=>{const v=$('isEnt').value;if(!v)return;S.entrega=new Date(v).toISOString();await invGuardarSes(S)};
+  W.querySelectorAll('[data-lm]').forEach(i=>i.onchange=async()=>{S.lineas[+i.dataset.lm].marca=i.value.trim().toUpperCase();await invGuardarSes(S);invPintarSes()});
+  W.querySelectorAll('[data-lp]').forEach(i=>i.onchange=async()=>{const l=S.lineas[+i.dataset.lp];l.pid=i.value;const p=P.find(x=>x.id===i.value);l.nom=p?nomPer(p):'';await invGuardarSes(S);invPintarSes()});
+  W.querySelectorAll('[data-lqr]').forEach(b=>b.onclick=()=>invQR(S,S.lineas[+b.dataset.lqr]));
+  W.querySelectorAll('[data-lgo]').forEach(b=>b.onclick=()=>{const l=S.lineas[+b.dataset.lgo];if(!l.marca){toast('Escribe primero la línea');return}invAbrirC(S,l.pid,(getSes()||{}).nombre||l.nom||'Administrador',l.marca)});
+  W.querySelectorAll('[data-ldel]').forEach(b=>b.onclick=async()=>{if(!confirm('¿Quitar esta línea?'))return;S.lineas.splice(+b.dataset.ldel,1);await invGuardarSes(S);invPintarSes()});
+  $('isAdd').onclick=async()=>{S.lineas.push({id:Math.random().toString(36).slice(2,7),marca:'',pid:'',nom:''});await invGuardarSes(S);invPintarSes()};
+  $('isQRt').onclick=()=>invQR(S,null);
+  $('isAct').onclick=async()=>{$('isAct').textContent='⏳';try{await sincronizar(false)}catch(e){}invPintarSes()};
+  $('isXls').onclick=()=>invExcelC(S);
+  $('isCerrar').onclick=async()=>{if(!confirm('¿Cerrar este inventario? Los asesores ya no podrán pistolear. Podrás seguir descargando su Excel.'))return;S.estado='cerrada';await invGuardarSes(S);invPintarSes()}}
+async function invExcelC(S){
+  const C=await invConteos(S.id);if(!C.some(r=>r.l&&r.l.length)){toast('Todavía no hay lecturas. Pide a los asesores que pistoleen y toca «Actualizar».',5000);return}
+  toast('Preparando el Excel…',6000);
+  const l=[];C.forEach(r=>(r.l||[]).forEach(x=>l.push(Object.assign({},x,{p:r.por}))));
+  const c={id:S.id,tienda:S.tienda,inicio:S.creada,fin:new Date().toISOString(),por:'Varios asesores',central:true,l,lineas:(S.lineas||[]).filter(x=>x.marca)};
+  const bytes=zipear(await comprimirXlsx(invLibro(c))),d=new Date(),nom=`Inventario ${invBodega(limpio(S.tienda))} semana ${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}.xlsx`;
+  const f=new File([bytes],nom,{type:INV_TIPO});
+  if(/iPhone|iPad/i.test(navigator.userAgent)&&navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f],title:nom});return}catch(e){if(e&&e.name==='AbortError')return}}
+  descargar(nom,bytes,INV_TIPO);toast(`Excel descargado: ${nom}. Ábrelo en la computadora y pega el Kardex en la hoja KARDEX.`,7000)}
+
 // ---- Excel de cruce con el Kardex ----
-const INV_MAXK=60000,INV_MAXN=500;
+const INV_MAXK=60000,INV_MAXN=500,INV_MAXC=2500;
 function invLibro(c){
-  const T=invTotales(c),N=T.length,bod=invBodega(c.tienda);
+  const T=invTotales(c),N=T.length,bod=invBodega(c.tienda),full=!!c.central;
   const t=(r,v,s)=>`<c r="${r}" t="inlineStr"${s?` s="${s}"`:''}><is><t xml:space="preserve">${xmlEsc(v)}</t></is></c>`;
   const n=(r,v,s)=>`<c r="${r}"${s?` s="${s}"`:''}><v>${v}</v></c>`;
   const f=(r,x,s,str)=>`<c r="${r}"${s?` s="${s}"`:''}${str?' t="str"':''}><f>${xmlEsc(x)}</f></c>`;
@@ -4623,7 +4750,7 @@ function invLibro(c){
   const hoja=(rows,{cols='',freeze=0,extra=''}={})=>`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">${freeze?`<sheetViews><sheetView workbookViewId="0"><pane ySplit="${freeze}" topLeftCell="A${freeze+1}" state="frozen"/></sheetView></sheetViews>`:''}${cols}<sheetData>${rows.join('')}</sheetData>${extra}</worksheet>`;
   const anchos=a=>`<cols>${a.map((w,i)=>`<col min="${i+1}" max="${i+1}" width="${Math.abs(w)}" customWidth="1"${w<0?' hidden="1"':''}/>`).join('')}</cols>`;
   // CONTEO
-  const conteo=[row(1,['Codigo leido','Cantidad','Zonas','Primera lectura'].map((v,i)=>t(colL(i)+1,v,1)))].concat(T.map((r,i)=>{const k=i+2;return row(k,[t('A'+k,r.c,2),n('B'+k,r.q),t('C'+k,[...r.z].join(', ')),t('D'+k,fmtLocal(r.t))])}));
+  const conteo=[row(1,['Codigo leido','Cantidad','Zonas','Primera lectura',...(full?['Pistoleado por','Alerta']:[])].map((v,i)=>t(colL(i)+1,v,1)))].concat(T.map((r,i)=>{const k=i+2;return row(k,[t('A'+k,r.c,2),n('B'+k,r.q),t('C'+k,[...r.z].join(', ')),t('D'+k,fmtLocal(r.t)),...(full?[t('E'+k,[...r.p].join(', ')),t('F'+k,r.p.size>1?'Leído por '+r.p.size+' personas: revisar':'')]:[])])}));
   // DIFERENCIAS
   const ini=8,fin=ini+Math.max(N,1)-1,rg=x=>`$${x}$${ini}:$${x}$${fin}`;
   const dif=[
@@ -4633,7 +4760,7 @@ function invLibro(c){
     row(4,[t('A4','Códigos contados:',1),n('B4',N),t('C4','OK:'),f('D4',`COUNTIF(${rg('G')},"OK")`),t('E4','Faltantes:'),f('F4',`COUNTIF(${rg('G')},"FALTANTE")`),t('G4','Sobrantes:'),f('H4',`COUNTIF(${rg('G')},"SOBRANTE")+COUNTIF(${rg('G')},"NO ESTA EN KARDEX")`)]),
     row(5,[t('A5','Unidades contadas:',1),f('B5','SUM(CONTEO!$B:$B)'),t('C5','Unidades faltantes:'),f('D5',`-SUMIF(${rg('F')},"<0")`),t('E5','Unidades sobrantes:'),f('F5',`SUMIF(${rg('F')},">0")`)]),
     row(6,[t('A6','Productos de 1 sola unidad por verificar:',1),f('B6','IF(LEFT($A$3,5)="LISTO",MAX(AUX!$A:$A),"")')]),
-    row(7,['Código leído','Código Kardex','Descripción','Saldo sistema','Contado','Diferencia','Resultado','Observación'].map((v,i)=>t(colL(i)+7,v,1)))
+    row(7,['Código leído','Código Kardex','Descripción','Saldo sistema','Contado','Diferencia','Resultado','Observación',...(full?['Línea · pistoleado por']:[])].map((v,i)=>t(colL(i)+7,v,1)))
   ].concat(T.map((r,i)=>{const k=ini+i,ok='LEFT($A$3,5)="LISTO"',nd=`AND(J${k}="",K${k}="")`;return row(k,[
     t('A'+k,r.c,2),
     f('B'+k,`IF(NOT(${ok}),"",IF(J${k}<>"",INDEX(kCod,J${k}),IF(K${k}<>"",INDEX(kCod,K${k}),"-")))`,0,1),
@@ -4643,6 +4770,7 @@ function invLibro(c){
     f('F'+k,`IF(NOT(${ok}),"",E${k}-D${k})`),
     f('G'+k,`IF(NOT(${ok}),"",IF(${nd},"NO ESTA EN KARDEX",IF(F${k}=0,"OK",IF(F${k}<0,"FALTANTE","SOBRANTE"))))`,0,1),
     f('H'+k,`IF(NOT(${ok}),"",IF(J${k}="","",IF(COUNTIFS(kBod,$B$2,kDesc,M${k},kSaldo,"<>0")>1,"Varios codigos con saldo y el mismo EAN: se sumaron","")))`,0,1),
+    ...(full?[t('I'+k,[[...r.z].join(', '),[...r.p].join(', ')].filter(Boolean).join(' · '))]:[]),
     f('J'+k,`IFERROR(MATCH(M${k},kDesc,0),"")`),
     f('K'+k,`IF(J${k}<>"","",IFERROR(MATCH(L${k},kCod,0),""))`),
     f('L'+k,`IF(OR(ISNUMBER(MATCH(IF(LEN(A${k})=13,A${k}&"*",A${k}&" *"),kDesc,0)),ISNUMBER(MATCH(A${k},kCod,0)),LEFT(A${k},1)<>"0"),A${k},MID(A${k},2,40))`,0,1),
@@ -4662,18 +4790,39 @@ function invLibro(c){
   const celda=col=>`INDEX(kTodo,#,$C$${col})`,tok=`LEFT(TRIM(${celda(2)}),FIND(" ",TRIM(${celda(2)})&" ")-1)`,L='kLeidos';
   const fa=xmlEsc(`N(A@)+IFERROR(IF(${celda(4)}=kTienda,IF(N(${celda(3)})=1,IF(OR(ISNUMBER(MATCH(${tok},${L},0)),ISNUMBER(MATCH("0"&${tok},${L},0)),ISNUMBER(MATCH(TRIM(${celda(1)}),${L},0)),ISNUMBER(MATCH(LEFT(${tok},13),${L},0))),0,1),0),0),0)`).split('#');
   const heads=['Codigo','Descripcion','Saldo','Bodega'],aux=[];
+  const fb=xmlEsc(`N(B@)+IFERROR(IF(AND(${celda(4)}=kTienda,N(${celda(3)})<>0),1,0),0)`).split('#');
   for(let k=1;k<=INV_MAXK+1;k++){const cs=[k===1?n('A1',0):`<c r="A${k}"><f>${fa.join(k).replace('A@','A'+(k-1))}</f></c>`];
+    if(full)cs.push(k===1?n('B1',0):`<c r="B${k}"><f>${fb.join(k).replace('B@','B'+(k-1))}</f></c>`);
     if(k<=4)cs.push(f('C'+k,`MATCH("${heads[k-1]}",KARDEX!$A$1:$AF$1,0)`));
+    if(full&&k===1)cs.push(f('D1',`B${INV_MAXK+1}`));
+    if(full&&k===5)cs.push(f('C5',`IFERROR(MATCH("Marca",KARDEX!$A$1:$AF$1,0),"")`));
     aux.push(row(k,cs))}
-  const NOMS=['KARDEX','DIFERENCIAS','VERIFICAR UNIDADES','CONTEO','AUX'];
-  const HOJAS=[hoja([]),hoja(dif,{cols:anchos([22,14,62,13,10,11,20,40,3,-8,-8,-8,-8]),freeze:7,extra:difX}),hoja(np,{cols:anchos([16,18,70,13,16,30,3,-8]),freeze:4}),hoja(conteo,{cols:anchos([22,10,30,22]),freeze:1}),hoja(aux)];
+  // INVENTARIO: todos los productos del Kardex de la tienda; lo que nadie pistoleó queda en cero (FALTA)
+  const CA=`CONTEO!$A$2:$A$${Math.max(N,1)+1}`,CB=`CONTEO!$B$2:$B$${Math.max(N,1)+1}`,cnt=x=>`SUMPRODUCT((${CA}=${x})*${CB})`,finC=7+INV_MAXC,lins=(c.lineas||[]).slice(0,32);
+  const invS=!full?[]:[
+    row(1,[t('A1',`INVENTARIO COMPLETO · ${c.tienda} · ${fmtLocal(c.inicio)}`,3)]),
+    row(2,[t('A2','Lista los productos con saldo en el Kardex de esta tienda. Lo que nadie pistoleó queda como FALTA (un sobrante sin saldo sale en la hoja DIFERENCIAS). En «Novedad» escribe faltante, mal estado (con PDC), cruce, etc.',1)]),
+    row(3,[f('A3',`IF(LEFT(DIFERENCIAS!$A$3,5)<>"LISTO",DIFERENCIAS!$A$3,IF(AUX!$D$1>${INV_MAXC},"ATENCION: la tienda tiene "&AUX!$D$1&" productos; solo se listan los primeros ${INV_MAXC}","LISTO: "&AUX!$D$1&" productos del Kardex"))`,3,1)]),
+    row(4,[t('A4','Cuadra:',1),f('B4',`COUNTIF($G$8:$G$${finC},"CUADRA")`),t('C4','Sobra:',1),f('D4',`COUNTIF($G$8:$G$${finC},"SOBRA")`),t('E4','Falta:',1),f('F4',`COUNTIF($G$8:$G$${finC},"FALTA")`)]),
+    row(5,[t('A5','Saldo del sistema:',1),f('B5',`SUM($D$8:$D$${finC})`),t('C5','Contado:',1),f('D5',`SUM($E$8:$E$${finC})`),t('E5','Unidades en falta:',1),f('F5',`-SUMIF($F$8:$F$${finC},"<0")`),t('G5','Unidades sobrantes:',1),f('H5',`SUMIF($F$8:$F$${finC},">0")`)]),
+    row(7,['Marca','Código','Descripción','Saldo','Conteo','Diferencia','Resultado','Responsable','Novedad'].map((v,i)=>t(colL(i)+7,v,1)).concat([t('M7','Línea',1),t('N7','Responsable',1)]))];
+  if(full)for(let i=1;i<=INV_MAXC;i++){const k=i+7,e=`J${k}=""`,cs=[
+    f('A'+k,`IF(${e},"",IFERROR(INDEX(kMarca,J${k})&"",""))`,0,1),f('B'+k,`IF(${e},"",INDEX(kCod,J${k}))`,0,1),f('C'+k,`IF(${e},"",INDEX(kDesc,J${k}))`,0,1),f('D'+k,`IF(${e},"",INDEX(kSaldo,J${k}))`),
+    f('E'+k,`IF(${e},"",${cnt('K'+k)}+IF(LEN(K${k})=12,${cnt('"0"&K'+k)},0)+IF(AND(LEN(K${k})=13,LEFT(K${k},1)="0"),${cnt('MID(K'+k+',2,40)')},0)+IF(LEN(K${k})>13,${cnt('LEFT(K'+k+',13)')},0)+IF(K${k}=TRIM(B${k}),0,${cnt('TRIM(B'+k+')')}))`),
+    f('F'+k,`IF(${e},"",E${k}-D${k})`),f('G'+k,`IF(${e},"",IF(F${k}=0,"CUADRA",IF(F${k}<0,"FALTA","SOBRA")))`,0,1),f('H'+k,`IF(${e},"",IFERROR(VLOOKUP(TRIM(A${k}),kLin,2,0)&"",""))`,0,1),
+    f('J'+k,`IF(LEFT(DIFERENCIAS!$A$3,5)<>"LISTO","",IF(${i}>AUX!$D$1,"",MATCH(${i-1},AUX!$B$1:$B$${INV_MAXK+1},1)+1))`),f('K'+k,`IF(${e},"",LEFT(TRIM(C${k}),FIND(" ",TRIM(C${k})&" ")-1))`,0,1)];
+    if(i<=lins.length)cs.push(t('M'+k,String(lins[i-1].marca).trim()),t('N'+k,lins[i-1].nom||''));
+    invS.push(row(k,cs))}
+  const invX=`<autoFilter ref="A7:I${finC}"/><mergeCells count="3"><mergeCell ref="A1:I1"/><mergeCell ref="A2:I2"/><mergeCell ref="A3:I3"/></mergeCells><conditionalFormatting sqref="G8:G${finC}">${cf('FALTA',0,1)}${cf('SOBRA',1,2)}${cf('CUADRA',2,3)}</conditionalFormatting>`;
+  const NOMS=['KARDEX',...(full?['INVENTARIO']:[]),'DIFERENCIAS','VERIFICAR UNIDADES','CONTEO','AUX'];
+  const HOJAS=[hoja([]),...(full?[hoja(invS,{cols:anchos([16,16,62,10,10,11,12,26,40,3,-8,-8,3,22]),freeze:7,extra:invX})]:[]),hoja(dif,{cols:anchos([22,14,62,13,10,11,20,40,full?34:3,-8,-8,-8,-8]),freeze:7,extra:difX}),hoja(np,{cols:anchos([16,18,70,13,16,30,3,-8]),freeze:4}),hoja(conteo,{cols:anchos(full?[22,10,30,22,28,28]:[22,10,30,22]),freeze:1}),hoja(aux)];
   const rk=col=>`INDEX(KARDEX!$A$1:$AF$${INV_MAXK+1},0,AUX!$C$${col})`;
   const X='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>',R='http://schemas.openxmlformats.org/officeDocument/2006/relationships',S='http://schemas.openxmlformats.org/spreadsheetml/2006/main';
   const fill=c=>`<fill><patternFill patternType="solid"><fgColor rgb="${c}"/><bgColor rgb="${c}"/></patternFill></fill>`;
   return[
     {name:'[Content_Types].xml',data:X+`<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>${HOJAS.map((h,i)=>`<Override PartName="/xl/worksheets/sheet${i+1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join('')}</Types>`},
     {name:'_rels/.rels',data:X+`<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="${R}/officeDocument" Target="xl/workbook.xml"/></Relationships>`},
-    {name:'xl/workbook.xml',data:X+`<workbook xmlns="${S}" xmlns:r="${R}"><bookViews><workbookView activeTab="0"/></bookViews><sheets>${NOMS.map((h,i)=>`<sheet name="${h}" sheetId="${i+1}"${h==='AUX'?' state="hidden"':''} r:id="rId${i+1}"/>`).join('')}</sheets><definedNames><definedName name="kBod">${rk(4)}</definedName><definedName name="kCod">${rk(1)}</definedName><definedName name="kDesc">${rk(2)}</definedName><definedName name="kSaldo">${rk(3)}</definedName><definedName name="kTienda">DIFERENCIAS!$B$2</definedName><definedName name="kLeidos">CONTEO!$A$2:$A$${Math.max(N,1)+1}</definedName><definedName name="kTodo">KARDEX!$A$1:$AF$${INV_MAXK+1}</definedName></definedNames><calcPr calcId="191029" fullCalcOnLoad="1"/></workbook>`},
+    {name:'xl/workbook.xml',data:X+`<workbook xmlns="${S}" xmlns:r="${R}"><bookViews><workbookView activeTab="0"/></bookViews><sheets>${NOMS.map((h,i)=>`<sheet name="${h}" sheetId="${i+1}"${h==='AUX'?' state="hidden"':''} r:id="rId${i+1}"/>`).join('')}</sheets><definedNames><definedName name="kBod">${rk(4)}</definedName><definedName name="kCod">${rk(1)}</definedName><definedName name="kDesc">${rk(2)}</definedName><definedName name="kSaldo">${rk(3)}</definedName><definedName name="kTienda">DIFERENCIAS!$B$2</definedName><definedName name="kLeidos">CONTEO!$A$2:$A$${Math.max(N,1)+1}</definedName><definedName name="kTodo">KARDEX!$A$1:$AF$${INV_MAXK+1}</definedName>${full?`<definedName name="kMarca">INDEX(KARDEX!$A$1:$AF$${INV_MAXK+1},0,AUX!$C$5)</definedName><definedName name="kLin">INVENTARIO!$M$8:$N$${7+INV_MAXC}</definedName>`:''}</definedNames><calcPr calcId="191029" fullCalcOnLoad="1"/></workbook>`},
     {name:'xl/_rels/workbook.xml.rels',data:X+`<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${HOJAS.map((h,i)=>`<Relationship Id="rId${i+1}" Type="${R}/worksheet" Target="worksheets/sheet${i+1}.xml"/>`).join('')}<Relationship Id="rId9" Type="${R}/styles" Target="styles.xml"/></Relationships>`},
     {name:'xl/styles.xml',data:X+`<styleSheet xmlns="${S}"><fonts count="3"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="13"/><name val="Calibri"/></font></fonts><fills count="4"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill>${fill('FFD9F99D')}${fill('FFFEF08A')}</fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="5"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1"/><xf numFmtId="49" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="0" fontId="2" fillId="0" borderId="0" xfId="0" applyFont="1"/><xf numFmtId="49" fontId="1" fillId="3" borderId="0" xfId="0" applyFont="1" applyFill="1" applyNumberFormat="1"/></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles><dxfs count="3">${['FFFECACA','FFFEF08A','FFD9F99D'].map(c=>`<dxf>${fill(c)}</dxf>`).join('')}</dxfs></styleSheet>`},
     ...HOJAS.map((h,i)=>({name:`xl/worksheets/sheet${i+1}.xml`,data:h}))];
@@ -4733,6 +4882,7 @@ async function invExcel(c,caja){
 // ---------------- Navegación ----------------
 let MODULO='eval';
 function show(v){
+  if(INVSOLO()&&v!=='inv')v='inv';
   if(v==='evhoy')MODULO='eval';if(v==='inv')MODULO='inv';if(v==='hor')MODULO='hor';if(v==='gest')MODULO='gest';if(v==='inc'||v==='incf'||v==='incdoc')MODULO='inc';else if(v==='pare'||v==='ptdoc'||v==='ptrep'||v==='pthist')MODULO='pare';else if(v==='cajas'||v==='caja'||v==='cjxls')MODULO='cajas';else if(['form','colab','doc','hist','rep','comp'].includes(v))MODULO='eval';
   if(v==='home')MODULO='home';
   document.querySelectorAll('nav.tabs button').forEach(b=>b.classList.toggle('offmod',!(b.dataset.mod==='all'||b.dataset.mod===MODULO)));
@@ -4787,8 +4937,14 @@ $('btnCel').onclick=()=>{const u=location.href.split('#')[0].split('?')[0];$('ce
     try{let h=location.hash.slice(10).replace(/-/g,'+').replace(/_/g,'/');while(h.length%4)h+='=';const t=utf8b64(h);
       history.replaceState(null,'',location.pathname);const err=await probarToken(t);toast(err?('No se pudo vincular: '+err):'Dispositivo vinculado a la nube ✓',4500);}catch(e){}
   }
+  if(location.hash.startsWith('#invasesor=')){
+    try{let h=location.hash.slice(11).replace(/-/g,'+').replace(/_/g,'/');while(h.length%4)h+='=';const q=JSON.parse(utf8b64(h));
+      history.replaceState(null,'',location.pathname);const tenia=!!getTok();let err='';if(!tenia)err=await probarToken(q.t);
+      if(err)toast('No se pudo vincular: '+err,5000);else{setInvSolo({p:q.p||'',n:q.n||'',s:q.s||'',tenia});toast('Listo: este celular quedó para pistolear el inventario ✓',5000)}}catch(e){}
+  }
   await cargarUsuarios();
   aplicarRol();show('home');
+  if(INVSOLO())setInterval(()=>{if(!document.hidden)invSyncTick()},20000);
   if(!getTok())mostrarLogin(true);
   pintarNube();sincronizar(true);
   try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
