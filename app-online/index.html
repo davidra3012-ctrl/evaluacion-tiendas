@@ -222,7 +222,7 @@ nav.tabs button{font-size:12px;line-height:1.25;padding:8px 2px}
 <body>
 <div id="bRespaldo" class="hidden no-print" style="position:fixed;left:12px;right:12px;bottom:14px;z-index:60;background:#1f2a1f;color:#fff;border-radius:14px;padding:12px 14px;font-size:14px;box-shadow:0 6px 20px rgba(0,0,0,.25);cursor:pointer;max-width:620px;margin:auto"></div>
 <header class="top">
-  <div><div class="brand">Gestión Tiendas</div><div class="sub"><span id="hdrSub">Evaluación de Administradores de Tienda</span> · <b>v64</b></div></div>
+  <div><div class="brand">Gestión Tiendas</div><div class="sub"><span id="hdrSub">Evaluación de Administradores de Tienda</span> · <b>v65</b></div></div>
   <div class="sp"></div>
   <button id="btnCel" title="Abrir en celular">📱 Celular</button>
 </header>
@@ -3854,7 +3854,7 @@ async function aplicarBorrados(tree,repo){const it=tree.find(x=>x.path===BORR_PA
   try{const g=await gh('/git/blobs/'+it.sha,null,repo);if(!g.ok)return;const o=JSON.parse(utf8b64((await g.json()).content)),ids=o.ids||[];BORRADOS=new Set(ids);BORR_T=o.t||{};await kvSet('borrados',ids);await kvSet('borradosT',BORR_T);await kvSet('borradosSha',it.sha);
     for(const e of await idbAll())if(estaBorrado(e))await idbDel(e.id)}catch(e){}}
 // ---------------- Señal de sincronización de cada usuario ----------------
-let TREE0=[],ESTADOS={};const VERSION_APP='v64';
+let TREE0=[],ESTADOS={};const VERSION_APP='v65';
 async function senalSync(tree){
   const s=getSes();if(!s||!s.usuario)return;
   const todos=await idbAll();const mios=visibles(todos);const pend=todos.filter(e=>!e._sync).length;
@@ -4252,7 +4252,7 @@ $('btnShare').onclick=()=>currentDoc&&compartirArchivo(nombreBase(currentDoc)+'.
 // La administradora arma el horario; la app solo calcula horas y marca las alertas. No genera horarios.
 const HR_DIAS=['Domingo','Lunes','Martes','Miércoles','Jueves','Viernes','Sábado'];
 const HR_FUERA=/ambato|9 de octubre/i,HR_MALL=/scala|san luis|quicentro|cci/i;
-let HR={all:[],tienda:'',mes:'2027-01',sem:'',abiertos:new Set(),cfgAbierta:false};
+let HR={all:[],tienda:'',mes:'2027-01',sem:'',abiertos:new Set(),cfgAbierta:false,reu:{}};
 const hrTiendas=()=>{const r=ROL(),s=getSes();let T=tiendasAct();if(r==='responsable')T=misTiendas();else if(r==='director'&&s&&Array.isArray(s.tiendas)&&s.tiendas.length)T=T.filter(t=>s.tiendas.includes(t));return T.filter(t=>!HR_FUERA.test(t))};
 const hrEdita=t=>esAdmin()||(ROL()==='responsable'&&misTiendas().includes(t));
 const hrSlug=t=>String(t).normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-');
@@ -4278,6 +4278,9 @@ function hrCfg(t){const g=hrRec(hrIdCfg(t))||{};let apoyo=g.apoyo;
   return{mall:g.mall!==undefined?g.mall:HR_MALL.test(t),h:g.h||{lj:['10:00','20:00'],vs:['10:00','21:00'],d:['10:00','19:00']},alm:g.alm!==undefined?g.alm:60,sem:g.sem||40,dia:g.dia||8,cierran:g.cierran||{},apoyo:apoyo||'',seguidos:g.seguidos!==false,domLibre:g.domLibre!==false,ok:!!g.rev}}
 const hrCierra=(c,p)=>p.adm||!!c.cierran[p.pid];
 const hrSem=(t,s)=>hrRec(hrIdSem(t,s))||{dias:{}};
+// Reunión semanal de administradoras: lunes, o el día que se indique si hay feriado
+function hrReu(sem){if(HR.reu[sem]!==undefined)return HR.reu[sem];const x=HR.all.find(e=>e.sub==='sem'&&e.semana===sem&&e.reu);return x?x.reu:1}
+const hrFijo=(t,sem,pid,i)=>!!(((hrSem(t,sem).fij||{})[pid]||{})[i]);
 const hrDia=(w,pid,i)=>w.semana&&hrNoVale(w.semana,i)?null:(w.dias[pid]||[])[i]||null;
 function hrHoras(x,c){if(!x||x.l)return 0;const a=hrMin(x.e),b=hrMin(x.s);if(a==null||b==null||b<=a)return 0;const d=b-a;return d>360?d-c.alm:d}
 const hrTrabaja=x=>!!(x&&!x.l&&hrMin(x.e)!=null&&hrMin(x.s)!=null&&hrMin(x.s)>hrMin(x.e));
@@ -4289,7 +4292,7 @@ function hrAlertas(t,sem){const c=hrCfg(t),P=hrPersonas(t),w=hrSem(t,sem),A=[],a
   for(const p of P){let min=0,lib=0,falt=0;
     for(let i=0;i<7;i++){if(hrNoVale(sem,i))continue;const x=hrDia(w,p.pid,i),o={pid:p.pid},dn=HR_DIAS[i]+' '+hrCorta(hrMas(sem,i));
       if(!x||(!x.l&&(!x.e||!x.s))){falt++;continue}
-      if(x.l){lib++;if(i>=5)add('r',`${p.n}: tiene libre el ${dn}. Viernes y sábado nadie descansa.`,o);continue}
+      if(x.l){lib++;if(i>=5)add('r',`${p.n}: tiene libre el ${dn}. Viernes y sábado nadie descansa.`,o);if(p.adm&&i===hrReu(sem))add('r',`${p.n}: tiene libre el ${dn}, día de la reunión de administradoras.`,o);continue}
       if(!hrTrabaja(x)){add('r',`${p.n}: el ${dn} la salida debe ser después de la entrada.`,o);continue}
       const h=hrHoras(x,c);min+=h;if(h>c.dia*60)add('a',`${p.n}: el ${dn} trabaja ${hrFmtH(h)} (más de ${c.dia} h en el día).`,o)}
     const tope=c.sem*60;
@@ -4340,7 +4343,8 @@ function hrLibres(t,sem){const c=hrCfg(t),P=hrPersonas(t),M=hrMemoria(t,sem),n=P
   if(hrParcial(sem))return Object.fromEntries(P.map(p=>[p.pid,[]]));
   const dias=c.domLibre?[0,1,2,3,4]:[1,2,3,4],pares=[];dias.forEach((a,i)=>dias.slice(i+1).forEach(b=>pares.push([a,b])));
   const minDia=[0,1,2,3,4].map(i=>Math.min(...P.map(p=>M[p.pid].dia[i])));
-  const base=P.map(p=>pares.map(q=>{const m=M[p.pid];let v=hrAzar(sem+p.pid+q.join(''))*2;
+  const F0=hrSem(t,sem),reu=hrReu(sem),restric=(p,q)=>{let v=0;const fx=(F0.fij||{})[p.pid]||{};for(const i in fx){const x=(F0.dias[p.pid]||[])[i];if(!x)continue;if(!!x.l!==q.includes(+i))v+=1e6}if(p.adm&&q.includes(reu))v+=5e5;return v};
+  const base=P.map(p=>pares.map(q=>{const m=M[p.pid];let v=hrAzar(sem+p.pid+q.join(''))*2+restric(p,q);
     for(const i of q)v+=(m.dia[i]-minDia[i])*(i===0?25:5);
     if(c.seguidos&&q[1]-q[0]!==1)v+=12;
     if(m.ult&&m.ult.length){if(m.ult.join()===q.join())v+=10;const racha=6-Math.max(...m.ult)+q[0];if(racha>6)v+=(racha-6)*7}
@@ -4364,36 +4368,43 @@ function hrLibres(t,sem){const c=hrCfg(t),P=hrPersonas(t),M=hrMemoria(t,sem),n=P
   const R={};P.forEach((p,j)=>R[p.pid]=pares[mejor[j]]);return R}
 // Con los libres definidos, reparte aperturas y cierres y cuadra las horas de la semana
 function hrArmar(t,sem,libres){const c=hrCfg(t),P=hrPersonas(t),M=hrMemoria(t,sem),dias={};
-  const parcial=hrParcial(sem),trabaja=[0,1,2,3,4,5,6].map(i=>hrNoVale(sem,i)?[]:P.filter(p=>!(libres[p.pid]||[]).includes(i)));
+  const parcial=hrParcial(sem),W0=hrSem(t,sem),F=W0.fij||{},celdaFija=(p,i)=>((F[p.pid]||{})[i]&&(W0.dias[p.pid]||[])[i])||null,trabFija=(p,i)=>{const x=celdaFija(p,i);return!!x&&!x.l};
+  const esLibre=(p,i)=>{const x=celdaFija(p,i);return x?!!x.l:(libres[p.pid]||[]).includes(i)};
+  const trabaja=[0,1,2,3,4,5,6].map(i=>hrNoVale(sem,i)?[]:P.filter(p=>!esLibre(p,i)));
   const span=i=>{const[a,z]=c.h[hrTipoDia(i)];return hrMin(z)-hrMin(a)};
   const horas={};for(const p of P){const mis=[0,1,2,3,4,5,6].filter(i=>trabaja[i].includes(p));
-    const solo=mis.filter(i=>trabaja[i].length===1&&P.length>1),resto=mis.filter(i=>!solo.includes(i));
-    horas[p.pid]={};if(parcial){for(const i of mis)horas[p.pid][i]=c.dia*60;continue}let queda=c.sem*60;for(const i of solo){const h=span(i)-(span(i)>360?c.alm:0);horas[p.pid][i]=h;queda-=h}
+    const fijos=mis.filter(i=>trabFija(p,i)),mis2=mis.filter(i=>!fijos.includes(i)),solo=mis2.filter(i=>trabaja[i].length===1&&P.length>1),resto=mis2.filter(i=>!solo.includes(i));
+    horas[p.pid]={};if(parcial){for(const i of mis)horas[p.pid][i]=c.dia*60;continue}let queda=c.sem*60;for(const i of fijos){const h=hrHoras(celdaFija(p,i),c);horas[p.pid][i]=h;queda-=h}for(const i of solo){const h=span(i)-(span(i)>360?c.alm:0);horas[p.pid][i]=h;queda-=h}
     resto.forEach((i,k)=>{const h=k===resto.length-1?queda:Math.round(queda/(resto.length-k)/15)*15;horas[p.pid][i]=Math.max(0,h);queda-=h})}
   const forz=[0,1,2,3,4,5,6].map(()=>new Set());
   for(const ot of hrTiendasTodas().filter(x=>x!==t)){const co=hrCfg(ot),ap=P.find(p=>p.pid===co.apoyo);if(!ap)continue;const wo=hrSem(ot,sem),K=hrPersonas(ot).filter(p=>hrCierra(co,p));
     for(let i=0;i<7;i++)if(K.length&&K.every(p=>(hrDia(wo,p.pid,i)||{}).l)){forz[i].add(ap.pid);const otro=trabaja[i].find(p=>p.pid!==ap.pid&&hrCierra(c,p));if(otro)forz[i].add(otro.pid)}}
-  for(const p of P)dias[p.pid]=Array(7).fill(null).map((_,i)=>(libres[p.pid]||[]).includes(i)?{l:1}:null);
+  for(const p of P)dias[p.pid]=Array(7).fill(null).map((_,i)=>{const x=celdaFija(p,i);return x?JSON.parse(JSON.stringify(x)):esLibre(p,i)?{l:1}:null});
   const cuenta={};for(const p of P)cuenta[p.pid]=M[p.pid].ci-M[p.pid].ab;
   for(let i=0;i<7;i++){const W=trabaja[i],[ab,ci]=c.h[hrTipoDia(i)];if(!W.length)continue;
+    const fixd=W.filter(p=>trabFija(p,i)),W2=W.filter(p=>!trabFija(p,i));if(!W2.length)continue;
+    const fa=fixd.some(p=>hrAbreHora(dias[p.pid][i],c,i)),fcs=fixd.filter(p=>hrCierraHora(dias[p.pid][i],c,i)),fk=fcs.some(p=>hrCierra(c,p)),needA=!fa,needC=!fk;
     const largo=p=>{const h=horas[p.pid][i];return h+(h>360?c.alm:0)};
     const pon=(p,k)=>{const L=largo(p);let e=hrMin(ab),s=e+L;if(k==='C'){s=hrMin(ci);e=s-L;if(e<hrMin(ab)){e=hrMin(ab);s=e+L}}dias[p.pid][i]={e:hrHM(e),s:hrHM(s),k}};
-    if(W.length===1||W.every(p=>largo(p)>=span(i))){W.forEach(p=>pon(p,'T'));continue}
-    const orden=W.slice().sort((a,b)=>(forz[i].has(b.pid)-forz[i].has(a.pid))||(cuenta[a.pid]-cuenta[b.pid])||(hrAzar(sem+i+a.pid)-hrAzar(sem+i+b.pid)));
-    const nC=Math.min(W.length-1,Math.max(Math.ceil(W.length/2),forz[i].size));const C=orden.slice(0,nC);
-    if(!C.some(p=>hrCierra(c,p))){const r=orden.find(p=>hrCierra(c,p));if(r){let k=C.length-1;while(k>0&&forz[i].has(C[k].pid))k--;C[k]=r}}
-    for(const p of W){const z=C.includes(p);pon(p,z?'C':'A');cuenta[p.pid]+=z?1:-1}}
+    if(W2.length===1){pon(W2[0],needA&&needC?'T':needC?'C':'A');continue}
+    if(W2.every(p=>largo(p)>=span(i))){W2.forEach(p=>pon(p,'T'));continue}
+    const orden=W2.slice().sort((a,b)=>(forz[i].has(b.pid)-forz[i].has(a.pid))||(cuenta[a.pid]-cuenta[b.pid])||(hrAzar(sem+i+a.pid)-hrAzar(sem+i+b.pid)));
+    const fz=W2.filter(p=>forz[i].has(p.pid)).length;
+    const nC=Math.max(0,Math.min(W2.length-(needA?1:0),Math.max(needC?1:0,Math.ceil(W.length/2)-fcs.length,fz)));const C=orden.slice(0,nC);
+    if(needC&&C.length&&!C.some(p=>hrCierra(c,p))){const r=orden.find(p=>hrCierra(c,p));if(r){let k=C.length-1;while(k>0&&forz[i].has(C[k].pid))k--;C[k]=r}}
+    for(const p of W2){const z=C.includes(p);pon(p,z?'C':'A');cuenta[p.pid]+=z?1:-1}}
   return dias}
 async function hrEscribir(t,sem,dias){const id=hrIdSem(t,sem),prev=hrRec(id),r=prev?JSON.parse(JSON.stringify(prev)):{id,tipo:'horario',sub:'sem',tienda:t,semana:sem,fechaHora:new Date(sem+'T12:00').toISOString()};
-  r.dias=dias;r.nombres={};for(const p of hrPersonas(t))r.nombres[p.pid]=p.n;r.auto=true;delete r.man;r.upd=Date.now();r.por=(getSes()||{}).nombre||getEvaluador()||'';
+  r.dias=dias;r.nombres={};for(const p of hrPersonas(t))r.nombres[p.pid]=p.n;r.auto=true;r.reu=hrReu(sem);if(Object.values(r.fij||{}).some(o=>Object.keys(o).length))r.man=true;else delete r.man;r.upd=Date.now();r.por=(getSes()||{}).nombre||getEvaluador()||'';
   const k=HR.all.findIndex(e=>e.id===id);if(k<0)HR.all.push(r);else HR.all[k]=r;await guardarLocal(r)}
 const hrLibresDe=(t,sem)=>{const w=hrSem(t,sem),R={};for(const p of hrPersonas(t))R[p.pid]=[0,1,2,3,4,5,6].filter(i=>(hrDia(w,p.pid,i)||{}).l);return R};
 // Genera las semanas pedidas. Las tiendas unidas por un apoyo de cierre se cuadran juntas.
-async function hrGenerar(t,semanas){
+async function hrGenerar(t,semanas,conservar){
   const apoyoDe=x=>{const c=hrCfg(x),a=c.apoyo&&hrPersona(c.apoyo);return a&&a.tienda!==x?a.tienda:''};
   const base=apoyoDe(t),dep=hrTiendasTodas().filter(x=>x!==t&&apoyoDe(x)===t&&hrEdita(x)&&hrCfg(x).ok),conBase=base&&hrEdita(base)&&hrCfg(base).ok,hechas=new Set([t]);
   for(const sem of semanas){
     const vacia=x=>!Object.keys(hrSem(x,sem).dias).length;
+    if(!conservar)for(const x of[t,...dep]){const w=hrRec(hrIdSem(x,sem));if(w)w.fij={}}
     if(conBase&&vacia(base)){await hrEscribir(base,sem,hrArmar(base,sem,hrLibres(base,sem)));hechas.add(base)}
     // al regenerar la tienda que apoya, primero se quitan las semanas dependientes para no arrastrar restricciones viejas
     for(const d of dep){const w=hrRec(hrIdSem(d,sem));if(w)w.dias={}}
@@ -4404,10 +4415,21 @@ async function hrGenerar(t,semanas){
   }
   return[...hechas]}
 const hrNomMes=m=>['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'][+m.slice(5)-1]+' '+m.slice(0,4);
+async function hrCambioMano(pid,i,v,mod){const t=HR.tienda,sem=HR.sem;
+  await hrGuardarSem(r=>{r.dias[pid]=r.dias[pid]||Array(7).fill(null);if(mod){const x=r.dias[pid][i];if(x)mod(x)}else r.dias[pid][i]=v;
+    r.fij=r.fij||{};r.fij[pid]=r.fij[pid]||{};if(v===null&&!mod)delete r.fij[pid][i];else r.fij[pid][i]=1});
+  if(!hrCfg(t).ok){toast('Cambio guardado. Guarde las reglas para que el resto se reajuste solo',5000);return}
+  toast('Cambio guardado 📌. Reajustando el resto…',4000);await hrGenerar(t,[sem],true);hrPintar();toast('✓ Reajustado según las reglas; su cambio se mantiene',4500)}
+async function hrCambiarReu(sem,v){const t=HR.tienda;HR.reu[sem]=v;
+  for(const e of HR.all.filter(e=>e.sub==='sem'&&e.semana===sem)){e.reu=v;await guardarLocal(e)}
+  if(hrRec(hrIdSem(t,sem))&&hrCfg(t).ok){toast('Reajustando la semana…',4000);await hrGenerar(t,[sem],true);toast('✓ Semana reajustada. Si otras tiendas ya tenían horario, vuelva a generarlas',6000)}
+  hrPintar()}
 async function hrBoton(semanas,que,yaConfirmado){const t=HR.tienda,c=hrCfg(t);
   if(!hrPersonas(t).length){toast('Primero registre a las personas de la tienda');return}
   if(!c.ok){HR.cfgAbierta=true;hrPintar();toast('Primero revise las reglas de la tienda y toque "Guardar reglas"',5000);$('hrCfgW').scrollIntoView();return}
   if(!yaConfirmado&&semanas.some(s=>hrRec(hrIdSem(t,s)))&&!confirm(`${que} ya tiene horario. ¿Generarlo de nuevo? Se reemplazan los cambios hechos a mano (también en las tiendas que dependen de su apoyo de cierre).`))return;
+  const sv=semanas.filter(s=>!hrParcial(s)),rs=sv.map(hrReu),igual=rs.every(x=>x===rs[0]);
+  if(sv.length&&!confirm(`👥 Reunión de administradoras: ${igual?(sv.length>1?'todas las semanas el ':'esta semana el ')+HR_DIAS[rs[0]].toUpperCase():'\n'+sv.map((s,k)=>'• semana del '+hrCorta(s)+': '+HR_DIAS[rs[k]]).join('\n')}.\n\nLas administradoras no descansan ese día. ¿Es correcto?\nSi hay un feriado, toque Cancelar y cámbielo en "Reunión de administradoras".`)){if($('hrReuW'))$('hrReuW').scrollIntoView();return}
   toast('Generando…',8000);await new Promise(r=>setTimeout(r,60));
   const hechas=await hrGenerar(t,semanas);hrPintar();toast('✨ Horario generado: '+hechas.join(' y '),5000)}
 // Resumen de equidad del mes
@@ -4432,7 +4454,7 @@ function hrClave(x,i,c){if(!x)return'';if(x.l)return'L';if(x.k)return x.k;if(!x.
 const hrPill=(A)=>{const r=A.filter(a=>a.n==='r').length,a=A.filter(a=>a.n==='a').length;return r?`<span class="hrp r">${r} ⛔</span>`:a?`<span class="hrp a">${a} ⚠️</span>`:'<span class="hrp ok">✓</span>'};
 const hrListaA=A=>['r','a','i'].flatMap(n=>A.filter(a=>a.n===n)).map(a=>`<div class="hral ${a.n}">${a.n==='r'?'⛔':a.n==='a'?'⚠️':'ℹ️'} ${esc(a.t)}</div>`).join('');
 function hrCuadro(t,sem){const c=hrCfg(t),P=hrPersonas(t),w=hrSem(t,sem);
-  return `<div class="hrscroll"><table class="hrt" ${hrParcial(sem)?'style="min-width:0"':''}><tr><th>Persona</th>${HR_DIAS.map((d,i)=>hrNoVale(sem,i)==='dic'?'':`<th>${d.slice(0,3)}<br>${hrCorta(hrMas(sem,i))}</th>`).join('')}<th>Horas</th></tr>${P.map(p=>{let m=0;const f=HR_DIAS.map((_,i)=>{const x=hrDia(w,p.pid,i),nv=hrNoVale(sem,i);m+=hrHoras(x,c);return nv?(nv==='cer'?'<td class="x">CERRADO</td>':''):!x?'<td class="v">—</td>':x.l?'<td class="l">LIBRE</td>':`<td class="${x.k||''}">${esc(x.e||'?')}<br>${esc(x.s||'?')}${x.k?`<br><small>${{A:'Apertura',C:'Cierre',T:'Todo el día'}[x.k]}</small>`:''}</td>`}).join('');return `<tr><td class="n">${esc(p.n)}${hrCierra(c,p)?' 🔑':''}</td>${f}<td><b style="color:${hrParcial(sem)?'inherit':m>c.sem*60?'#d64545':m===c.sem*60?'#1f9d55':'#c2410c'}">${hrFmtH(m)}</b></td></tr>`}).join('')}</table></div>`}
+  return `<div class="hrscroll"><table class="hrt" ${hrParcial(sem)?'style="min-width:0"':''}><tr><th>Persona</th>${HR_DIAS.map((d,i)=>hrNoVale(sem,i)==='dic'?'':`<th>${d.slice(0,3)}${i===hrReu(sem)?' 👥':''}<br>${hrCorta(hrMas(sem,i))}</th>`).join('')}<th>Horas</th></tr>${P.map(p=>{let m=0;const f=HR_DIAS.map((_,i)=>{const x=hrDia(w,p.pid,i),nv=hrNoVale(sem,i);m+=hrHoras(x,c);return nv?(nv==='cer'?'<td class="x">CERRADO</td>':''):!x?'<td class="v">—</td>':x.l?`<td class="l">LIBRE${hrFijo(t,sem,p.pid,i)?' 📌':''}</td>`:`<td class="${x.k||''}">${esc(x.e||'?')}<br>${esc(x.s||'?')}${hrFijo(t,sem,p.pid,i)?' 📌':''}${x.k?`<br><small>${{A:'Apertura',C:'Cierre',T:'Todo el día'}[x.k]}</small>`:''}</td>`}).join('');return `<tr><td class="n">${esc(p.n)}${hrCierra(c,p)?' 🔑':''}</td>${f}<td><b style="color:${hrParcial(sem)?'inherit':m>c.sem*60?'#d64545':m===c.sem*60?'#1f9d55':'#c2410c'}">${hrFmtH(m)}</b></td></tr>`}).join('')}</table></div>`}
 // ---- Foto del horario para WhatsApp (formato vertical, se lee en el celular) ----
 function hrNomFoto(p){const x=activos('personas').find(y=>y.id===p.pid),a=String(x&&x.nombres||p.n).trim().split(/\s+/)[0],b=String(x&&x.apellidos||'').trim().split(/\s+/)[0];return[a,b]}
 function hrFoto(t,sem){const c=hrCfg(t),P=hrPersonas(t),w=hrSem(t,sem),D=[0,1,2,3,4,5,6].filter(i=>hrNoVale(sem,i)!=='dic');
@@ -4445,7 +4467,7 @@ function hrFoto(t,sem){const c=hrCfg(t),P=hrPersonas(t),w=hrSem(t,sem),D=[0,1,2,
   txt(`Semana del ${hrCorta(sem<HR_INICIO?HR_INICIO:sem)} al ${hrCorta(hrMas(sem,6))}/${hrMas(sem,6).slice(0,4)}`,M,118,36,{al:'left',max:W-2*M});
   caja(M,top,cd,hh,'#f1f5f9');txt('Día',M+cd/2,top+hh/2,30,{b:1});
   P.forEach((p,j)=>{const x=M+cd+cw*j,[a,b]=hrNomFoto(p);caja(x,top,cw,hh,'#f1f5f9');txt(a,x+cw/2,top+(b?36:hh/2),32,{b:1,max:cw-14});if(b)txt(b+(hrCierra(c,p)?' 🔑':''),x+cw/2,top+76,28,{max:cw-14});else if(hrCierra(c,p))txt('🔑',x+cw/2,top+88,22)});
-  D.forEach((i,n)=>{const y=top+hh+fh*n,cer=hrNoVale(sem,i)==='cer';caja(M,y,cd,fh,'#f1f5f9');txt(HR_DIAS[i],M+cd/2,y+48,32,{b:1,max:cd-12});txt(hrCorta(hrMas(sem,i)),M+cd/2,y+92,30,{col:'#475569'});
+  D.forEach((i,n)=>{const y=top+hh+fh*n,cer=hrNoVale(sem,i)==='cer';caja(M,y,cd,fh,'#f1f5f9');txt(HR_DIAS[i]+(i===hrReu(sem)?' 👥':''),M+cd/2,y+48,32,{b:1,max:cd-12});txt(hrCorta(hrMas(sem,i)),M+cd/2,y+92,30,{col:'#475569'});
     if(cer){caja(M+cd,y,cw*P.length,fh,'#e5e7eb');txt('CERRADO · no trabaja nadie',M+cd+cw*P.length/2,y+fh/2,36,{b:1,max:cw*P.length-20});return}
     P.forEach((p,j)=>{const x=M+cd+cw*j,v=hrDia(w,p.pid,i),m=x+cw/2;
       caja(x,y,cw,fh,!v?'#fff':v.l?'#d9f99d':{A:'#dbeafe',C:'#ffedd5',T:'#ede9fe'}[v.k]||'#fff');
@@ -4453,7 +4475,7 @@ function hrFoto(t,sem){const c=hrCfg(t),P=hrPersonas(t),w=hrSem(t,sem),D=[0,1,2,
       else{txt(v.e||'?',m,y+(v.k?30:44),36,{b:1});txt(v.s||'?',m,y+(v.k?70:90),36,{b:1});if(v.k)txt({A:'Apertura',C:'Cierre',T:'Todo el día'}[v.k],m,y+108,23,{col:'#475569',max:cw-12})}})});
   const yp=top+hh+fh*D.length;caja(M,yp,cd,pie,'#f1f5f9');txt('Horas',M+cd/2,yp+pie/2,30,{b:1});
   P.forEach((p,j)=>{const x=M+cd+cw*j;let m=0;D.forEach(i=>m+=hrHoras(hrDia(w,p.pid,i),c));caja(x,yp,cw,pie,'#f1f5f9');txt(hrFmtH(m),x+cw/2,yp+pie/2,32,{b:1,max:cw-12})});
-  txt('Arriba: entrada · Abajo: salida · 🔑 puede cerrar caja',M,yp+pie+46,26,{al:'left',col:'#475569',max:W-2*M});
+  txt('Arriba: entrada · Abajo: salida · 🔑 puede cerrar caja · 👥 reunión de administradoras',M,yp+pie+46,26,{al:'left',col:'#475569',max:W-2*M});
   return k}
 // Todo el mes en una sola foto: semanas en dos columnas, compacta y con el doble de resolución para hacer zoom
 function hrFotoMes(t,mes){const c=hrCfg(t),P=hrPersonas(t),S=hrSemanas(mes).filter(s=>Object.keys(hrSem(t,s).dias).length);
@@ -4471,14 +4493,14 @@ function hrFotoMes(t,mes){const c=hrCfg(t),P=hrPersonas(t),S=hrSemanas(mes).filt
     caja(x0,y0,bw,tit,'#365314');txt(`Semana del ${hrCorta(sem<HR_INICIO?HR_INICIO:sem)} al ${hrCorta(hrMas(sem,6))}`,x0+bw/2,y0+tit/2,26,{b:1,col:'#fff',max:bw-12});
     const yh=y0+tit;caja(x0,yh,cd,hh,'#f1f5f9');txt('Día',x0+cd/2,yh+hh/2,22,{b:1});
     P.forEach((p,j)=>{const x=x0+cd+cw*j,[a,b]=hrNomFoto(p),ll=hrCierra(c,p)?' 🔑':'';caja(x,yh,cw,hh,'#f1f5f9');txt(a+(b?'':ll),x+cw/2,yh+(b?20:hh/2),23,{b:1,max:cw-8});if(b)txt(b+ll,x+cw/2,yh+45,20,{max:cw-8})});
-    D.forEach((i,n)=>{const yy=yh+hh+fh*n;caja(x0,yy,cd,fh,'#f1f5f9');txt(`${HR_DIAS[i].slice(0,3)} ${hrCorta(hrMas(sem,i))}`,x0+cd/2,yy+fh/2,22,{b:1,max:cd-8});
+    D.forEach((i,n)=>{const yy=yh+hh+fh*n;caja(x0,yy,cd,fh,'#f1f5f9');txt(`${HR_DIAS[i].slice(0,3)} ${hrCorta(hrMas(sem,i))}${i===hrReu(sem)?' 👥':''}`,x0+cd/2,yy+fh/2,22,{b:1,max:cd-8});
       if(hrNoVale(sem,i)==='cer'){caja(x0+cd,yy,cw*P.length,fh,'#e5e7eb');txt('CERRADO · no trabaja nadie',x0+cd+cw*P.length/2,yy+fh/2,24,{b:1,max:cw*P.length-12});return}
       P.forEach((p,j)=>{const x=x0+cd+cw*j,v=hrDia(w,p.pid,i);caja(x,yy,cw,fh,!v?'#fff':v.l?'#d9f99d':COL[v.k]||'#fff');
         txt(!v?'—':v.l?'LIBRE':`${v.e||'?'}-${v.s||'?'}`,x+cw/2,yy+fh/2,25,{b:1,max:cw-10,col:!v?'#94a3b8':v.l?'#3f6212':'#111827'})})});
     const yp=yh+hh+fh*D.length;caja(x0,yp,cd,pie,'#f1f5f9');txt('Horas',x0+cd/2,yp+pie/2,22,{b:1});
     P.forEach((p,j)=>{const x=x0+cd+cw*j;let m=0;D.forEach(i=>m+=hrHoras(hrDia(w,p.pid,i),c));caja(x,yp,cw,pie,'#f1f5f9');txt(hrFmtH(m),x+cw/2,yp+pie/2,23,{b:1,max:cw-8})})}
   let lx=M;for(const[col,n]of[[COL.A,'Apertura'],[COL.C,'Cierre'],[COL.T,'Todo el día'],['#d9f99d','Libre']]){caja(lx,H-46,28,28,col);txt(n,lx+36,H-32,22,{al:'left'});lx+=36+g.measureText(n).width+26}
-  txt('🔑 puede cerrar caja',lx,H-32,22,{al:'left',max:W-lx-M});
+  txt('🔑 puede cerrar caja · 👥 reunión de administradoras',lx,H-32,22,{al:'left',max:W-lx-M});
   return k}
 function hrArchivoPng(k,nombre){const b=atob(k.toDataURL('image/png').split(',')[1]),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return new File([u],nombre+'.png',{type:'image/png'})}
 // Abre el menú Compartir del celular (WhatsApp). Si el equipo no lo permite, descarga las fotos.
@@ -4506,21 +4528,22 @@ function hrPintar(){const T=hrTiendas(),box=$('horBody');if(!box)return;const y=
     <label class="f">Apoyo de cierre desde otra tienda (opcional)</label><select class="t" id="hrApoyo" ${dis}><option value="">Ninguno</option>${otros.map(p=>`<option value="${esc(p.pid)}" ${p.pid===c.apoyo?'selected':''}>${esc(p.n)}</option>`).join('')}</select>
     ${ed?'<button class="btn" style="width:100%;margin-top:10px" id="hrOk">💾 Guardar reglas</button>':''}
    </details></div>`;
-  if(ed)h+=`<div class="card"><h2>2️⃣ Horario del mes</h2>${HR.mes===HR_INICIO.slice(0,7)?'<div class="hral i">ℹ️ Arranca el viernes 1 de enero, que no trabaja nadie. Hasta el 31/12 vale el horario de diciembre.</div>':''}${c.ok?`<button class="btn grande" id="hrGenMes">✨ ${hayMes?'Volver a generar':'Generar'} horario de ${hrNomMes(HR.mes)}</button>`:'<p class="desc" style="margin:0">Primero complete las reglas y toque <b>Guardar reglas</b>.</p>'}</div>`;
+  if(ed)h+=`<div class="card"><h2>2️⃣ Horario del mes</h2>${HR.mes===HR_INICIO.slice(0,7)?'<div class="hral i">ℹ️ Arranca el viernes 1 de enero, que no trabaja nadie. Hasta el 31/12 vale el horario de diciembre.</div>':''}<div id="hrReuW"><label class="f">👥 Reunión de administradoras</label><p class="desc" style="margin-top:0">Es el lunes de cada semana. Si hay feriado, se hace otro día: elíjalo aquí. Las administradoras no descansan ese día.</p>${S.filter(s=>!hrParcial(s)).map(s=>`<div class="hrd"><div class="hrdn">${hrCorta(s)} al ${hrCorta(hrMas(s,6))}</div><select class="t" data-hrreu="${s}">${[1,2,3].map(d=>`<option value="${d}" ${hrReu(s)===d?'selected':''}>${HR_DIAS[d]} ${hrCorta(hrMas(s,d))}</option>`).join('')}</select></div>`).join('')}</div>${c.ok?`<button class="btn grande" id="hrGenMes">✨ ${hayMes?'Volver a generar':'Generar'} horario de ${hrNomMes(HR.mes)}</button>`:'<p class="desc" style="margin:0">Primero complete las reglas y toque <b>Guardar reglas</b>.</p>'}</div>`;
   else if(!hayMes)h+='<div class="card"><p class="desc" style="margin:0">Todavía no hay horario para este mes.</p></div>';
   if(hayMes)h+=`<div class="card"><label class="f" style="margin-top:0">Semana (domingo a sábado)</label><div class="hrsems">${S.map(s=>`<button data-hrsem="${s}" class="${s===sem?'on':''}">${hrCorta(s<HR_INICIO?HR_INICIO:s)} al ${hrCorta(hrMas(s,6))}<br>${hrRec(hrIdSem(t,s))?hrPill(hrAlertas(t,s)):'<span class="hrp">vacía</span>'}</button>`).join('')}</div>
    ${hay?hrCuadro(t,sem)+'<p class="desc">🔑 puede cerrar caja</p>'+(hrListaA(A)||'<div class="hral ok">✅ La semana cumple todas las reglas.</div>'):'<p class="desc">Esta semana está vacía.</p>'}
    ${hay&&Object.keys(w.dias).length?`<button class="btn" style="width:100%;margin-top:8px" id="hrFotoSem">📲 Enviar esta semana por WhatsApp (foto)</button>${A.some(a=>a.n==='r')?'<p class="desc">⚠️ Esta semana todavía tiene reglas sin cumplir.</p>':''}`:''}
    ${ed?'<button class="btn sec" style="width:100%;margin-top:8px" id="hrGenSem">🔄 Generar solo esta semana</button>':''}</div>`;
-  if(ed&&hayMes)h+=`<div class="card"><details class="hrfold" id="hrMod" ${HR.modAbierto?'open':''}><summary>✏️ Modificar a mano (opcional)</summary>`+P.map(p=>{const mias=A.filter(a=>a.pid===p.pid);let m=0,l=0;for(let i=0;i<7;i++){const x=hrDia(w,p.pid,i);m+=hrHoras(x,c);if(x&&x.l)l++}
+  if(ed&&hayMes)h+=`<div class="card"><details class="hrfold" id="hrMod" ${HR.modAbierto?'open':''}><summary>✏️ Modificar a mano (opcional)</summary><p class="desc">Lo que usted cambie queda fijo 📌 y el resto de la semana se reajusta solo según las reglas.</p>`+P.map(p=>{const mias=A.filter(a=>a.pid===p.pid);let m=0,l=0;for(let i=0;i<7;i++){const x=hrDia(w,p.pid,i);m+=hrHoras(x,c);if(x&&x.l)l++}
     return `<details class="card hrper" data-hrper="${esc(p.pid)}" ${HR.abiertos.has(p.pid)?'open':''}><summary><b>${esc(p.n)}${hrCierra(c,p)?' 🔑':''}</b> ${hay?hrPill(mias):''}<span class="desc">${hrParcial(sem)?hrFmtH(m)+' · semana de arranque':`${hrFmtH(m)} de ${c.sem} h · ${l} libre(s)`}</span><div class="hrbar" ${hrParcial(sem)?'hidden':''}><i style="width:${Math.min(100,m/(c.sem*60)*100)}%;background:${m>c.sem*60?'#d64545':m===c.sem*60?'#1f9d55':'#f59e0b'}"></i></div></summary>
-    ${HR_DIAS.map((d,i)=>{const nv=hrNoVale(sem,i);if(nv==='dic')return'';if(nv)return `<div class="hrd"><div class="hrdn">${d.slice(0,3)} ${hrCorta(hrMas(sem,i))}</div><span class="desc">Cerrado: no trabaja nadie</span></div>`;const x=hrDia(w,p.pid,i),k=hrClave(x,i,c);const ops=[['','— Sin llenar'],['L','Libre'],['A','Apertura'],['C','Cierre'],['T','Todo el día'],['O','Otro horario']];
+    ${HR_DIAS.map((d,i)=>{const nv=hrNoVale(sem,i);if(nv==='dic')return'';if(nv)return `<div class="hrd"><div class="hrdn">${d.slice(0,3)} ${hrCorta(hrMas(sem,i))}</div><span class="desc">Cerrado: no trabaja nadie</span></div>`;const x=hrDia(w,p.pid,i),k=hrFijo(t,sem,p.pid,i)?hrClave(x,i,c):'';const ops=[['','Automático'],['L','Libre'],['A','Apertura'],['C','Cierre'],['T','Todo el día'],['O','Otro horario']];
       return `<div class="hrd"><div class="hrdn">${d.slice(0,3)} ${hrCorta(hrMas(sem,i))}${x&&!x.l?`<small>${hrFmtH(hrHoras(x,c))}</small>`:''}</div><select class="t" data-hrt="${esc(p.pid)}|${i}">${ops.map(([v,n])=>`<option value="${v}" ${v===k?'selected':''}>${n}</option>`).join('')}</select>${x&&!x.l?`<div class="hrhs"><input class="t" type="time" aria-label="Entrada" data-hre="${esc(p.pid)}|${i}|e" value="${esc(x.e)}"><span>a</span><input class="t" type="time" aria-label="Salida" data-hre="${esc(p.pid)}|${i}|s" value="${esc(x.s)}"></div>`:''}</div>`}).join('')}</details>`}).join('')+`<button class="btn gray" style="width:100%;margin-top:8px" id="hrVaciar">🧹 Vaciar semana</button></details></div>`;
   if(hayMes)h+=`<div class="card"><h2>⚖️ Equidad del mes</h2>${hrEquidad(t,HR.mes)}<button class="btn" style="width:100%;margin-top:10px" id="hrComp">📲 Enviar todo el mes por WhatsApp (1 foto)</button></div>`;
   box.innerHTML=h;window.scrollTo(0,y);
   const on=(q,ev,fn)=>box.querySelectorAll(q).forEach(el=>el[ev]=()=>fn(el));
   $('hrTienda').onchange=()=>{HR.tienda=$('hrTienda').value;HR.abiertos.clear();hrPintar()};
   $('hrMes').onchange=()=>{const v=$('hrMes').value;if(!v)return;if(v<HR_INICIO.slice(0,7)){toast('Los horarios del módulo empiezan en enero 2027',4000);return hrPintar()}HR.mes=v;HR.sem=hrSemanas(HR.mes)[0];hrPintar()};
+  on('[data-hrreu]','onchange',el=>hrCambiarReu(el.dataset.hrreu,+el.value));
   on('[data-hrsem]','onclick',b=>{HR.sem=b.dataset.hrsem;hrPintar()});
   $('hrCfgW').ontoggle=()=>{HR.cfgAbierta=$('hrCfgW').open};
   on('.hrper','ontoggle',d=>{d.open?HR.abiertos.add(d.dataset.hrper):HR.abiertos.delete(d.dataset.hrper)});
@@ -4529,8 +4552,8 @@ function hrPintar(){const T=hrTiendas(),box=$('horBody');if(!box)return;const y=
   $('hrMall').onchange=()=>{const v=$('hrMall').checked;hrGuardarCfg(r=>{r.mall=v})};
   on('[data-hrk]','onchange',el=>{const v=el.checked;hrGuardarCfg(r=>{r.cierran[el.dataset.hrk]=v})});
   $('hrApoyo').onchange=()=>{const v=$('hrApoyo').value;hrGuardarCfg(r=>{r.apoyo=v})};
-  on('[data-hrt]','onchange',el=>{const[pid,i]=el.dataset.hrt.split('|'),k=el.value;let v=hrTurno(k,+i,c);if(k==='O'){const x=hrDia(w,pid,+i);if(x&&!x.l)v={e:x.e,s:x.s,o:1}}hrGuardarSem(r=>{r.dias[pid]=r.dias[pid]||Array(7).fill(null);r.dias[pid][+i]=v})});
-  on('[data-hre]','onchange',el=>{const[pid,i,k]=el.dataset.hre.split('|'),v=el.value;hrGuardarSem(r=>{const x=r.dias[pid][+i];x[k]=v;delete x.k;x.o=1})});
+  on('[data-hrt]','onchange',el=>{const[pid,i]=el.dataset.hrt.split('|'),k=el.value;let v=hrTurno(k,+i,c);if(k==='O'){const x=hrDia(w,pid,+i);if(x&&!x.l)v={e:x.e,s:x.s,o:1}}hrCambioMano(pid,+i,k===''?null:v)});
+  on('[data-hre]','onchange',el=>{const[pid,i,k]=el.dataset.hre.split('|'),v=el.value;hrCambioMano(pid,+i,null,x=>{x[k]=v;delete x.k;x.o=1})});
   if($('hrMod'))$('hrMod').ontoggle=()=>{HR.modAbierto=$('hrMod').open};
   $('hrSeg').onchange=()=>{const v=$('hrSeg').checked;hrGuardarCfg(r=>{r.seguidos=v})};
   $('hrDom').onchange=()=>{const v=$('hrDom').checked;hrGuardarCfg(r=>{r.domLibre=v})};
@@ -4539,7 +4562,7 @@ function hrPintar(){const T=hrTiendas(),box=$('horBody');if(!box)return;const y=
     setTimeout(()=>{if(confirm(`Reglas guardadas ✓\n\n¿Quiere ${ya?'volver a generar':'generar'} el horario de ${hrNomMes(HR.mes)} para ${t}?${ya?'\nSe reemplaza el horario actual, incluidos los cambios hechos a mano (también en las tiendas que dependen de su apoyo de cierre).':''}`))hrBoton(S,'Este mes',true)},150)};
   if($('hrGenMes'))$('hrGenMes').onclick=()=>hrBoton(S,'Este mes');
   if($('hrGenSem'))$('hrGenSem').onclick=()=>hrBoton([sem],'Esta semana');
-  if($('hrVaciar'))$('hrVaciar').onclick=()=>{if(confirm('¿Vaciar todo el horario de esta semana?'))hrGuardarSem(r=>{r.dias={}})};
+  if($('hrVaciar'))$('hrVaciar').onclick=()=>{if(confirm('¿Vaciar todo el horario de esta semana?'))hrGuardarSem(r=>{r.dias={};r.fij={}})};
   if($('hrFotoSem'))$('hrFotoSem').onclick=()=>hrEnviarFoto(t,[sem]);
   if($('hrComp'))$('hrComp').onclick=()=>hrEnviarFoto(t,S,HR.mes)}
 const HR_CSS='.hrscroll{overflow-x:auto}.hrt{border-collapse:collapse;font-size:11px;width:100%;min-width:560px}.hrt th,.hrt td{border:1px solid #ddd;padding:4px;text-align:center}.hrt td.n{text-align:left;font-weight:700}.hrt td.l{background:#ecfccb;font-weight:700}.hrt td.v{color:#aaa}.hrt td.x{background:#e5e7eb;font-weight:700;font-size:10px}.hrt td.A{background:#eff6ff}.hrt td.C{background:#fff7ed}.hrt td.T{background:#f5f3ff}';
