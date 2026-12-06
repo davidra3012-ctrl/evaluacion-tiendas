@@ -173,8 +173,10 @@ nav.tabs button{font-size:12px;line-height:1.25;padding:8px 2px}
 .chips{display:flex;flex-wrap:wrap;gap:6px}.chip{border-radius:20px;padding:5px 10px;font-size:13px;border:1px solid var(--ln)}.chip.ok{background:#eef8ee;color:#0a6e0a;border-color:#bfe3bf}.chip.no{background:#fbefef;color:#a52a2a;border-color:#efc9c9}
 .rk td.neg{color:#d03b3b;font-weight:700}
 .homeh{padding:6px 2px 2px}.homeh h2{margin:6px 0 0;font-size:22px}
-.tile{display:block;width:100%;text-align:left;background:#fff;border:1px solid var(--ln);border-radius:16px;padding:18px;margin:12px 0;box-shadow:0 2px 8px rgba(0,0,0,.05);font:inherit;color:inherit}
-.tile .ti{font-size:34px;display:block}.tile b{display:block;font-size:19px;margin:4px 0}.tile span:last-child{color:var(--mut);font-size:14px}
+.tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:6px 0 12px}
+.tile{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:78px;min-width:0;width:100%;text-align:center;background:#fff;border:1px solid var(--ln);border-radius:14px;padding:8px 3px;box-shadow:0 2px 8px rgba(0,0,0,.05);font:inherit;color:inherit}
+.tile.hidden{display:none}
+.tile .ti{font-size:25px;display:block;line-height:1.15}.tile b{display:block;font-size:12.5px;line-height:1.2;max-width:100%}.tile span:last-child{display:none}
 .ptbanner{background:#f3fbe6;border:1px solid #c5e59a;border-radius:10px;padding:10px;margin-top:10px;font-size:14px}.ptbanner.gris{background:#f5f5f5;border-color:#ddd}
 .ptcfgw{margin-top:10px}.ptcfgw summary{cursor:pointer;color:var(--or2);font-weight:600}
 .ptvh{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;font-size:17px}
@@ -220,7 +222,7 @@ nav.tabs button{font-size:12px;line-height:1.25;padding:8px 2px}
 <body>
 <div id="bRespaldo" class="hidden no-print" style="position:fixed;left:12px;right:12px;bottom:14px;z-index:60;background:#1f2a1f;color:#fff;border-radius:14px;padding:12px 14px;font-size:14px;box-shadow:0 6px 20px rgba(0,0,0,.25);cursor:pointer;max-width:620px;margin:auto"></div>
 <header class="top">
-  <div><div class="brand">Gestión Tiendas</div><div class="sub"><span id="hdrSub">Evaluación de Administradores de Tienda</span> · <b>v53</b></div></div>
+  <div><div class="brand">Gestión Tiendas</div><div class="sub"><span id="hdrSub">Evaluación de Administradores de Tienda</span> · <b>v54</b></div></div>
   <div class="sp"></div>
   <button id="btnCel" title="Abrir en celular">📱 Celular</button>
 </header>
@@ -246,20 +248,22 @@ nav.tabs button{font-size:12px;line-height:1.25;padding:8px 2px}
 <main>
 <!-- ============ FORMULARIO ============ -->
 <section id="view-home" class="hidden">
-  <div class="homeh"><h2 id="homeHola">Hola</h2><p class="desc">¿Qué quieres hacer?</p></div>
-  <div class="card hidden" id="podioW"></div>
+  <div class="homeh"><h2 id="homeHola">Hola</h2></div>
+  <div class="tiles">
   <button class="tile" data-ir="eval"><span class="ti">📋</span><b>Evaluación de tiendas</b><span>Evaluar administradores de tienda y vendedores, historial, reportes y compromisos.</span></button>
   <button class="tile" data-ir="cajas" id="tileCajas"><span class="ti">📦</span><b>Control de cajas</b><span>Despacho por cajas y recepción ciega, con fotos, conciliación y Excel para Latinium.</span></button>
   <button class="tile" data-ir="inv" id="tileInv"><span class="ti">🔫</span><b>Toma de inventario</b><span>Pistolea toda la tienda y recibe un Excel para cruzarlo con el Kardex del día.</span></button>
-  <button class="tile" data-ir="gest" id="tileGest"><span class="ti">🏅</span><b>Gestión de administradores</b><span>Calificación diaria de 1 a 10 de cada administrador de tienda: pare técnico y evaluaciones del día.</span></button>
+  <button class="tile" data-ir="gest" id="tileGest"><span class="ti">🏅</span><b>Gestión de admin.</b><span>Calificación diaria de 1 a 10 de cada administrador de tienda: pare técnico y evaluaciones del día.</span></button>
   <button class="tile" data-ir="inc" id="tileInc"><span class="ti">📋</span><b>Incidencias</b><span>Seguimiento del personal (capacitación, feedback, one-to-one, roleplay, llamados) e incidencias de la tienda.</span></button>
   <button class="tile" data-ir="hor" id="tileHor"><span class="ti">🗓️</span><b>Horarios</b><span>Horario mensual del personal, 40 horas semanales, días libres y alertas de apertura y cierre. En prueba.</span></button>
   <button class="tile" data-ir="pare" id="tilePare"><span class="ti">⏱️</span><b>Pare técnico</b><span>Metas de venta por corte de cada vendedor, cierre, deuda acumulada y reporte de cumplimiento.</span></button>
+  </div>
+  <div class="card hidden" id="podioW"></div>
 </section>
 <section id="view-hor" class="hidden"><div id="horBody"></div></section>
 <section id="view-inv" class="hidden">
   <div class="card"><h2>🔫 Toma de inventario</h2><label class="f">Tienda</label><select class="t" id="invTienda"></select>
-    <details style="margin-top:8px"><summary style="cursor:pointer;color:var(--mut);font-size:13px">¿Cómo se hace?</summary><ol class="desc" style="padding-left:18px"><li>Conecta la pistola al celular con el adaptador.</li><li>Empieza un conteo y pistolea cada unidad. Para cajas con varias iguales usa «Poner cantidad».</li><li>Al terminar, toca «Enviar Excel» y elige el correo.</li><li>En la computadora abre el Excel, copia todo el Kardex del día y pégalo en la hoja KARDEX, celda A1.</li><li>Revisa las hojas DIFERENCIAS y NO PISTOLEADOS.</li></ol></details></div>
+    <details style="margin-top:8px"><summary style="cursor:pointer;color:var(--mut);font-size:13px">¿Cómo se hace?</summary><ol class="desc" style="padding-left:18px"><li>Conecta la pistola al celular con el adaptador.</li><li>Empieza un conteo y pistolea cada unidad. Para cajas con varias iguales usa «Poner cantidad».</li><li>Al terminar, toca «Enviar Excel» y envíalo a tu propio chat de WhatsApp.</li><li>En la computadora abre el Excel, copia todo el Kardex del día y pégalo en la hoja KARDEX, celda A1.</li><li>Revisa DIFERENCIAS (solo lo pistoleado). De vez en cuando, verifica la hoja VERIFICAR UNIDADES.</li></ol></details></div>
   <div id="invMain"></div>
 </section>
 <section id="view-pare" class="hidden">
@@ -613,7 +617,9 @@ nav.tabs button{font-size:12px;line-height:1.25;padding:8px 2px}
   <h3 style="margin:0 0 8px" id="camTit">Escanear</h3>
   <div class="camw"><video id="camVid" playsinline muted autoplay></video><div class="camguia"></div></div>
   <p class="desc" id="camMsg" style="margin:8px 0"></p>
+  <button class="btn hidden" id="camMas" style="width:100%;margin-bottom:8px">➕ Sumar otra igual</button>
   <button class="btn sec" id="camCerrar" style="width:100%">Cancelar</button>
+  <button class="hidden" id="camOtra" style="width:100%;background:none;border:0;color:var(--mut);text-decoration:underline;padding:10px 0 0;font-size:13px">¿No lee? Probar otra cámara</button>
 </div></div>
 <div class="modal" id="mUser"><div class="box wide" style="max-height:92vh;overflow:auto">
   <h3 style="margin-top:0" id="usTit">Nuevo usuario</h3>
@@ -3681,22 +3687,75 @@ const LECTOR=(()=>{
       const v=leerFila(g);if(v){votos[v]=(votos[v]||0)+1;if(votos[v]>=2)return v}}
     const ks=Object.keys(votos);return ks.length===1&&/^\d{8,13}$/.test(ks[0])?ks[0]:null}
   return{leerImagen,leerFila,corridas}})();
-async function escanearCamara(titulo,cb){
-  let st,parar=false,det=null;
-  try{st=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1280},height:{ideal:720}},audio:false})}catch(e){toast('No se pudo abrir la cámara. Revisa el permiso de cámara del navegador.',5000);return}
-  try{if('BarcodeDetector' in window)det=new BarcodeDetector({formats:['code_128','ean_13','ean_8','upc_a','code_39']})}catch(e){det=null}
-  $('mCam').classList.add('show');$('camTit').textContent=titulo||'Apunta al código de barras';$('camMsg').textContent='Coloca el código dentro del recuadro, horizontal y bien iluminado';
-  const v=$('camVid');v.srcObject=st;v.setAttribute('playsinline','');v.muted=true;try{await v.play()}catch(e){}
-  const cv=document.createElement('canvas'),cx=cv.getContext('2d',{willReadFrequently:true});
-  const fin=()=>{parar=true;try{st.getTracks().forEach(t=>t.stop())}catch(e){}v.srcObject=null;$('mCam').classList.remove('show')};
+const camPref=(k,v)=>{try{if(v===undefined)return localStorage.getItem('ev_cam_'+k);localStorage.setItem('ev_cam_'+k,v)}catch(e){return null}};
+const CAM_FRENTE=/front|frontal|delanter|user|facetime/i;
+// Cámaras "combinadas" (iPhone Pro y similares): cambian solas de lente para enfocar de cerca
+const CAM_COMBI=/triple|dual wide|doble.*gran angular|gran angular.*doble/i;
+let CAM_ABIERTA=false;
+// Puntúa cada cámara trasera para abrir de entrada la que mejor lee: la que enfoca sola y de cerca
+function camPuntos(label,c){let p=0;
+  if(CAM_COMBI.test(label))p+=200;
+  if(c.focusMode&&c.focusMode.includes('continuous'))p+=100;
+  if(/^(back camera|c[aá]mara (trasera|posterior))$|camera2? 0\b/i.test(label))p+=30;
+  if(/ultra|tele|depth|profundidad|macro/i.test(label))p-=60;
+  return p}
+async function escanearCamara(titulo,cb,op){
+  if(CAM_ABIERTA)return;CAM_ABIERTA=true;
+  const continuo=!!(op&&op.continuo);
+  let st=null,parar=false,det=null,cams=[],ultimo='',visto=0,cand='',candT=0,cuadro=0,cambiando=false,sinLeer=Date.now();
+  const pedir=id=>navigator.mediaDevices.getUserMedia({video:Object.assign({width:{ideal:1920},height:{ideal:1080}},id?{deviceId:{exact:id}}:{facingMode:{ideal:'environment'}}),audio:false});
+  const soltar=()=>{try{st&&st.getTracks().forEach(t=>t.stop())}catch(e){}st=null};
+  const v=$('camVid');
+  const pista=()=>st&&st.getVideoTracks()[0];
+  const capac=()=>{try{return pista().getCapabilities()||{}}catch(e){return{}}};
+  const aplicar=async c=>{try{await pista().applyConstraints({advanced:[c]});return true}catch(e){return false}};
+  const preparar=async()=>{v.srcObject=st;v.setAttribute('playsinline','');v.muted=true;try{await v.play()}catch(e){}
+    const c=capac();if(c.focusMode&&c.focusMode.includes('continuous'))await aplicar({focusMode:'continuous'});
+    // Acercamiento 2x automático: permite leer a un palmo, donde la cámara sí enfoca
+    if(c.zoom&&c.zoom.max>=1.5)await aplicar({zoom:Math.max(c.zoom.min||1,Math.min(2,c.zoom.max))})};
+  const abrir=async id=>{soltar();try{st=await pedir(id);return true}catch(e){try{st=await pedir(null);return false}catch(x){return false}}};
+  const fin=()=>{parar=true;CAM_ABIERTA=false;soltar();v.srcObject=null;$('mCam').classList.remove('show')};
+  try{const id=camPref('id');try{st=await pedir(id)}catch(e){if(!id)throw e;st=await pedir(null)}}catch(e){CAM_ABIERTA=false;toast('No se pudo abrir la cámara. Revisa el permiso de cámara del navegador.',5000);return}
+  try{cams=(await navigator.mediaDevices.enumerateDevices()).filter(d=>d.kind==='videoinput'&&!CAM_FRENTE.test(d.label))}catch(e){cams=[]}
+  const actual=()=>pista()&&pista().getSettings().deviceId;
+  let elegida=cams.find(d=>d.label&&d.label===camPref('nombre'))||cams.find(d=>CAM_COMBI.test(d.label));
+  if(!elegida&&cams.length>1){ // solo la primera vez: prueba cada cámara trasera y se queda con la mejor
+    toast('Eligiendo la mejor cámara…',2500);let mejor=-1e9;
+    for(const d of cams.slice(0,5)){if(d.deviceId!==actual()&&!await abrir(d.deviceId))continue;const n=camPuntos(d.label,capac());if(n>mejor){mejor=n;elegida=d}}
+    if(elegida)camPref('nombre',elegida.label)}
+  if(elegida&&elegida.deviceId!==actual())await abrir(elegida.deviceId);
+  if(!pista()){CAM_ABIERTA=false;soltar();toast('No se pudo abrir la cámara.',4000);return}
+  try{if('BarcodeDetector' in window){const hay=await BarcodeDetector.getSupportedFormats();const f=['code_128','ean_13','ean_8','upc_a','upc_e','code_39'].filter(x=>hay.includes(x));if(f.length)det=new BarcodeDetector({formats:f})}}catch(e){det=null}
+  $('mCam').classList.add('show');$('camTit').textContent=titulo||'Apunta al código de barras';
+  $('camMsg').textContent='Código horizontal dentro del recuadro, a un palmo de distancia.';$('camMsg').style.cssText='margin:8px 0';
+  $('camMas').classList.add('hidden');$('camOtra').classList.add('hidden');$('camCerrar').textContent=continuo?'✅ Listo, cerrar cámara':'Cancelar';
   $('camCerrar').onclick=fin;
+  // Respaldo discreto: solo aparece si pasan varios segundos sin leer nada
+  $('camOtra').onclick=async()=>{if(cambiando||cams.length<2)return;cambiando=true;
+    const n=cams.findIndex(x=>x.deviceId===actual()),sig=cams[(n+1)%cams.length];await abrir(sig.deviceId);
+    if(parar){soltar();return}if(!pista()){fin();toast('No se pudo cambiar de cámara.',4000);return}
+    await preparar();sinLeer=Date.now();$('camOtra').classList.add('hidden');cambiando=false};
+  await preparar();if(parar)return;
+  const sirvio=()=>{sinLeer=Date.now();$('camOtra').classList.add('hidden');const d=cams.find(x=>x.deviceId===actual());if(d&&d.label){camPref('nombre',d.label);camPref('id',d.deviceId)}};
+  const avisar=(val,r)=>{try{navigator.vibrate&&navigator.vibrate(80)}catch(e){}
+    $('camMsg').textContent=r||('✔ '+val);$('camMsg').style.cssText='margin:8px 0;background:#d9f99d;border-radius:10px;padding:10px;font-weight:800;font-size:17px;text-align:center;word-break:break-all'};
+  const cv=document.createElement('canvas'),cx=cv.getContext('2d',{willReadFrequently:true});
+  // Alterna recortes: el centro a resolución completa lee códigos pequeños o lejanos; el ancho completo, los grandes
+  const leerPropio=()=>{const vw=v.videoWidth,vh=v.videoHeight,[fw,fh]=[[.6,.3],[1,.4],[.8,.18]][cuadro++%3],sw=vw*fw,sh=vh*fh,W=Math.round(Math.min(1280,sw)),H=Math.round(sh*W/sw);cv.width=W;cv.height=H;
+    cx.drawImage(v,(vw-sw)/2,(vh-sh)/2,sw,sh,0,0,W,H);return LECTOR.leerImagen(cx,W,H)};
   const ciclo=async()=>{if(parar)return;
-    if(v.videoWidth){let val=null;
-      if(det){try{const r=await det.detect(v);if(r.length)val=r[0].rawValue}catch(e){}}
-      if(!val){const W=Math.min(960,v.videoWidth),H=Math.round(W*v.videoHeight/v.videoWidth);const bandH=Math.round(H*.4);cv.width=W;cv.height=bandH;
-        cx.drawImage(v,0,(v.videoHeight-v.videoHeight*.4)/2,v.videoWidth,v.videoHeight*.4,0,0,W,bandH);val=LECTOR.leerImagen(cx,W,bandH)}
-      if(val){fin();try{navigator.vibrate&&navigator.vibrate(80)}catch(e){}cb(String(val).trim());return}}
-    setTimeout(ciclo,120)};
+    if(v.videoWidth&&!cambiando){let val=null,nativo=false;
+      if(det){try{const r=await det.detect(v);if(r.length){val=r[0].rawValue;nativo=true}}catch(e){}}
+      if(!val){try{val=leerPropio()}catch(e){}}
+      if(parar)return;
+      if(val){val=String(val).trim();const t=Date.now();
+        if(!continuo){sirvio();fin();try{navigator.vibrate&&navigator.vibrate(80)}catch(e){}cb(val);return}
+        if(val===ultimo&&t-visto<1500)visto=t; // el mismo producto sigue frente a la cámara: no se cuenta otra vez
+        else if(nativo||(val===cand&&t-candT<1200)){sirvio();ultimo=val;visto=t;cand='';avisar(val,cb(val));
+          $('camMas').classList.remove('hidden');$('camMas').onclick=()=>avisar(val,cb(val))}
+        else{cand=val;candT=t}}}
+    if(cams.length>1&&!cambiando&&Date.now()-sinLeer>8000)$('camOtra').classList.remove('hidden');
+    setTimeout(ciclo,60)};
   ciclo()}
 
 // ---- Excel para Latinium (XLSX propio, sin librerías) ----
@@ -4381,9 +4440,10 @@ function pintarInv(){
   const c=INV.a,M=$('invMain');
   if(!c){
     M.innerHTML=`<button class="btn" style="width:100%;font-size:17px;padding:16px;margin-bottom:14px" id="invNuevo">▶️ Empezar un conteo</button>`+
-     (INV.h.length?`<div class="card"><h2>Conteos terminados</h2>${INV.h.map((x,i)=>{const T=invTotales(x);return `<div style="border-top:1px solid #eee;padding:10px 0"><b>${fmtLocal(x.fin)}</b><div class="desc" style="margin:2px 0 8px">${T.length} códigos · ${T.reduce((a,r)=>a+r.q,0)} unidades · ${esc(x.por)}</div><div class="row2"><button class="btn" data-ienv="${i}">📧 Enviar Excel</button><button class="btn sec" data-ireab="${i}">✏️ Seguir contando</button></div></div>`}).join('')}</div>`:'');
+     (INV.h.length?`<div class="card"><h2>Conteos terminados</h2>${INV.h.map((x,i)=>{const T=invTotales(x);return `<div style="border-top:1px solid #eee;padding:10px 0"><b>${fmtLocal(x.fin)}</b><div class="desc" style="margin:2px 0 8px">${T.length} códigos · ${T.reduce((a,r)=>a+r.q,0)} unidades · ${esc(x.por)}</div><div class="row2"><button class="btn" data-ienv="${i}">📲 Enviar Excel</button><button class="btn sec" data-ireab="${i}">✏️ Seguir contando</button></div><p class="desc" style="margin:6px 0 0;font-size:12px">Se envía por <b>WhatsApp</b> a tu propio chat (o por correo).</p><div data-icaja="${i}"></div></div>`}).join('')}</div>`:'');
     $('invNuevo').onclick=async()=>{INV.a={id:'INV-'+Date.now(),tienda:INV.t,inicio:new Date().toISOString(),por:(getSes()||{}).nombre||'',zona:'',l:[]};await invGuardar();pintarInv()};
-    M.querySelectorAll('[data-ienv]').forEach(b=>b.onclick=()=>invExcel(INV.h[+b.dataset.ienv]));
+    M.querySelectorAll('[data-ienv]').forEach(b=>b.onclick=()=>invExcel(INV.h[+b.dataset.ienv],M.querySelector(`[data-icaja="${b.dataset.ienv}"]`)));
+    if(INV.h[0])invPreparar(INV.h[0]).catch(()=>{});
     M.querySelectorAll('[data-ireab]').forEach(b=>b.onclick=async()=>{INV.a=INV.h.splice(+b.dataset.ireab,1)[0];delete INV.a.fin;await invGuardar();pintarInv()});
     return}
   M.innerHTML=`<div class="card">
@@ -4393,13 +4453,13 @@ function pintarInv(){
     <div class="row2" style="margin-top:8px"><button class="btn sec" id="invTecla">⌨️ Escribir a mano</button><button class="btn sec" id="invCam">📷 Usar cámara</button></div>
     <div id="invUlt" style="margin-top:12px"></div></div>
    <div class="card"><div id="invRes"></div><input class="t" id="invFil" placeholder="Buscar un código en este conteo"><div id="invLista"></div></div>
-   <button class="btn" style="width:100%;font-size:17px;padding:16px;margin-bottom:10px" id="invFin">✅ Terminar y enviar Excel</button>
+   <button class="btn" style="width:100%;font-size:17px;padding:16px;margin-bottom:10px" id="invFin">✅ Terminar conteo</button>
    <button class="btn danger" style="width:100%;margin-bottom:14px" id="invAnular">🗑️ Descartar este conteo</button>`;
   const inp=$('invCod');
   $('invZona').onchange=()=>{c.zona=$('invZona').value.trim();invGuardar();inp.focus()};
   inp.onkeydown=e=>{if(e.key==='Enter'||(e.key==='Tab'&&inp.value.trim())){e.preventDefault();const v=inp.value;inp.value='';invLeer(v)}};
   $('invTecla').onclick=()=>{const m=inp.inputMode==='none';inp.inputMode=m?'text':'none';inp.placeholder=m?'Escribe el código y pulsa Enter':'Esperando la pistola…';$('invTecla').textContent=m?'🔫 Volver a la pistola':'⌨️ Escribir a mano';inp.blur();setTimeout(()=>inp.focus(),50)};
-  $('invCam').onclick=()=>escanearCamara('Escanea el código del producto',v=>invLeer(v));
+  $('invCam').onclick=()=>escanearCamara('Escanea un producto tras otro',v=>invLeer(v),{continuo:true});
   $('invFil').oninput=invLista;
   $('invFin').onclick=async()=>{const T=invTotales(c);if(!T.length){toast('Todavía no has contado nada');return}
     if(!confirm(`¿Terminar el conteo de ${INV.t}?\n${T.length} códigos · ${T.reduce((a,r)=>a+r.q,0)} unidades`))return;
@@ -4409,9 +4469,10 @@ function pintarInv(){
 }
 function invLeer(v){
   const c=INV.a;if(!c)return;v=String(v||'').trim().toUpperCase();if(!v)return;
-  if(v.length<4||v.length>20||/^CJ-|^HTTP/.test(v)){pitido(false);$('invUlt').innerHTML=`<div class="mensaje error">✖ Lectura no válida: ${esc(v.slice(0,40))}. Vuelve a pistolear.</div>`;return}
+  if(v.length<4||v.length>20||/^CJ-|^HTTP/.test(v)){pitido(false);$('invUlt').innerHTML=`<div class="mensaje error">✖ Lectura no válida: ${esc(v.slice(0,40))}. Vuelve a pistolear.</div>`;return '✖ Lectura no válida'}
   const z=$('invZona');c.zona=z?z.value.trim():c.zona;
   c.l.push({c:v,q:1,z:c.zona,t:new Date().toISOString()});invGuardar();pitido(true);invUltimo();invLista();
+  return `✔ ${v} · van ${c.l.reduce((a,y)=>a+(y.c===v?y.q:0),0)}`;
 }
 function invUltimo(){
   const c=INV.a,U=$('invUlt');if(!U)return;const x=c.l[c.l.length-1];if(!x){U.innerHTML='';return}
@@ -4441,7 +4502,7 @@ document.addEventListener('keydown',e=>{if($('view-inv').classList.contains('hid
   if(e.key==='Enter'){const v=INV.buf;INV.buf='';if(v.length>=4){e.preventDefault();invLeer(v)}}else if(e.key.length===1)INV.buf+=e.key});
 
 // ---- Excel de cruce con el Kardex ----
-const INV_MAXK=60000,INV_MAXN=3000;
+const INV_MAXK=60000,INV_MAXN=500;
 function invLibro(c){
   const T=invTotales(c),N=T.length,bod=invBodega(c.tienda);
   const t=(r,v,s)=>`<c r="${r}" t="inlineStr"${s?` s="${s}"`:''}><is><t xml:space="preserve">${xmlEsc(v)}</t></is></c>`;
@@ -4458,42 +4519,43 @@ function invLibro(c){
     row(1,[t('A1',`TOMA DE INVENTARIO · ${c.tienda} · ${fmtLocal(c.inicio)} · ${c.por}`,3)]),
     row(2,[t('A2','Bodega en el Kardex:',1),t('B2',bod,4)]),
     row(3,[f('A3','IF(COUNTA(KARDEX!$A$1:$AF$2)=0,"PASO 1: copia todo el Kardex del dia y pegalo en la hoja KARDEX, celda A1",IF(ISERROR(AUX!$C$1+AUX!$C$2+AUX!$C$3+AUX!$C$4),"REVISA: la fila 1 de KARDEX debe tener los titulos Codigo, Descripcion, Saldo y Bodega",IF(COUNTIF(kBod,$B$2)=0,"REVISA: el Kardex no tiene filas de la bodega escrita en B2","LISTO: Kardex cargado")))',3,1)]),
-    row(4,[t('A4','Códigos contados:',1),n('B4',N),t('C4','OK:'),f('D4',`COUNTIF(${rg('G')},"OK")`),t('E4','Faltantes:'),f('F4',`COUNTIF(${rg('G')},"FALTANTE")+B6`),t('G4','Sobrantes:'),f('H4',`COUNTIF(${rg('G')},"SOBRANTE")+COUNTIF(${rg('G')},"NO ESTA EN KARDEX")`)]),
-    row(5,[t('A5','Unidades contadas:',1),f('B5','SUM(CONTEO!$B:$B)'),t('C5','Unidades faltantes:'),f('D5',`-SUMIF(${rg('F')},"<0")+SUM('NO PISTOLEADOS'!$D$5:$D$${4+INV_MAXN})`),t('E5','Unidades sobrantes:'),f('F5',`SUMIF(${rg('F')},">0")`)]),
-    row(6,[t('A6','Con saldo y sin pistolear:',1),f('B6','IF(LEFT($A$3,5)="LISTO",MAX(AUX!$A:$A),"")')]),
+    row(4,[t('A4','Códigos contados:',1),n('B4',N),t('C4','OK:'),f('D4',`COUNTIF(${rg('G')},"OK")`),t('E4','Faltantes:'),f('F4',`COUNTIF(${rg('G')},"FALTANTE")`),t('G4','Sobrantes:'),f('H4',`COUNTIF(${rg('G')},"SOBRANTE")+COUNTIF(${rg('G')},"NO ESTA EN KARDEX")`)]),
+    row(5,[t('A5','Unidades contadas:',1),f('B5','SUM(CONTEO!$B:$B)'),t('C5','Unidades faltantes:'),f('D5',`-SUMIF(${rg('F')},"<0")`),t('E5','Unidades sobrantes:'),f('F5',`SUMIF(${rg('F')},">0")`)]),
+    row(6,[t('A6','Productos de 1 sola unidad por verificar:',1),f('B6','IF(LEFT($A$3,5)="LISTO",MAX(AUX!$A:$A),"")')]),
     row(7,['Código leído','Código Kardex','Descripción','Saldo sistema','Contado','Diferencia','Resultado','Observación'].map((v,i)=>t(colL(i)+7,v,1)))
   ].concat(T.map((r,i)=>{const k=ini+i,ok='LEFT($A$3,5)="LISTO"',nd=`AND(J${k}="",K${k}="")`;return row(k,[
     t('A'+k,r.c,2),
     f('B'+k,`IF(NOT(${ok}),"",IF(J${k}<>"",INDEX(kCod,J${k}),IF(K${k}<>"",INDEX(kCod,K${k}),"-")))`,0,1),
     f('C'+k,`IF(NOT(${ok}),"",IF(J${k}<>"",INDEX(kDesc,J${k}),IF(K${k}<>"",INDEX(kDesc,K${k}),"-")))`,0,1),
-    f('D'+k,`IF(NOT(${ok}),"",IF(J${k}<>"",SUMIFS(kSaldo,kBod,$B$2,kDesc,L${k}&" *"),IF(K${k}<>"",SUMIFS(kSaldo,kBod,$B$2,kCod,L${k}),0)))`),
+    f('D'+k,`IF(NOT(${ok}),"",IF(J${k}<>"",SUMIFS(kSaldo,kBod,$B$2,kDesc,M${k}),IF(K${k}<>"",SUMIFS(kSaldo,kBod,$B$2,kCod,L${k}),0)))`),
     f('E'+k,`CONTEO!B${i+2}`),
     f('F'+k,`IF(NOT(${ok}),"",E${k}-D${k})`),
     f('G'+k,`IF(NOT(${ok}),"",IF(${nd},"NO ESTA EN KARDEX",IF(F${k}=0,"OK",IF(F${k}<0,"FALTANTE","SOBRANTE"))))`,0,1),
-    f('H'+k,`IF(NOT(${ok}),"",IF(J${k}="","",IF(COUNTIFS(kBod,$B$2,kDesc,L${k}&" *",kSaldo,"<>0")>1,"Varios codigos con saldo y el mismo EAN: se sumaron","")))`,0,1),
-    f('J'+k,`IFERROR(MATCH(L${k}&" *",kDesc,0),"")`),
+    f('H'+k,`IF(NOT(${ok}),"",IF(J${k}="","",IF(COUNTIFS(kBod,$B$2,kDesc,M${k},kSaldo,"<>0")>1,"Varios codigos con saldo y el mismo EAN: se sumaron","")))`,0,1),
+    f('J'+k,`IFERROR(MATCH(M${k},kDesc,0),"")`),
     f('K'+k,`IF(J${k}<>"","",IFERROR(MATCH(L${k},kCod,0),""))`),
-    f('L'+k,`IF(OR(ISNUMBER(MATCH(A${k}&" *",kDesc,0)),ISNUMBER(MATCH(A${k},kCod,0)),LEFT(A${k},1)<>"0"),A${k},MID(A${k},2,40))`,0,1)])}));
+    f('L'+k,`IF(OR(ISNUMBER(MATCH(IF(LEN(A${k})=13,A${k}&"*",A${k}&" *"),kDesc,0)),ISNUMBER(MATCH(A${k},kCod,0)),LEFT(A${k},1)<>"0"),A${k},MID(A${k},2,40))`,0,1),
+    f('M'+k,`IF(LEN(L${k})=13,L${k}&"*",L${k}&" *")`,0,1)])}));
   const cf=(txt,id,pr)=>`<cfRule type="cellIs" dxfId="${id}" priority="${pr}" operator="equal"><formula>"${txt}"</formula></cfRule>`;
   const difX=`<autoFilter ref="A7:H${fin}"/><mergeCells count="2"><mergeCell ref="A1:H1"/><mergeCell ref="A3:H3"/></mergeCells><conditionalFormatting sqref="G${ini}:G${fin}">${cf('FALTANTE',0,1)}${cf('SOBRANTE',1,2)}${cf('NO ESTA EN KARDEX',1,3)}${cf('OK',2,4)}</conditionalFormatting>`;
-  // NO PISTOLEADOS
-  const np=[row(1,[t('A1','Productos con saldo en el sistema que NO se pistolearon (faltantes completos)',3)]),
-    row(2,[f('A2',`IF(LEFT(DIFERENCIAS!$A$3,5)<>"LISTO",DIFERENCIAS!$A$3,IF(MAX(AUX!$A:$A)>${INV_MAXN},"ATENCION: hay mas de ${INV_MAXN}; solo se listan los primeros",MAX(AUX!$A:$A)&" productos"))`,0,1)]),
-    row(4,['Código Kardex','EAN','Descripción','Saldo sistema'].map((v,i)=>t(colL(i)+4,v,1)))];
-  for(let i=1;i<=INV_MAXN;i++){const k=i+4,g=`$F${k}=""`;np.push(row(k,[
-    f('A'+k,`IF(${g},"",INDEX(kCod,$F${k}))`,0,1),f('B'+k,`IF(${g},"",LEFT(TRIM(C${k}),FIND(" ",TRIM(C${k})&" ")-1))`,0,1),
-    f('C'+k,`IF(${g},"",INDEX(kDesc,$F${k}))`,0,1),f('D'+k,`IF(${g},"",INDEX(kSaldo,$F${k}))`),
-    f('F'+k,`IFERROR(MATCH(${i},AUX!$A$1:$A$${INV_MAXK+1},0),"")`)]))}
+  // VERIFICAR UNIDADES: productos con una sola unidad que no se pistolearon (los que más fácil se pierden)
+  const np=[row(1,[t('A1','Productos con UNA sola unidad en el sistema que no se pistolearon: verificar que existan',3)]),
+    row(2,[f('A2',`IF(LEFT(DIFERENCIAS!$A$3,5)<>"LISTO",DIFERENCIAS!$A$3,IF(MAX(AUX!$A:$A)>${INV_MAXN},"ATENCION: hay mas de ${INV_MAXN}; solo se listan los primeros",MAX(AUX!$A:$A)&" productos. No entran en la conciliacion; marca SI o NO."))`,0,1)]),
+    row(4,['Código Kardex','Código de barras','Descripción','Saldo sistema','¿Está? (SI/NO)','Observación'].map((v,i)=>t(colL(i)+4,v,1)))];
+  for(let i=1;i<=INV_MAXN;i++){const k=i+4,g=`$H${k}=""`;np.push(row(k,[
+    f('A'+k,`IF(${g},"",INDEX(kCod,$H${k}))`,0,1),f('B'+k,`IF(${g},"",LEFT(TRIM(C${k}),FIND(" ",TRIM(C${k})&" ")-1))`,0,1),
+    f('C'+k,`IF(${g},"",INDEX(kDesc,$H${k}))`,0,1),f('D'+k,`IF(${g},"",INDEX(kSaldo,$H${k}))`),
+    f('H'+k,`IFERROR(MATCH(${i},AUX!$A$1:$A$${INV_MAXK+1},0),"")`)]))}
   // AUX: numera las filas del Kardex de la tienda con saldo que no se contaron
   const celda=col=>`INDEX(KARDEX!$A2:$AF2,1,$C$${col})`,tok=`LEFT(TRIM(${celda(2)}),FIND(" ",TRIM(${celda(2)})&" ")-1)`,L=`CONTEO!$A$2:$A$${Math.max(N,1)+1}`;
-  const fa=`N(A1)+IFERROR(IF(${celda(4)}=DIFERENCIAS!$B$2,IF(N(${celda(3)})>0,IF(OR(ISNUMBER(MATCH(${tok},${L},0)),ISNUMBER(MATCH("0"&${tok},${L},0)),ISNUMBER(MATCH(TRIM(${celda(1)}),${L},0))),0,1),0),0),0)`;
+  const fa=`N(A1)+IFERROR(IF(${celda(4)}=DIFERENCIAS!$B$2,IF(N(${celda(3)})=1,IF(OR(ISNUMBER(MATCH(${tok},${L},0)),ISNUMBER(MATCH("0"&${tok},${L},0)),ISNUMBER(MATCH(TRIM(${celda(1)}),${L},0)),ISNUMBER(MATCH(LEFT(${tok},13),${L},0))),0,1),0),0),0)`;
   const heads=['Codigo','Descripcion','Saldo','Bodega'],aux=[];
   for(let k=1;k<=INV_MAXK+1;k++){const cs=[];
     if(k===1)cs.push(n('A1',0));else if(k===2)cs.push(`<c r="A2"><f t="shared" ref="A2:A${INV_MAXK+1}" si="0">${xmlEsc(fa)}</f></c>`);else cs.push(`<c r="A${k}"><f t="shared" si="0"/></c>`);
     if(k<=4)cs.push(f('C'+k,`MATCH("${heads[k-1]}",KARDEX!$A$1:$AF$1,0)`));
     aux.push(row(k,cs))}
-  const NOMS=['KARDEX','DIFERENCIAS','NO PISTOLEADOS','CONTEO','AUX'];
-  const HOJAS=[hoja([]),hoja(dif,{cols:anchos([22,14,62,13,10,11,20,40,3,-8,-8,-8]),freeze:7,extra:difX}),hoja(np,{cols:anchos([16,16,70,13,3,-8]),freeze:4}),hoja(conteo,{cols:anchos([22,10,30,22]),freeze:1}),hoja(aux)];
+  const NOMS=['KARDEX','DIFERENCIAS','VERIFICAR UNIDADES','CONTEO','AUX'];
+  const HOJAS=[hoja([]),hoja(dif,{cols:anchos([22,14,62,13,10,11,20,40,3,-8,-8,-8,-8]),freeze:7,extra:difX}),hoja(np,{cols:anchos([16,18,70,13,16,30,3,-8]),freeze:4}),hoja(conteo,{cols:anchos([22,10,30,22]),freeze:1}),hoja(aux)];
   const rk=col=>`INDEX(KARDEX!$A$1:$AF$${INV_MAXK+1},0,AUX!$C$${col})`;
   const X='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>',R='http://schemas.openxmlformats.org/officeDocument/2006/relationships',S='http://schemas.openxmlformats.org/spreadsheetml/2006/main';
   const fill=c=>`<fill><patternFill patternType="solid"><fgColor rgb="${c}"/><bgColor rgb="${c}"/></patternFill></fill>`;
@@ -4509,16 +4571,43 @@ async function comprimirXlsx(files){
   if(typeof CompressionStream==='undefined')return files;
   try{const enc=new TextEncoder();return await Promise.all(files.map(async f=>{const data=enc.encode(f.data);const comp=new Uint8Array(await new Response(new Blob([data]).stream().pipeThrough(new CompressionStream('deflate-raw'))).arrayBuffer());return{name:f.name,data,comp}}))}catch(e){return files}
 }
-const INV_LISTO={};
-async function invExcel(c){
-  const d=new Date(c.inicio),nom=`Inventario ${invBodega(limpio(c.tienda))} ${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())} ${pad(d.getHours())}${pad(d.getMinutes())}.xlsx`;
-  const k=c.id+c.fin;
-  // El celular solo deja abrir "Compartir" justo después de tocar: si preparar tardó, se pide un segundo toque
-  const t0=Date.now();
-  if(!INV_LISTO[k]){toast('Preparando el Excel…',8000);await new Promise(r=>setTimeout(r,50));INV_LISTO[k]=zipear(await comprimirXlsx(invLibro(c)))}
-  const tipo='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
-  if(navigator.share&&Date.now()-t0>800){toast('Excel listo. Toca otra vez «Enviar Excel».',5000);return}
-  await compartirArchivo(nom,INV_LISTO[k],tipo,nom.replace('.xlsx',''));
+const INV_LISTO={},INV_ARMANDO={};
+const INV_TIPO='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+const invNombre=c=>{const d=new Date(c.inicio);return `Inventario ${invBodega(limpio(c.tienda))} ${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())} ${pad(d.getHours())}${pad(d.getMinutes())}.xlsx`};
+// El Excel se arma apenas se muestra el conteo, para que «Enviar» responda al primer toque
+function invPreparar(c){const k=c.id+c.fin;if(INV_LISTO[k])return Promise.resolve(INV_LISTO[k]);
+  return INV_ARMANDO[k]||(INV_ARMANDO[k]=new Promise(r=>setTimeout(r,30)).then(async()=>INV_LISTO[k]=zipear(await comprimirXlsx(invLibro(c)))).finally(()=>delete INV_ARMANDO[k]))}
+function invCorreo(c){
+  const para=correoTienda(c.tienda)||'',cc=ccDirectores(),T=invTotales(c);
+  const asunto=`Toma de inventario ${c.tienda} - ${fmtLocal(c.inicio)}`;
+  const cuerpo=`Toma de inventario de ${c.tienda}.\nRealizada por: ${c.por||'-'}\nTerminada: ${fmtLocal(c.fin)}\n${T.length} códigos, ${T.reduce((a,r)=>a+r.q,0)} unidades.\n\nPara ver las diferencias: abrir el Excel en la computadora, copiar el Kardex del día completo y pegarlo en la hoja KARDEX, celda A1.`;
+  const q=x=>encodeURIComponent(x).replace(/%40/g,'@');
+  return{para,cc,asunto,cuerpo,todos:[para,...cc].filter(Boolean).join('; '),mailto:`mailto:${q(para)}?${cc.length?'cc='+cc.map(q).join(',')+'&':''}subject=${encodeURIComponent(asunto)}&body=${encodeURIComponent(cuerpo)}`}
+}
+// Número propio de WhatsApp: se guarda solo en este celular para abrir «mi chat» de una vez
+function invNumero(cambiar){let n='';try{n=localStorage.getItem('ev_wa')||''}catch(e){}
+  if(n&&!cambiar)return n;
+  const r=prompt('Tu número de WhatsApp (el de este celular), para enviarte el Excel.\nEj.: 0991234567',n?'0'+n.slice(3):'');if(r===null)return n;
+  let d=r.replace(/\D/g,'');if(/^09\d{8}$/.test(d))d='593'+d.slice(1);
+  if(!/^\d{11,15}$/.test(d)){toast('Ese número no es válido',3500);return n}
+  try{localStorage.setItem('ev_wa',d)}catch(e){}return d}
+async function invExcel(c,caja){
+  const k=c.id+c.fin,M=invCorreo(c),nom=invNombre(c);
+  if(!INV_LISTO[k]){toast('Preparando el Excel…',6000);await invPreparar(c);toast('Excel listo. Toca otra vez «Enviar Excel».',5000);return}
+  const f=new File([INV_LISTO[k]],nom,{type:INV_TIPO});
+  if(navigator.canShare&&navigator.canShare({files:[f]})){
+    // Al compartir un adjunto el celular no deja llenar «Para»: se dejan los correos copiados
+    try{if(M.todos&&navigator.clipboard)navigator.clipboard.writeText(M.todos).catch(()=>{})}catch(e){}
+    try{await navigator.share({files:[f],title:M.asunto,text:M.cuerpo});return}catch(e){if(e&&e.name==='AbortError')return}
+  }
+  // Android no deja adjuntarlo solo: se descarga y se abre directo el chat propio de WhatsApp
+  const num=invNumero(false);
+  descargar(nom,INV_LISTO[k],INV_TIPO);
+  const wa='https://wa.me/'+num+'?text='+encodeURIComponent(`${M.asunto}. Adjunto el Excel: ${nom}`);
+  const b=(href,txt,id)=>`<a class="btn" id="${id}" style="display:block;text-align:center;text-decoration:none;margin-top:8px" target="_blank" rel="noopener" href="${esc(href)}">${txt}</a>`;
+  if(caja){caja.innerHTML=`<p class="desc" style="margin:8px 0 0">En WhatsApp toca el clip 📎 › <b>Documento</b> › <b>${esc(nom)}</b> y envía.</p>`+b(wa,'💬 Abrir mi WhatsApp','invWa')+b(M.mailto,'✉️ Mejor por correo','invMail')+'<button class="btn sec" id="invNum" style="width:100%;margin-top:8px">Cambiar mi número</button>';
+    $('invNum').onclick=()=>{invNumero(true);invExcel(c,caja)};
+    setTimeout(()=>$('invWa')&&$('invWa').click(),900)}
 }
 
 // ---------------- Navegación ----------------
