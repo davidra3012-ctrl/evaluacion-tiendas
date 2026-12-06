@@ -222,7 +222,7 @@ nav.tabs button{font-size:12px;line-height:1.25;padding:8px 2px}
 <body>
 <div id="bRespaldo" class="hidden no-print" style="position:fixed;left:12px;right:12px;bottom:14px;z-index:60;background:#1f2a1f;color:#fff;border-radius:14px;padding:12px 14px;font-size:14px;box-shadow:0 6px 20px rgba(0,0,0,.25);cursor:pointer;max-width:620px;margin:auto"></div>
 <header class="top">
-  <div><div class="brand">Gestión Tiendas</div><div class="sub"><span id="hdrSub">Evaluación de Administradores de Tienda</span> · <b>v57</b></div></div>
+  <div><div class="brand">Gestión Tiendas</div><div class="sub"><span id="hdrSub">Evaluación de Administradores de Tienda</span> · <b>v58</b></div></div>
   <div class="sp"></div>
   <button id="btnCel" title="Abrir en celular">📱 Celular</button>
 </header>
@@ -3842,7 +3842,7 @@ async function aplicarBorrados(tree,repo){const it=tree.find(x=>x.path===BORR_PA
   try{const g=await gh('/git/blobs/'+it.sha,null,repo);if(!g.ok)return;const o=JSON.parse(utf8b64((await g.json()).content)),ids=o.ids||[];BORRADOS=new Set(ids);BORR_T=o.t||{};await kvSet('borrados',ids);await kvSet('borradosT',BORR_T);await kvSet('borradosSha',it.sha);
     for(const e of await idbAll())if(estaBorrado(e))await idbDel(e.id)}catch(e){}}
 // ---------------- Señal de sincronización de cada usuario ----------------
-let TREE0=[],ESTADOS={};const VERSION_APP='v56';
+let TREE0=[],ESTADOS={};const VERSION_APP='v58';
 async function senalSync(tree){
   const s=getSes();if(!s||!s.usuario)return;
   const todos=await idbAll();const mios=visibles(todos);const pend=todos.filter(e=>!e._sync).length;
@@ -4074,22 +4074,34 @@ const catDe=t=>(activos('tiendas').find(x=>x.nombre===t)||{}).cat||'';
 const tit1=x=>String(x||'').trim().split(/\s+/)[0].toLowerCase().replace(/^\p{L}/u,m=>m.toUpperCase());
 const nomCorto=p=>(tit1(p.nombres)+' '+tit1(p.apellidos)).trim();
 const admDeT=t=>{const P=activos('personas').filter(p=>p.tienda===t&&perfilDe(p)==='responsable');const p=P.find(p=>usrDe(p))||P[0];return p?{pid:p.id,nombre:nomCorto(p)||p.nombres,acceso:!!usrDe(p)||usrActivos().some(u=>u.rol==='responsable'&&(u.tiendas||[]).includes(t))}:null};
+// --- Desempate: 1) formación dada al equipo (Incidencias), 2) evaluaciones con respaldo, 3) estrellas; si todo coincide, comparten puesto ---
+const GS_FORM={capacitacion:'capacitación',feedback:'feedback',one2one:'one-to-one',roleplay:'roleplay',reconocimiento:'reconocimiento'};
+function gsFormacion(t,D,INCs){const vistos=new Set(),por={};
+  for(const e of INCs){if(e.tienda!==t||e.clase!=='personal'||!GS_FORM[e.sub]||!D.includes(diaLocal(e.fechaHora)))continue;
+    const u=usrActivos().find(u=>u.usuario&&u.usuario===e.porUsuario);if(u&&u.rol!=='responsable')continue;// lo que registra la jefatura no suma a la administradora
+    for(const a of e.asesores||[]){if(!(e.firmas||{})['a:'+a.pid])continue;const k=a.pid+'|'+e.sub+'|'+diaLocal(e.fechaHora);if(vistos.has(k))continue;vistos.add(k);por[e.sub]=(por[e.sub]||0)+1}}
+  const n=vistos.size,nV=activos('personas').filter(p=>p.tienda===t&&perfilDe(p)==='colaborador').length;
+  return{n,por,porVend:n/Math.max(1,nV)}}
+function gsRespaldo(t,D,EVs){const L=EVs.filter(e=>e.tienda===t&&D.includes(diaLocal(e.fechaHora))),n=L.filter(e=>e.conColaborador&&(e.firmas||{}).colaborador).length;return{n,de:L.length,r:L.length?n/L.length:0}}
+const gsClave=x=>[x.nota==null?-1:Math.round(x.nota*10),Math.round(x.form.porVend*1000),Math.round(x.resp.r*100),x.est];
+function gsOrden(a,b){const A=gsClave(a),B=gsClave(b);for(let i=0;i<A.length;i++)if(A[i]!==B[i])return B[i]-A[i];return 0}
+const gsPuesto=(G,x)=>1+G.filter(y=>gsOrden(y,x)<0).length;
 async function rankingSemana(){await ptCargarTodo();await hrCargar();const EVs=(await idbAll()).filter(e=>e.tipo==='colaborador'&&!estaBorrado(e)),D=gsDias('7');
-  const ST=(await idbAll()).filter(e=>e.tipo==='estrella'&&!estaBorrado(e)&&diaLocal(e.fechaHora)>=GS_DESDE);
+  const ST=(await idbAll()).filter(e=>e.tipo==='estrella'&&!estaBorrado(e)&&diaLocal(e.fechaHora)>=GS_DESDE),INCs=(await idbAll()).filter(e=>e.tipo==='incidencia'&&!estaBorrado(e));
   return tiendasAct().filter(t=>{const a=admDeT(t);return a&&a.acceso}).map(t=>{const X=gsSinDescansos(D.map(d=>gsDia(t,d,PT.all,EVs))),a=X.map(x=>x.nota).filter(v=>v!=null);const ad=admDeT(t);
-    return{t,X,cat:catDe(t),adm:ad?ad.nombre:'—',nota:a.length?a.reduce((x,y)=>x+y,0)/a.length:null,est:ST.filter(e=>e.tienda===t&&(!ad||e.pid===ad.pid)).length}})}
+    return{t,X,form:gsFormacion(t,D,INCs),resp:gsRespaldo(t,D,EVs),cat:catDe(t),adm:ad?ad.nombre:'—',nota:a.length?a.reduce((x,y)=>x+y,0)/a.length:null,est:ST.filter(e=>e.tienda===t&&(!ad||e.pid===ad.pid)).length}})}
 let POD_CAT=null;
 async function pintarPodio(){const r=ROL();if(!['admin','local','director','responsable'].includes(r)){$('podioW').classList.add('hidden');return}
   if(r==='admin'||r==='local'){try{await generarEstrellas()}catch(e){}}
   const L=await rankingSemana();const mia=r==='responsable'?misTiendas()[0]:null;const cats=[...new Set(L.map(x=>x.cat||'—'))].sort();
   if(!POD_CAT||!cats.includes(POD_CAT))POD_CAT=mia?(catDe(mia)||'—'):cats[0];
-  const G=L.filter(x=>(x.cat||'—')===POD_CAT).sort((a,b)=>(b.nota??-1)-(a.nota??-1)||b.est-a.est);
+  const G=L.filter(x=>(x.cat||'—')===POD_CAT).sort(gsOrden);
   const med=['🥇','🥈','🥉'],top=G.slice(0,3),orden=[top[1],top[0],top[2]];
-  const pos=mia?G.findIndex(x=>x.t===mia)+1:0;
+  const yoX=mia?G.find(x=>x.t===mia):null,pos=yoX?gsPuesto(G,yoX):0,comp=yoX&&G.filter(y=>gsOrden(y,yoX)===0).length>1;
   $('podioW').innerHTML=`<div style="display:flex;justify-content:space-between;align-items:center"><h2 style="margin:0">🏆 Ranking de la semana</h2>${cats.length>1?`<div class="podcats">${cats.map(c=>`<button data-pcat="${c}" class="${c===POD_CAT?'on':''}">${c==='—'?'Sin cat.':'Cat. '+c}</button>`).join('')}</div>`:''}</div>
-    <div class="podio">${orden.map((x,i)=>x?`<div class="pod p${[2,1,3][i]}" data-prank="${esc(x.t)}"><div class="pm">${med[[1,0,2][i]]}</div><b>${esc(x.adm)}</b><small>${esc(x.t)}</small><div class="pn">${x.nota==null?'—':x.nota.toFixed(1)}</div><small>⭐ ${x.est}</small><div class="pb"></div></div>`:'<div class="pod"></div>').join('')}</div>
-    ${G.length>3?`<div class="podrest">${G.slice(3).map((x,i)=>`<div data-prank="${esc(x.t)}" style="cursor:pointer"><span>${i+4}. ${esc(x.adm)} · ${esc(x.t)}</span><b>${x.nota==null?'—':x.nota.toFixed(1)} · ⭐ ${x.est}</b></div>`).join('')}</div>`:''}
-    ${mia&&pos?`<p class="desc" style="margin:8px 0 0">Tu tienda <b>${esc(mia)}</b> va en el puesto <b>${pos} de ${G.length}</b> de su categoría.</p>`:''}
+    <div class="podio">${orden.map((x,i)=>x?`<div class="pod p${Math.min(3,gsPuesto(G,x))}" data-prank="${esc(x.t)}"><div class="pm">${med[gsPuesto(G,x)-1]||gsPuesto(G,x)+'.º'}</div><b>${esc(x.adm)}</b><small>${esc(x.t)}</small><div class="pn">${x.nota==null?'—':x.nota.toFixed(1)}</div><small>⭐ ${x.est}</small><div class="pb"></div></div>`:'<div class="pod"></div>').join('')}</div>
+    ${G.length>3?`<div class="podrest">${G.slice(3).map((x,i)=>`<div data-prank="${esc(x.t)}" style="cursor:pointer"><span>${gsPuesto(G,x)}. ${esc(x.adm)} · ${esc(x.t)}</span><b>${x.nota==null?'—':x.nota.toFixed(1)} · ⭐ ${x.est}</b></div>`).join('')}</div>`:''}
+    ${mia&&pos?`<p class="desc" style="margin:8px 0 0">Tu tienda <b>${esc(mia)}</b> va en el puesto <b>${pos} de ${G.length}</b> de su categoría${comp?' (compartido)':''}.</p>`:''}
     <p class="desc" style="margin:6px 0 0">👆 <b>Toca un nombre</b> para ver por qué está ahí. Se mide desde el 05/12.</p>`;
   $('podioW').classList.remove('hidden');document.querySelectorAll('[data-pcat]').forEach(b=>b.onclick=()=>{POD_CAT=b.dataset.pcat;pintarPodio()});
   $('podioW').querySelectorAll('[data-prank]').forEach(el=>el.onclick=()=>podPorque(G,el.dataset.prank,mia))}
@@ -4108,17 +4120,23 @@ function podPorque(G,t,mia){
   const gana=(P,Q)=>PM.filter(([,k,d])=>{const x=pct(P,k,d),y=pct(Q,k,d);return x!=null&&y!=null&&x>y+.001}).map(([,k,d,f])=>`${f} ${k==='apert'&&P.dias===1?'':` (${P[k]} de ${P[d]} contra ${Q[k]} de ${Q[d]})`}`);
   let por='';
   if(b){const arriba=G.indexOf(a)<G.indexOf(b),M=arriba?a:b,mejor=arriba?gana(A,B):gana(B,A),quien=arriba?a.adm:(yo?'Tú':b.adm);
-    if(a.nota===b.nota)por=`<p><b>${esc(a.adm)}</b> y <b>${esc(bn)}</b> tienen la misma nota${a.est!==b.est?'; el orden lo deciden las estrellas':''}.</p>`;
+    if(gsClave(a)[0]===gsClave(b)[0]){const o=gsOrden(a,b);
+      if(!o)por=`<p><b>${esc(a.adm)}</b> y <b>${esc(bn)}</b> están empatadas en todo: <b>comparten el puesto</b>.</p>`;
+      else{const g=o<0?a:b,p=o<0?b:a,K=gsClave(g),J=gsClave(p),m=K[1]!==J[1]?`dio más formación a su equipo (${g.form.n} actividad(es) contra ${p.form.n}, según el tamaño del equipo)`:K[2]!==J[2]?`tiene más evaluaciones con el colaborador presente y firma (${g.resp.n} de ${g.resp.de} contra ${p.resp.n} de ${p.resp.de})`:`tiene más estrellas (${g.est} contra ${p.est})`;
+        por=`<p>Empatan en nota. <b>${esc(yo&&g===b?'Tú vas':g.adm+' va')}</b> arriba porque ${esc(yo&&g===b?m.replace(/^dio/,'diste').replace(/^tiene/,'tienes').replace('su equipo','tu equipo'):m)}.</p>`}}
     else por=`<p style="margin-bottom:4px"><b>${esc(quien)}</b> ${yo&&!arriba?'vas':'va'} arriba porque:</p><ul style="margin:0 0 8px;padding-left:18px">${(mejor.length?mejor:['su promedio diario de nota es mayor']).map(f=>`<li>${esc(yo&&!arriba?f.replace(/^hizo/,'hiciste').replace(/^fue/,'fuiste').replace(/^evaluó/,'evaluaste'):f)}</li>`).join('')}</ul>`}
   const pend=m=>[m.falta?`${m.falta} reporte(s) del pare sin hacer`:'',m.tarde?`${m.tarde} reporte(s) fuera de hora`:'',m.dias-m.apert>0?`${m.dias-m.apert} día(s) sin evaluación de apertura a tiempo`:'',m.vend-m.eval>0?`${m.vend-m.eval} evaluación(es) de vendedores pendientes`:''].filter(Boolean);
   const mp=yo?B:A,P=pend(mp);
-  $('usTit').textContent=`${i+1}.º ${a.adm}`;$('usErr').textContent='';$('usOk').disabled=false;$('usOk').textContent='Cerrar';
-  $('usBody').innerHTML=`<p class="desc" style="margin-top:0">${esc(a.t)} · puesto ${i+1} de ${G.length} · nota <b>${nota(a)}</b> · ⭐ ${a.est}</p>${por}
+  const ftxt=x=>`<b>${x.form.n}</b>${x.form.n?`<small style="display:block">${Object.entries(x.form.por).map(([k,v])=>v+' '+GS_FORM[k]).join('<br>')}</small>`:''}`,rtxt=x=>x.resp.de?`<span style="white-space:nowrap">${x.resp.n} de ${x.resp.de}</span>`:'—';
+  $('usTit').textContent=`${gsPuesto(G,a)}.º ${a.adm}`;$('usErr').textContent='';$('usOk').disabled=false;$('usOk').textContent='Cerrar';
+  $('usBody').innerHTML=`<p class="desc" style="margin-top:0">${esc(a.t)} · puesto ${gsPuesto(G,a)} de ${G.length} · nota <b>${nota(a)}</b> · ⭐ ${a.est}</p>${por}
     <table class="pthtab"><tr><th style="text-align:left">Desde el 05/12</th><th>${esc(a.adm.split(' ')[0])}</th>${b?`<th>${esc(yo?'Tú':b.adm.split(' ')[0])}</th>`:''}</tr>
     <tr><td class="ptht">Nota (1 a 10)</td><td><b>${nota(a)}</b></td>${b?`<td><b>${nota(b)}</b></td>`:''}</tr>
-    ${PM.map(([n,k,d])=>{const f=m=>k==='apert'?sino(m):txt(m,k,d);return `<tr><td class="ptht">${k==='apert'?'Puntual en la apertura (antes de las 12:00)':n}</td><td>${f(A)}</td>${b?`<td>${f(B)}</td>`:''}</tr>`}).join('')}</table>
+    ${PM.map(([n,k,d])=>{const f=m=>k==='apert'?sino(m):txt(m,k,d);return `<tr><td class="ptht">${k==='apert'?'Puntual en la apertura (antes de las 12:00)':n}</td><td>${f(A)}</td>${b?`<td>${f(B)}</td>`:''}</tr>`}).join('')}
+    <tr><td class="ptht">🎓 Formación a su equipo (Incidencias, con firma)</td><td>${ftxt(a)}</td>${b?`<td>${ftxt(b)}</td>`:''}</tr>
+    <tr><td class="ptht">Evaluaciones con colaborador presente y firma</td><td>${rtxt(a)}</td>${b?`<td>${rtxt(b)}</td>`:''}</tr></table>
     <p style="margin:10px 0 0">${P.length?`<b>${yo?'Para subir te falta corregir':'Le falta corregir'}:</b> ${esc(P.join(' · '))}.`:`✅ ${yo?'No tienes':'No tiene'} pendientes hasta esta hora.`}</p>
-    <p class="desc" style="margin:8px 0 0">La nota promedia cada día el pare técnico y las evaluaciones. Solo se exigen evaluaciones a quienes trabajan ese día (según Horarios o, si no está lleno, el pare técnico). No cuenta ventas ni las calificaciones que ellas ponen. Se mide desde el 05/12/2026 (máximo los últimos 7 días); ⭐ = estrellas ganadas.${A.desc?` Días de descanso no contados: ${A.desc}.`:''}</p>`;
+    <p class="desc" style="margin:8px 0 0">La nota promedia cada día el pare técnico y las evaluaciones. Si empatan, decide: 1) formación dada al equipo en Incidencias (capacitación, feedback, one-to-one, roleplay y reconocimiento, firmados; máximo uno de cada tipo por asesor al día), 2) evaluaciones con colaborador presente y firma, 3) estrellas. Si todo coincide, comparten puesto. Llamados de atención y recordatorios no suman. Solo se exigen evaluaciones a quienes trabajan ese día (según Horarios o, si no está lleno, el pare técnico). No cuenta ventas ni las calificaciones que ellas ponen. Se mide desde el 05/12/2026 (máximo los últimos 7 días); ⭐ = estrellas ganadas.${A.desc?` Días de descanso no contados: ${A.desc}.`:''}</p>`;
   $('usCancel').style.display='none';$('mUser').classList.add('show');$('usOk').onclick=()=>{$('mUser').classList.remove('show');$('usCancel').style.display=''}}
 // --- Estrellas: automáticas cada semana (lunes a domingo cerrada) y otorgadas a mano ---
 const EST_REGLAS={mejor:'🏆 Mejor gestión de la semana',impecable:'⭐ Semana impecable: en sus días de trabajo, todo el pare técnico a tiempo y todas las evaluaciones de apertura hechas',ppto:'💰 Cumplimiento del presupuesto',reco:'🌟 Reconocimiento especial',otro:'✨ Otro'};
