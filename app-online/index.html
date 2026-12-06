@@ -222,7 +222,7 @@ nav.tabs button{font-size:12px;line-height:1.25;padding:8px 2px}
 <body>
 <div id="bRespaldo" class="hidden no-print" style="position:fixed;left:12px;right:12px;bottom:14px;z-index:60;background:#1f2a1f;color:#fff;border-radius:14px;padding:12px 14px;font-size:14px;box-shadow:0 6px 20px rgba(0,0,0,.25);cursor:pointer;max-width:620px;margin:auto"></div>
 <header class="top">
-  <div><div class="brand">Gestión Tiendas</div><div class="sub"><span id="hdrSub">Evaluación de Administradores de Tienda</span> · <b>v61</b></div></div>
+  <div><div class="brand">Gestión Tiendas</div><div class="sub"><span id="hdrSub">Evaluación de Administradores de Tienda</span> · <b>v62</b></div></div>
   <div class="sp"></div>
   <button id="btnCel" title="Abrir en celular">📱 Celular</button>
 </header>
@@ -3849,7 +3849,7 @@ async function aplicarBorrados(tree,repo){const it=tree.find(x=>x.path===BORR_PA
   try{const g=await gh('/git/blobs/'+it.sha,null,repo);if(!g.ok)return;const o=JSON.parse(utf8b64((await g.json()).content)),ids=o.ids||[];BORRADOS=new Set(ids);BORR_T=o.t||{};await kvSet('borrados',ids);await kvSet('borradosT',BORR_T);await kvSet('borradosSha',it.sha);
     for(const e of await idbAll())if(estaBorrado(e))await idbDel(e.id)}catch(e){}}
 // ---------------- Señal de sincronización de cada usuario ----------------
-let TREE0=[],ESTADOS={};const VERSION_APP='v61';
+let TREE0=[],ESTADOS={};const VERSION_APP='v62';
 async function senalSync(tree){
   const s=getSes();if(!s||!s.usuario)return;
   const todos=await idbAll();const mios=visibles(todos);const pend=todos.filter(e=>!e._sync).length;
@@ -4670,11 +4670,11 @@ function invLibro(c){
     f('C'+k,`IF(${g},"",INDEX(kDesc,$H${k}))`,0,1),f('D'+k,`IF(${g},"",INDEX(kSaldo,$H${k}))`),
     f('H'+k,`IFERROR(MATCH(${i},AUX!$A$1:$A$${INV_MAXK+1},0),"")`)]))}
   // AUX: numera las filas del Kardex de la tienda con saldo que no se contaron
-  const celda=col=>`INDEX(KARDEX!$A2:$AF2,1,$C$${col})`,tok=`LEFT(TRIM(${celda(2)}),FIND(" ",TRIM(${celda(2)})&" ")-1)`,L=`CONTEO!$A$2:$A$${Math.max(N,1)+1}`;
-  const fa=`N(A1)+IFERROR(IF(${celda(4)}=DIFERENCIAS!$B$2,IF(N(${celda(3)})=1,IF(OR(ISNUMBER(MATCH(${tok},${L},0)),ISNUMBER(MATCH("0"&${tok},${L},0)),ISNUMBER(MATCH(TRIM(${celda(1)}),${L},0)),ISNUMBER(MATCH(LEFT(${tok},13),${L},0))),0,1),0),0),0)`;
+  // Sin fórmulas compartidas ni referencias directas a otras hojas: Excel «repara» y borra la fórmula compartida que apunta a otra hoja
+  const celda=col=>`INDEX(kTodo,#,$C$${col})`,tok=`LEFT(TRIM(${celda(2)}),FIND(" ",TRIM(${celda(2)})&" ")-1)`,L='kLeidos';
+  const fa=xmlEsc(`N(A@)+IFERROR(IF(${celda(4)}=kTienda,IF(N(${celda(3)})=1,IF(OR(ISNUMBER(MATCH(${tok},${L},0)),ISNUMBER(MATCH("0"&${tok},${L},0)),ISNUMBER(MATCH(TRIM(${celda(1)}),${L},0)),ISNUMBER(MATCH(LEFT(${tok},13),${L},0))),0,1),0),0),0)`).split('#');
   const heads=['Codigo','Descripcion','Saldo','Bodega'],aux=[];
-  for(let k=1;k<=INV_MAXK+1;k++){const cs=[];
-    if(k===1)cs.push(n('A1',0));else if(k===2)cs.push(`<c r="A2"><f t="shared" ref="A2:A${INV_MAXK+1}" si="0">${xmlEsc(fa)}</f></c>`);else cs.push(`<c r="A${k}"><f t="shared" si="0"/></c>`);
+  for(let k=1;k<=INV_MAXK+1;k++){const cs=[k===1?n('A1',0):`<c r="A${k}"><f>${fa.join(k).replace('A@','A'+(k-1))}</f></c>`];
     if(k<=4)cs.push(f('C'+k,`MATCH("${heads[k-1]}",KARDEX!$A$1:$AF$1,0)`));
     aux.push(row(k,cs))}
   const NOMS=['KARDEX','DIFERENCIAS','VERIFICAR UNIDADES','CONTEO','AUX'];
@@ -4685,7 +4685,7 @@ function invLibro(c){
   return[
     {name:'[Content_Types].xml',data:X+`<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>${HOJAS.map((h,i)=>`<Override PartName="/xl/worksheets/sheet${i+1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join('')}</Types>`},
     {name:'_rels/.rels',data:X+`<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="${R}/officeDocument" Target="xl/workbook.xml"/></Relationships>`},
-    {name:'xl/workbook.xml',data:X+`<workbook xmlns="${S}" xmlns:r="${R}"><bookViews><workbookView activeTab="0"/></bookViews><sheets>${NOMS.map((h,i)=>`<sheet name="${h}" sheetId="${i+1}"${h==='AUX'?' state="hidden"':''} r:id="rId${i+1}"/>`).join('')}</sheets><definedNames><definedName name="kBod">${rk(4)}</definedName><definedName name="kCod">${rk(1)}</definedName><definedName name="kDesc">${rk(2)}</definedName><definedName name="kSaldo">${rk(3)}</definedName></definedNames><calcPr calcId="191029" fullCalcOnLoad="1"/></workbook>`},
+    {name:'xl/workbook.xml',data:X+`<workbook xmlns="${S}" xmlns:r="${R}"><bookViews><workbookView activeTab="0"/></bookViews><sheets>${NOMS.map((h,i)=>`<sheet name="${h}" sheetId="${i+1}"${h==='AUX'?' state="hidden"':''} r:id="rId${i+1}"/>`).join('')}</sheets><definedNames><definedName name="kBod">${rk(4)}</definedName><definedName name="kCod">${rk(1)}</definedName><definedName name="kDesc">${rk(2)}</definedName><definedName name="kSaldo">${rk(3)}</definedName><definedName name="kTienda">DIFERENCIAS!$B$2</definedName><definedName name="kLeidos">CONTEO!$A$2:$A$${Math.max(N,1)+1}</definedName><definedName name="kTodo">KARDEX!$A$1:$AF$${INV_MAXK+1}</definedName></definedNames><calcPr calcId="191029" fullCalcOnLoad="1"/></workbook>`},
     {name:'xl/_rels/workbook.xml.rels',data:X+`<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${HOJAS.map((h,i)=>`<Relationship Id="rId${i+1}" Type="${R}/worksheet" Target="worksheets/sheet${i+1}.xml"/>`).join('')}<Relationship Id="rId9" Type="${R}/styles" Target="styles.xml"/></Relationships>`},
     {name:'xl/styles.xml',data:X+`<styleSheet xmlns="${S}"><fonts count="3"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="13"/><name val="Calibri"/></font></fonts><fills count="4"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill>${fill('FFD9F99D')}${fill('FFFEF08A')}</fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="5"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1"/><xf numFmtId="49" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="0" fontId="2" fillId="0" borderId="0" xfId="0" applyFont="1"/><xf numFmtId="49" fontId="1" fillId="3" borderId="0" xfId="0" applyFont="1" applyFill="1" applyNumberFormat="1"/></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles><dxfs count="3">${['FFFECACA','FFFEF08A','FFD9F99D'].map(c=>`<dxf>${fill(c)}</dxf>`).join('')}</dxfs></styleSheet>`},
     ...HOJAS.map((h,i)=>({name:`xl/worksheets/sheet${i+1}.xml`,data:h}))];
@@ -4714,11 +4714,20 @@ function invNumero(cambiar){let n='';try{n=localStorage.getItem('ev_wa')||''}cat
   let d=r.replace(/\D/g,'');if(/^09\d{8}$/.test(d))d='593'+d.slice(1);
   if(!/^\d{11,15}$/.test(d)){toast('Ese número no es válido',3500);return n}
   try{localStorage.setItem('ev_wa',d)}catch(e){}return d}
+// Android no permite compartir un .xlsx desde el navegador, pero sí una página: lleva el Excel adentro y en la PC se descarga al abrirla
+function invParaPC(nom,bytes){let bin='';for(let i=0;i<bytes.length;i+=0x8000)bin+=String.fromCharCode.apply(null,bytes.subarray(i,i+0x8000));
+  return `<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(nom)}</title><style>body{font-family:system-ui,sans-serif;max-width:560px;margin:30px auto;padding:0 16px;text-align:center}a{display:block;background:#84cc16;color:#1a2e05;font-weight:800;font-size:22px;padding:22px;border-radius:14px;text-decoration:none;margin:18px 0}li{text-align:left;margin:8px 0;font-size:16px}</style></head><body><h2>📊 Toma de inventario</h2><p>${esc(nom)}</p><a id="d" href="#">⬇️ Descargar Excel</a><ol><li>Hazlo en la <b>computadora</b>.</li><li>Abre el Excel descargado y, si lo pide, toca <b>Habilitar edición</b>.</li><li>En la hoja <b>KARDEX</b>, celda <b>A1</b>, pega el Kardex del día.</li><li>Revisa la hoja <b>DIFERENCIAS</b>.</li></ol><script>(function(){var b=atob("${btoa(bin)}"),u=new Uint8Array(b.length);for(var i=0;i<b.length;i++)u[i]=b.charCodeAt(i);var a=document.getElementById('d');a.href=URL.createObjectURL(new Blob([u],{type:"${INV_TIPO}"}));a.download=${JSON.stringify(nom).replace(/</g,'')};if(!/Android|iPhone|iPad/i.test(navigator.userAgent))setTimeout(function(){a.click()},500)})()<\/script></body></html>`}
 async function invExcel(c,caja){
   const k=c.id+c.fin,M=invCorreo(c),nom=invNombre(c);
   if(!INV_LISTO[k]){toast('Preparando el Excel…',6000);await invPreparar(c);toast('Excel listo. Toca otra vez «Enviar Excel».',5000);return}
-  const f=new File([INV_LISTO[k]],nom,{type:INV_TIPO});
-  if(navigator.canShare&&navigator.canShare({files:[f]})){
+  const f=new File([INV_LISTO[k]],nom,{type:INV_TIPO}),android=/Android/i.test(navigator.userAgent);
+  if(android&&navigator.canShare){
+    const nh=nom.replace(/\.xlsx$/i,'')+' abrir en PC.html',h=new File([invParaPC(nom,INV_LISTO[k])],nh,{type:'text/html'});
+    if(navigator.canShare({files:[h]})){
+      try{await navigator.share({files:[h],title:M.asunto,text:M.asunto+'. Abrir este archivo en la computadora y tocar «Descargar Excel».'});
+        if(caja)caja.innerHTML='<div class="desc" style="margin:8px 0 0"><b>En la computadora:</b> abre WhatsApp Web, descarga el archivo, ábrelo y toca <b>Descargar Excel</b>.</div>';return}
+      catch(e){if(e&&e.name==='AbortError')return}}}
+  if(!android&&navigator.canShare&&navigator.canShare({files:[f]})){
     // Al compartir un adjunto el celular no deja llenar «Para»: se dejan los correos copiados
     try{if(M.todos&&navigator.clipboard)navigator.clipboard.writeText(M.todos).catch(()=>{})}catch(e){}
     try{await navigator.share({files:[f],title:M.asunto,text:M.cuerpo});return}catch(e){if(e&&e.name==='AbortError')return}
