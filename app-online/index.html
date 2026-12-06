@@ -222,7 +222,7 @@ nav.tabs button{font-size:12px;line-height:1.25;padding:8px 2px}
 <body>
 <div id="bRespaldo" class="hidden no-print" style="position:fixed;left:12px;right:12px;bottom:14px;z-index:60;background:#1f2a1f;color:#fff;border-radius:14px;padding:12px 14px;font-size:14px;box-shadow:0 6px 20px rgba(0,0,0,.25);cursor:pointer;max-width:620px;margin:auto"></div>
 <header class="top">
-  <div><div class="brand">Gestión Tiendas</div><div class="sub"><span id="hdrSub">Evaluación de Administradores de Tienda</span> · <b>v65</b></div></div>
+  <div><div class="brand">Gestión Tiendas</div><div class="sub"><span id="hdrSub">Evaluación de Administradores de Tienda</span> · <b>v66</b></div></div>
   <div class="sp"></div>
   <button id="btnCel" title="Abrir en celular">📱 Celular</button>
 </header>
@@ -3854,7 +3854,7 @@ async function aplicarBorrados(tree,repo){const it=tree.find(x=>x.path===BORR_PA
   try{const g=await gh('/git/blobs/'+it.sha,null,repo);if(!g.ok)return;const o=JSON.parse(utf8b64((await g.json()).content)),ids=o.ids||[];BORRADOS=new Set(ids);BORR_T=o.t||{};await kvSet('borrados',ids);await kvSet('borradosT',BORR_T);await kvSet('borradosSha',it.sha);
     for(const e of await idbAll())if(estaBorrado(e))await idbDel(e.id)}catch(e){}}
 // ---------------- Señal de sincronización de cada usuario ----------------
-let TREE0=[],ESTADOS={};const VERSION_APP='v65';
+let TREE0=[],ESTADOS={};const VERSION_APP='v66';
 async function senalSync(tree){
   const s=getSes();if(!s||!s.usuario)return;
   const todos=await idbAll();const mios=visibles(todos);const pend=todos.filter(e=>!e._sync).length;
@@ -4738,7 +4738,7 @@ async function invPintarSes(){
     ${(S.lineas||[]).map((l,i)=>`<div style="display:flex;flex-wrap:wrap;gap:6px;border-top:1px solid #eee;padding:8px 0"><input class="t" data-lm="${i}" list="isMarcas" value="${esc(l.marca||'')}" placeholder="Línea o marca" style="flex:1 1 130px"><select class="t" data-lp="${i}" style="flex:1 1 150px"><option value="">— Asesor —</option>${P.map(p=>`<option value="${esc(p.id)}"${p.id===l.pid?' selected':''}>${esc(nomPer(p))}</option>`).join('')}</select><div class="desc" style="flex:1 1 100%;margin:0">${unid(l.marca)} unidades · ${cods(l.marca)} códigos</div><button class="btn sec" data-lqr="${i}">📱 QR</button><button class="btn sec" data-lgo="${i}">▶️ Pistolear</button><button class="btn danger" data-ldel="${i}">🗑️</button></div>`).join('')}
     <button class="btn sec" style="width:100%;margin-top:6px" id="isAdd">➕ Agregar línea</button>
     <button class="btn sec" style="width:100%;margin-top:6px" id="isQRt">📱 QR de la tienda (cada asesor toca su nombre)</button>
-    <div class="row2" style="margin-top:10px"><button class="btn sec" id="isAct">🔄 Actualizar</button><button class="btn" id="isXls">📥 Excel del inventario</button></div>
+    <div class="row2" style="margin-top:10px"><button class="btn sec" id="isAct">🔄 Actualizar</button><button class="btn" id="isXls">📤 Enviar Excel</button></div><div id="isXlsCaja"></div>
     <button class="btn danger" style="width:100%;margin-top:8px" id="isCerrar">🔒 Cerrar este inventario</button>
     <p class="desc" style="margin:8px 0 0;font-size:12px">En el Excel pegas el Kardex una sola vez; lo demás se cruza solo. La app no guarda saldos ni precios.</p></div>`;
   $('isEnt').onchange=async()=>{const v=$('isEnt').value;if(!v)return;S.entrega=new Date(v).toISOString();await invGuardarSes(S)};
@@ -4751,16 +4751,15 @@ async function invPintarSes(){
   $('isQRt').onclick=()=>invQR(S,null);
   $('isAct').onclick=async()=>{$('isAct').textContent='⏳';try{await sincronizar(false)}catch(e){}invPintarSes()};
   $('isXls').onclick=()=>invExcelC(S);
-  $('isCerrar').onclick=async()=>{if(!confirm('¿Cerrar este inventario? Los asesores ya no podrán pistolear. Podrás seguir descargando su Excel.'))return;S.estado='cerrada';await invGuardarSes(S);invPintarSes()}}
+  $('isCerrar').onclick=async()=>{if(!confirm('¿Cerrar este inventario? Los asesores ya no podrán pistolear. Podrás seguir enviando su Excel.'))return;S.estado='cerrada';await invGuardarSes(S);invPintarSes()}}
 async function invExcelC(S){
   const C=await invConteos(S.id);if(!C.some(r=>r.l&&r.l.length)){toast('Todavía no hay lecturas. Pide a los asesores que pistoleen y toca «Actualizar».',5000);return}
-  toast('Preparando el Excel…',6000);
   const l=[];C.forEach(r=>(r.l||[]).forEach(x=>l.push(Object.assign({},x,{p:r.por}))));
-  const c={id:S.id,tienda:S.tienda,inicio:S.creada,fin:new Date().toISOString(),por:'Varios asesores',central:true,l,lineas:(S.lineas||[]).filter(x=>x.marca)};
-  const bytes=zipear(await comprimirXlsx(invLibro(c))),d=new Date(),nom=`Inventario ${invBodega(limpio(S.tienda))} semana ${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}.xlsx`;
-  const f=new File([bytes],nom,{type:INV_TIPO});
-  if(/iPhone|iPad/i.test(navigator.userAgent)&&navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f],title:nom});return}catch(e){if(e&&e.name==='AbortError')return}}
-  descargar(nom,bytes,INV_TIPO);toast(`Excel descargado: ${nom}. Ábrelo en la computadora y pega el Kardex en la hoja KARDEX.`,7000)}
+  // «fin» estable (última lectura) para que el Excel armado se reutilice al tocar otra vez
+  const fin=new Date(Math.max(...C.map(r=>r.upd||0),S.upd||0)).toISOString();
+  const c={id:S.id,tienda:S.tienda,inicio:S.creada,fin,por:'Varios asesores',central:true,l,lineas:(S.lineas||[]).filter(x=>x.marca)};
+  // mismo envío que el conteo individual: WhatsApp (Android: archivo «abrir en PC», iPhone: Excel adjunto)
+  return invExcel(c,$('isXlsCaja'))}
 
 // ---- Excel de cruce con el Kardex ----
 const INV_MAXK=60000,INV_MAXN=500,INV_MAXC=2500;
