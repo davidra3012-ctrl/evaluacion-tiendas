@@ -215,14 +215,14 @@ nav.tabs button{font-size:12px;line-height:1.25;padding:8px 2px}
 .hral{border-radius:8px;padding:7px 9px;margin:5px 0;font-size:13px}.hral.r{background:#fde2e2;color:#8f1d1d}.hral.a{background:#fef3c7;color:#7c3f06}.hral.i{background:#e0f2fe;color:#075985}.hral.ok{background:#dcfce7;color:#166534}
 .hrper summary{cursor:pointer}.hrper summary .desc{display:block;margin:2px 0}.hrbar{height:6px;background:#eee;border-radius:3px;overflow:hidden}.hrbar i{display:block;height:100%}
 .hrd{display:grid;grid-template-columns:70px minmax(0,1fr);gap:6px;align-items:center;padding:8px 0;border-top:1px solid #eee}.hrdn{font-weight:700;font-size:13px}.hrdn small{display:block;font-weight:400;color:var(--mut)}.hrhs{grid-column:2;display:flex;gap:6px;align-items:center}.hrhs input{min-width:0;flex:1;width:0;padding:10px 4px;font-size:15px}.hrhs input::-webkit-calendar-picker-indicator{margin:0;padding:0}.hrd select{min-width:0}#hrCfgW summary{cursor:pointer;padding:6px 0;font-weight:700}
-.hrscroll{overflow-x:auto}.hrt{border-collapse:collapse;font-size:11px;width:100%;min-width:560px}.hrt th,.hrt td{border:1px solid #ddd;padding:4px;text-align:center}.hrt td.n{text-align:left;font-weight:700}.hrt td.l{background:#ecfccb;font-weight:700}.hrt td.v{color:#aaa}.hrt td.A{background:#eff6ff}.hrt td.C{background:#fff7ed}.hrt td.T{background:#f5f3ff}
+.hrscroll{overflow-x:auto}.hrt{border-collapse:collapse;font-size:11px;width:100%;min-width:560px}.hrt th,.hrt td{border:1px solid #ddd;padding:4px;text-align:center}.hrt td.n{text-align:left;font-weight:700}.hrt td.l{background:#ecfccb;font-weight:700}.hrt td.v{color:#aaa}.hrt td.x{background:#e5e7eb;font-weight:700;font-size:10px}.hrt td.A{background:#eff6ff}.hrt td.C{background:#fff7ed}.hrt td.T{background:#f5f3ff}
 .hrfold>summary{cursor:pointer;font-weight:700;padding:4px 0}.hrfold .hrper{box-shadow:none;border:1px solid #eee;margin:8px 0 0}
 </style>
 </head>
 <body>
 <div id="bRespaldo" class="hidden no-print" style="position:fixed;left:12px;right:12px;bottom:14px;z-index:60;background:#1f2a1f;color:#fff;border-radius:14px;padding:12px 14px;font-size:14px;box-shadow:0 6px 20px rgba(0,0,0,.25);cursor:pointer;max-width:620px;margin:auto"></div>
 <header class="top">
-  <div><div class="brand">Gestión Tiendas</div><div class="sub"><span id="hdrSub">Evaluación de Administradores de Tienda</span> · <b>v55</b></div></div>
+  <div><div class="brand">Gestión Tiendas</div><div class="sub"><span id="hdrSub">Evaluación de Administradores de Tienda</span> · <b>v56</b></div></div>
   <div class="sp"></div>
   <button id="btnCel" title="Abrir en celular">📱 Celular</button>
 </header>
@@ -3842,7 +3842,7 @@ async function aplicarBorrados(tree,repo){const it=tree.find(x=>x.path===BORR_PA
   try{const g=await gh('/git/blobs/'+it.sha,null,repo);if(!g.ok)return;const o=JSON.parse(utf8b64((await g.json()).content)),ids=o.ids||[];BORRADOS=new Set(ids);BORR_T=o.t||{};await kvSet('borrados',ids);await kvSet('borradosT',BORR_T);await kvSet('borradosSha',it.sha);
     for(const e of await idbAll())if(estaBorrado(e))await idbDel(e.id)}catch(e){}}
 // ---------------- Señal de sincronización de cada usuario ----------------
-let TREE0=[],ESTADOS={};const VERSION_APP='v53';
+let TREE0=[],ESTADOS={};const VERSION_APP='v56';
 async function senalSync(tree){
   const s=getSes();if(!s||!s.usuario)return;
   const todos=await idbAll();const mios=visibles(todos);const pend=todos.filter(e=>!e._sync).length;
@@ -4227,6 +4227,10 @@ const hrRec=id=>HR.all.find(e=>e.id===id);
 const hrISO=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
 const hrMas=(iso,n)=>{const d=new Date(iso+'T12:00');d.setDate(d.getDate()+n);return hrISO(d)};
 const hrCorta=iso=>iso.slice(8)+'/'+iso.slice(5,7);
+// Arranque (solo esta vez): hasta el 31/12/2026 vale el horario de diciembre ya publicado y el 01/01/2027 no trabaja nadie
+const HR_INICIO='2027-01-01',HR_CERRADO=['2027-01-01'];
+const hrNoVale=(sem,i)=>{const f=hrMas(sem,i);return f<HR_INICIO?'dic':HR_CERRADO.includes(f)?'cer':''};
+const hrParcial=sem=>[0,1,2,3,4,5,6].some(i=>hrNoVale(sem,i));
 // Semanas de domingo a sábado cuyo sábado cae en el mes
 function hrSemanas(mes){const d=new Date(mes+'-01T12:00');d.setDate(d.getDate()+(6-d.getDay()));const L=[];while(hrISO(d).startsWith(mes)){L.push(hrMas(hrISO(d),-6));d.setDate(d.getDate()+7)}return L}
 const hrMin=h=>{const m=/^(\d{1,2}):(\d{2})/.exec(h||'');return m?+m[1]*60+ +m[2]:null};
@@ -4240,19 +4244,22 @@ function hrCfg(t){const g=hrRec(hrIdCfg(t))||{};let apoyo=g.apoyo;
   return{mall:g.mall!==undefined?g.mall:HR_MALL.test(t),h:g.h||{lj:['10:00','20:00'],vs:['10:00','21:00'],d:['10:00','19:00']},alm:g.alm!==undefined?g.alm:60,sem:g.sem||40,dia:g.dia||8,cierran:g.cierran||{},apoyo:apoyo||'',seguidos:g.seguidos!==false,domLibre:g.domLibre!==false,ok:!!g.rev}}
 const hrCierra=(c,p)=>p.adm||!!c.cierran[p.pid];
 const hrSem=(t,s)=>hrRec(hrIdSem(t,s))||{dias:{}};
-const hrDia=(w,pid,i)=>(w.dias[pid]||[])[i]||null;
+const hrDia=(w,pid,i)=>w.semana&&hrNoVale(w.semana,i)?null:(w.dias[pid]||[])[i]||null;
 function hrHoras(x,c){if(!x||x.l)return 0;const a=hrMin(x.e),b=hrMin(x.s);if(a==null||b==null||b<=a)return 0;const d=b-a;return d>360?d-c.alm:d}
 const hrTrabaja=x=>!!(x&&!x.l&&hrMin(x.e)!=null&&hrMin(x.s)!=null&&hrMin(x.s)>hrMin(x.e));
 // Alertas de una semana: [{n:'r'|'a'|'i', t:texto, pid?, d?}]
 function hrAlertas(t,sem){const c=hrCfg(t),P=hrPersonas(t),w=hrSem(t,sem),A=[],add=(n,txt,o)=>A.push(Object.assign({n,t:txt},o||{}));
   if(!P.length){add('a','No hay personas registradas en esta tienda.');return A}
+  const parcial=hrParcial(sem);
+  if(parcial)add('i','Semana de arranque: hasta el 31/12 vale el horario de diciembre ya publicado y el 01/01 no trabaja nadie. Las 40 h y los 2 días libres se controlan desde la semana del 03/01.');
   for(const p of P){let min=0,lib=0,falt=0;
-    for(let i=0;i<7;i++){const x=hrDia(w,p.pid,i),o={pid:p.pid},dn=HR_DIAS[i]+' '+hrCorta(hrMas(sem,i));
+    for(let i=0;i<7;i++){if(hrNoVale(sem,i))continue;const x=hrDia(w,p.pid,i),o={pid:p.pid},dn=HR_DIAS[i]+' '+hrCorta(hrMas(sem,i));
       if(!x||(!x.l&&(!x.e||!x.s))){falt++;continue}
       if(x.l){lib++;if(i>=5)add('r',`${p.n}: tiene libre el ${dn}. Viernes y sábado nadie descansa.`,o);continue}
       if(!hrTrabaja(x)){add('r',`${p.n}: el ${dn} la salida debe ser después de la entrada.`,o);continue}
       const h=hrHoras(x,c);min+=h;if(h>c.dia*60)add('a',`${p.n}: el ${dn} trabaja ${hrFmtH(h)} (más de ${c.dia} h en el día).`,o)}
     const tope=c.sem*60;
+    if(parcial){if(falt)add('a',`${p.n}: faltan ${falt} día(s) por llenar.`,{pid:p.pid});continue}
     if(min>tope)add('r',`${p.n}: ${hrFmtH(min)} en la semana. Se pasa por ${hrFmtH(min-tope)}.`,{pid:p.pid});
     else if(!falt&&min<tope)add('r',`${p.n}: ${hrFmtH(min)} en la semana. Le faltan ${hrFmtH(tope-min)}.`,{pid:p.pid});
     if(lib>2)add('r',`${p.n}: tiene ${lib} días libres (son 2).`,{pid:p.pid});
@@ -4290,12 +4297,13 @@ const hrCierraHora=(x,c,i)=>hrTrabaja(x)&&hrMin(x.s)>=hrMin(c.h[hrTipoDia(i)][1]
 const hrAbreHora=(x,c,i)=>hrTrabaja(x)&&hrMin(x.e)<=hrMin(c.h[hrTipoDia(i)][0]);
 function hrMemoria(t,sem){const c=hrCfg(t),M={};for(const p of hrPersonas(t))M[p.pid]={dia:[0,0,0,0,0,0,0],ab:0,ci:0,ult:null};
   HR.all.filter(e=>e.sub==='sem'&&e.tienda===t&&e.semana<sem).sort((a,b)=>a.semana.localeCompare(b.semana)).slice(-26).forEach(w=>{for(const pid in M){const D=w.dias[pid];if(!D)continue;const L=[];
-    D.forEach((x,i)=>{if(!x)return;if(x.l){M[pid].dia[i]++;L.push(i);return}const a=hrAbreHora(x,c,i),z=hrCierraHora(x,c,i);if(a&&!z)M[pid].ab++;if(z&&!a)M[pid].ci++});
+    D.forEach((x,i)=>{if(!x||hrNoVale(w.semana,i))return;if(x.l){M[pid].dia[i]++;L.push(i);return}const a=hrAbreHora(x,c,i),z=hrCierraHora(x,c,i);if(a&&!z)M[pid].ab++;if(z&&!a)M[pid].ci++});
     if(w.semana===hrMas(sem,-7))M[pid].ult=L}});
   return M}
 const hrAzar=s=>{let h=2166136261;for(let i=0;i<s.length;i++)h=Math.imul(h^s.charCodeAt(i),16777619);return(h>>>0)/4294967296};
 // Escoge los 2 días libres de cada persona probando todas las combinaciones
 function hrLibres(t,sem){const c=hrCfg(t),P=hrPersonas(t),M=hrMemoria(t,sem),n=P.length;
+  if(hrParcial(sem))return Object.fromEntries(P.map(p=>[p.pid,[]]));
   const dias=c.domLibre?[0,1,2,3,4]:[1,2,3,4],pares=[];dias.forEach((a,i)=>dias.slice(i+1).forEach(b=>pares.push([a,b])));
   const minDia=[0,1,2,3,4].map(i=>Math.min(...P.map(p=>M[p.pid].dia[i])));
   const base=P.map(p=>pares.map(q=>{const m=M[p.pid];let v=hrAzar(sem+p.pid+q.join(''))*2;
@@ -4322,11 +4330,11 @@ function hrLibres(t,sem){const c=hrCfg(t),P=hrPersonas(t),M=hrMemoria(t,sem),n=P
   const R={};P.forEach((p,j)=>R[p.pid]=pares[mejor[j]]);return R}
 // Con los libres definidos, reparte aperturas y cierres y cuadra las horas de la semana
 function hrArmar(t,sem,libres){const c=hrCfg(t),P=hrPersonas(t),M=hrMemoria(t,sem),dias={};
-  const trabaja=[0,1,2,3,4,5,6].map(i=>P.filter(p=>!(libres[p.pid]||[]).includes(i)));
+  const parcial=hrParcial(sem),trabaja=[0,1,2,3,4,5,6].map(i=>hrNoVale(sem,i)?[]:P.filter(p=>!(libres[p.pid]||[]).includes(i)));
   const span=i=>{const[a,z]=c.h[hrTipoDia(i)];return hrMin(z)-hrMin(a)};
   const horas={};for(const p of P){const mis=[0,1,2,3,4,5,6].filter(i=>trabaja[i].includes(p));
     const solo=mis.filter(i=>trabaja[i].length===1&&P.length>1),resto=mis.filter(i=>!solo.includes(i));
-    horas[p.pid]={};let queda=c.sem*60;for(const i of solo){const h=span(i)-(span(i)>360?c.alm:0);horas[p.pid][i]=h;queda-=h}
+    horas[p.pid]={};if(parcial){for(const i of mis)horas[p.pid][i]=c.dia*60;continue}let queda=c.sem*60;for(const i of solo){const h=span(i)-(span(i)>360?c.alm:0);horas[p.pid][i]=h;queda-=h}
     resto.forEach((i,k)=>{const h=k===resto.length-1?queda:Math.round(queda/(resto.length-k)/15)*15;horas[p.pid][i]=Math.max(0,h);queda-=h})}
   const forz=[0,1,2,3,4,5,6].map(()=>new Set());
   for(const ot of hrTiendasTodas().filter(x=>x!==t)){const co=hrCfg(ot),ap=P.find(p=>p.pid===co.apoyo);if(!ap)continue;const wo=hrSem(ot,sem),K=hrPersonas(ot).filter(p=>hrCierra(co,p));
@@ -4390,14 +4398,14 @@ function hrClave(x,i,c){if(!x)return'';if(x.l)return'L';if(x.k)return x.k;if(!x.
 const hrPill=(A)=>{const r=A.filter(a=>a.n==='r').length,a=A.filter(a=>a.n==='a').length;return r?`<span class="hrp r">${r} ⛔</span>`:a?`<span class="hrp a">${a} ⚠️</span>`:'<span class="hrp ok">✓</span>'};
 const hrListaA=A=>['r','a','i'].flatMap(n=>A.filter(a=>a.n===n)).map(a=>`<div class="hral ${a.n}">${a.n==='r'?'⛔':a.n==='a'?'⚠️':'ℹ️'} ${esc(a.t)}</div>`).join('');
 function hrCuadro(t,sem){const c=hrCfg(t),P=hrPersonas(t),w=hrSem(t,sem);
-  return `<div class="hrscroll"><table class="hrt"><tr><th>Persona</th>${HR_DIAS.map((d,i)=>`<th>${d.slice(0,3)}<br>${hrCorta(hrMas(sem,i))}</th>`).join('')}<th>Horas</th></tr>${P.map(p=>{let m=0;const f=HR_DIAS.map((_,i)=>{const x=hrDia(w,p.pid,i);m+=hrHoras(x,c);return !x?'<td class="v">—</td>':x.l?'<td class="l">LIBRE</td>':`<td class="${x.k||''}">${esc(x.e||'?')}<br>${esc(x.s||'?')}${x.k?`<br><small>${{A:'Apertura',C:'Cierre',T:'Todo el día'}[x.k]}</small>`:''}</td>`}).join('');return `<tr><td class="n">${esc(p.n)}${hrCierra(c,p)?' 🔑':''}</td>${f}<td><b style="color:${m>c.sem*60?'#d64545':m===c.sem*60?'#1f9d55':'#c2410c'}">${hrFmtH(m)}</b></td></tr>`}).join('')}</table></div>`}
+  return `<div class="hrscroll"><table class="hrt" ${hrParcial(sem)?'style="min-width:0"':''}><tr><th>Persona</th>${HR_DIAS.map((d,i)=>hrNoVale(sem,i)==='dic'?'':`<th>${d.slice(0,3)}<br>${hrCorta(hrMas(sem,i))}</th>`).join('')}<th>Horas</th></tr>${P.map(p=>{let m=0;const f=HR_DIAS.map((_,i)=>{const x=hrDia(w,p.pid,i),nv=hrNoVale(sem,i);m+=hrHoras(x,c);return nv?(nv==='cer'?'<td class="x">CERRADO</td>':''):!x?'<td class="v">—</td>':x.l?'<td class="l">LIBRE</td>':`<td class="${x.k||''}">${esc(x.e||'?')}<br>${esc(x.s||'?')}${x.k?`<br><small>${{A:'Apertura',C:'Cierre',T:'Todo el día'}[x.k]}</small>`:''}</td>`}).join('');return `<tr><td class="n">${esc(p.n)}${hrCierra(c,p)?' 🔑':''}</td>${f}<td><b style="color:${hrParcial(sem)?'inherit':m>c.sem*60?'#d64545':m===c.sem*60?'#1f9d55':'#c2410c'}">${hrFmtH(m)}</b></td></tr>`}).join('')}</table></div>`}
 function hrPintar(){const T=hrTiendas(),box=$('horBody');if(!box)return;const y=window.scrollY;
   if(!HR.tienda){box.innerHTML='<div class="card"><p class="desc">No hay tiendas disponibles para horarios.</p></div>';return}
   const t=HR.tienda,c=hrCfg(t),P=hrPersonas(t),S=hrSemanas(HR.mes),sem=HR.sem,w=hrSem(t,sem),ed=hrEdita(t),dis=ed?'':'disabled',A=hrAlertas(t,sem);
   const otros=hrTiendasTodas().filter(n=>n!==t).flatMap(n=>hrPersonas(n).filter(p=>p.adm).map(p=>({pid:p.pid,n:p.n+' · '+n})));
   const hayMes=S.some(s=>hrRec(hrIdSem(t,s))),hay=!!hrRec(hrIdSem(t,sem));
   let h=`<div class="card"><h2>🗓️ Horarios</h2><p class="desc" style="margin-top:0">🧪 En prueba: se usará desde enero 2027.</p>
-   <div class="row2"><div><label class="f">Tienda</label><select class="t" id="hrTienda">${T.map(n=>`<option ${n===t?'selected':''}>${esc(n)}</option>`).join('')}</select></div><div><label class="f">Mes</label><input class="t" type="month" id="hrMes" value="${HR.mes}"></div></div>
+   <div class="row2"><div><label class="f">Tienda</label><select class="t" id="hrTienda">${T.map(n=>`<option ${n===t?'selected':''}>${esc(n)}</option>`).join('')}</select></div><div><label class="f">Mes</label><input class="t" type="month" id="hrMes" min="${HR_INICIO.slice(0,7)}" value="${HR.mes}"></div></div>
    </div>
    <div class="card"><details id="hrCfgW" ${HR.cfgAbierta||!c.ok?'open':''}><summary>1️⃣ Reglas de la tienda (se configuran una vez)${c.ok?' <span class="hrp ok">✓</span>':' <span class="hrp a">falta revisar</span>'}</summary>
     ${c.ok?'':'<div class="hral a">⚠️ Las horas de abajo son de ejemplo. Ponga las reales y toque "Guardar reglas".</div>'}
@@ -4411,20 +4419,20 @@ function hrPintar(){const T=hrTiendas(),box=$('horBody');if(!box)return;const y=
     <label class="f">Apoyo de cierre desde otra tienda (opcional)</label><select class="t" id="hrApoyo" ${dis}><option value="">Ninguno</option>${otros.map(p=>`<option value="${esc(p.pid)}" ${p.pid===c.apoyo?'selected':''}>${esc(p.n)}</option>`).join('')}</select>
     ${ed?'<button class="btn" style="width:100%;margin-top:10px" id="hrOk">💾 Guardar reglas</button>':''}
    </details></div>`;
-  if(ed)h+=`<div class="card"><h2>2️⃣ Horario del mes</h2>${c.ok?`<button class="btn grande" id="hrGenMes">✨ ${hayMes?'Volver a generar':'Generar'} horario de ${hrNomMes(HR.mes)}</button>`:'<p class="desc" style="margin:0">Primero complete las reglas y toque <b>Guardar reglas</b>.</p>'}</div>`;
+  if(ed)h+=`<div class="card"><h2>2️⃣ Horario del mes</h2>${HR.mes===HR_INICIO.slice(0,7)?'<div class="hral i">ℹ️ Arranca el viernes 1 de enero, que no trabaja nadie. Hasta el 31/12 vale el horario de diciembre.</div>':''}${c.ok?`<button class="btn grande" id="hrGenMes">✨ ${hayMes?'Volver a generar':'Generar'} horario de ${hrNomMes(HR.mes)}</button>`:'<p class="desc" style="margin:0">Primero complete las reglas y toque <b>Guardar reglas</b>.</p>'}</div>`;
   else if(!hayMes)h+='<div class="card"><p class="desc" style="margin:0">Todavía no hay horario para este mes.</p></div>';
-  if(hayMes)h+=`<div class="card"><label class="f" style="margin-top:0">Semana (domingo a sábado)</label><div class="hrsems">${S.map(s=>`<button data-hrsem="${s}" class="${s===sem?'on':''}">${hrCorta(s)} al ${hrCorta(hrMas(s,6))}<br>${hrRec(hrIdSem(t,s))?hrPill(hrAlertas(t,s)):'<span class="hrp">vacía</span>'}</button>`).join('')}</div>
+  if(hayMes)h+=`<div class="card"><label class="f" style="margin-top:0">Semana (domingo a sábado)</label><div class="hrsems">${S.map(s=>`<button data-hrsem="${s}" class="${s===sem?'on':''}">${hrCorta(s<HR_INICIO?HR_INICIO:s)} al ${hrCorta(hrMas(s,6))}<br>${hrRec(hrIdSem(t,s))?hrPill(hrAlertas(t,s)):'<span class="hrp">vacía</span>'}</button>`).join('')}</div>
    ${hay?hrCuadro(t,sem)+'<p class="desc">🔑 puede cerrar caja</p>'+(hrListaA(A)||'<div class="hral ok">✅ La semana cumple todas las reglas.</div>'):'<p class="desc">Esta semana está vacía.</p>'}
    ${ed?'<button class="btn sec" style="width:100%;margin-top:8px" id="hrGenSem">🔄 Generar solo esta semana</button>':''}</div>`;
   if(ed&&hayMes)h+=`<div class="card"><details class="hrfold" id="hrMod" ${HR.modAbierto?'open':''}><summary>✏️ Modificar a mano (opcional)</summary>`+P.map(p=>{const mias=A.filter(a=>a.pid===p.pid);let m=0,l=0;for(let i=0;i<7;i++){const x=hrDia(w,p.pid,i);m+=hrHoras(x,c);if(x&&x.l)l++}
-    return `<details class="card hrper" data-hrper="${esc(p.pid)}" ${HR.abiertos.has(p.pid)?'open':''}><summary><b>${esc(p.n)}${hrCierra(c,p)?' 🔑':''}</b> ${hay?hrPill(mias):''}<span class="desc">${hrFmtH(m)} de ${c.sem} h · ${l} libre(s)</span><div class="hrbar"><i style="width:${Math.min(100,m/(c.sem*60)*100)}%;background:${m>c.sem*60?'#d64545':m===c.sem*60?'#1f9d55':'#f59e0b'}"></i></div></summary>
-    ${HR_DIAS.map((d,i)=>{const x=hrDia(w,p.pid,i),k=hrClave(x,i,c);const ops=[['','— Sin llenar'],['L','Libre'],['A','Apertura'],['C','Cierre'],['T','Todo el día'],['O','Otro horario']];
+    return `<details class="card hrper" data-hrper="${esc(p.pid)}" ${HR.abiertos.has(p.pid)?'open':''}><summary><b>${esc(p.n)}${hrCierra(c,p)?' 🔑':''}</b> ${hay?hrPill(mias):''}<span class="desc">${hrParcial(sem)?hrFmtH(m)+' · semana de arranque':`${hrFmtH(m)} de ${c.sem} h · ${l} libre(s)`}</span><div class="hrbar" ${hrParcial(sem)?'hidden':''}><i style="width:${Math.min(100,m/(c.sem*60)*100)}%;background:${m>c.sem*60?'#d64545':m===c.sem*60?'#1f9d55':'#f59e0b'}"></i></div></summary>
+    ${HR_DIAS.map((d,i)=>{const nv=hrNoVale(sem,i);if(nv==='dic')return'';if(nv)return `<div class="hrd"><div class="hrdn">${d.slice(0,3)} ${hrCorta(hrMas(sem,i))}</div><span class="desc">Cerrado: no trabaja nadie</span></div>`;const x=hrDia(w,p.pid,i),k=hrClave(x,i,c);const ops=[['','— Sin llenar'],['L','Libre'],['A','Apertura'],['C','Cierre'],['T','Todo el día'],['O','Otro horario']];
       return `<div class="hrd"><div class="hrdn">${d.slice(0,3)} ${hrCorta(hrMas(sem,i))}${x&&!x.l?`<small>${hrFmtH(hrHoras(x,c))}</small>`:''}</div><select class="t" data-hrt="${esc(p.pid)}|${i}">${ops.map(([v,n])=>`<option value="${v}" ${v===k?'selected':''}>${n}</option>`).join('')}</select>${x&&!x.l?`<div class="hrhs"><input class="t" type="time" aria-label="Entrada" data-hre="${esc(p.pid)}|${i}|e" value="${esc(x.e)}"><span>a</span><input class="t" type="time" aria-label="Salida" data-hre="${esc(p.pid)}|${i}|s" value="${esc(x.s)}"></div>`:''}</div>`}).join('')}</details>`}).join('')+`<button class="btn gray" style="width:100%;margin-top:8px" id="hrVaciar">🧹 Vaciar semana</button></details></div>`;
   if(hayMes)h+=`<div class="card"><h2>⚖️ Equidad del mes</h2>${hrEquidad(t,HR.mes)}<button class="btn" style="width:100%;margin-top:10px" id="hrComp">📤 Compartir horario del mes</button></div>`;
   box.innerHTML=h;window.scrollTo(0,y);
   const on=(q,ev,fn)=>box.querySelectorAll(q).forEach(el=>el[ev]=()=>fn(el));
   $('hrTienda').onchange=()=>{HR.tienda=$('hrTienda').value;HR.abiertos.clear();hrPintar()};
-  $('hrMes').onchange=()=>{if(!$('hrMes').value)return;HR.mes=$('hrMes').value;HR.sem=hrSemanas(HR.mes)[0];hrPintar()};
+  $('hrMes').onchange=()=>{const v=$('hrMes').value;if(!v)return;if(v<HR_INICIO.slice(0,7)){toast('Los horarios del módulo empiezan en enero 2027',4000);return hrPintar()}HR.mes=v;HR.sem=hrSemanas(HR.mes)[0];hrPintar()};
   on('[data-hrsem]','onclick',b=>{HR.sem=b.dataset.hrsem;hrPintar()});
   $('hrCfgW').ontoggle=()=>{HR.cfgAbierta=$('hrCfgW').open};
   on('.hrper','ontoggle',d=>{d.open?HR.abiertos.add(d.dataset.hrper):HR.abiertos.delete(d.dataset.hrper)});
@@ -4445,9 +4453,9 @@ function hrPintar(){const T=hrTiendas(),box=$('horBody');if(!box)return;const y=
   if($('hrGenSem'))$('hrGenSem').onclick=()=>hrBoton([sem],'Esta semana');
   if($('hrVaciar'))$('hrVaciar').onclick=()=>{if(confirm('¿Vaciar todo el horario de esta semana?'))hrGuardarSem(r=>{r.dias={}})};
   if($('hrComp'))$('hrComp').onclick=()=>compartirArchivo(`Horario ${limpio(t)} ${HR.mes}.html`,hrDocMes(t,HR.mes),'text/html','Horario '+t)}
-const HR_CSS='.hrscroll{overflow-x:auto}.hrt{border-collapse:collapse;font-size:11px;width:100%;min-width:560px}.hrt th,.hrt td{border:1px solid #ddd;padding:4px;text-align:center}.hrt td.n{text-align:left;font-weight:700}.hrt td.l{background:#ecfccb;font-weight:700}.hrt td.v{color:#aaa}.hrt td.A{background:#eff6ff}.hrt td.C{background:#fff7ed}.hrt td.T{background:#f5f3ff}';
+const HR_CSS='.hrscroll{overflow-x:auto}.hrt{border-collapse:collapse;font-size:11px;width:100%;min-width:560px}.hrt th,.hrt td{border:1px solid #ddd;padding:4px;text-align:center}.hrt td.n{text-align:left;font-weight:700}.hrt td.l{background:#ecfccb;font-weight:700}.hrt td.v{color:#aaa}.hrt td.x{background:#e5e7eb;font-weight:700;font-size:10px}.hrt td.A{background:#eff6ff}.hrt td.C{background:#fff7ed}.hrt td.T{background:#f5f3ff}';
 const hrPag=(titulo,cuerpo)=>`<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(titulo)}</title><style>body{font-family:system-ui,Arial,sans-serif;margin:14px}${HR_CSS}@page{size:A4 landscape;margin:9mm}</style></head><body><h2>${esc(titulo)}</h2>${cuerpo}<p style="font-size:11px">🔑 puede cerrar caja</p></body></html>`;
-function hrDocMes(t,mes){return hrPag(`Horario ${t} · ${mes.slice(5)}/${mes.slice(0,4)}`,hrSemanas(mes).map(s=>{const r=hrAlertas(t,s).filter(a=>a.n==='r').length;return `<h4>Semana del ${hrCorta(s)} al ${hrCorta(hrMas(s,6))}${r?` · ⛔ ${r} regla(s) sin cumplir`:''}</h4>${hrCuadro(t,s)}`}).join(''))}
+function hrDocMes(t,mes){return hrPag(`Horario ${t} · ${mes.slice(5)}/${mes.slice(0,4)}`,hrSemanas(mes).map(s=>{const r=hrAlertas(t,s).filter(a=>a.n==='r').length;return `<h4>Semana del ${hrCorta(s<HR_INICIO?HR_INICIO:s)} al ${hrCorta(hrMas(s,6))}${r?` · ⛔ ${r} regla(s) sin cumplir`:''}</h4>${hrCuadro(t,s)}`}).join(''))}
 function hrStandalone(e){if(e.sub!=='sem')return hrPag('Reglas de horario · '+e.tienda,`<pre>${esc(JSON.stringify(e.h))}</pre>`);
   return hrPag(`Horario ${e.tienda} · semana del ${hrCorta(e.semana)}`,`<table class="hrt">${Object.entries(e.dias).map(([p,D])=>`<tr><td class="n">${esc((e.nombres||{})[p]||p)}</td>${HR_DIAS.map((d,i)=>{const x=D[i];return `<td>${d.slice(0,3)}<br>${!x?'—':x.l?'LIBRE':esc(x.e+' - '+x.s)}</td>`}).join('')}</tr>`).join('')}</table>`)}
 
