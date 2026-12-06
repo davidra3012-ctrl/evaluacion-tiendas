@@ -222,7 +222,7 @@ nav.tabs button{font-size:12px;line-height:1.25;padding:8px 2px}
 <body>
 <div id="bRespaldo" class="hidden no-print" style="position:fixed;left:12px;right:12px;bottom:14px;z-index:60;background:#1f2a1f;color:#fff;border-radius:14px;padding:12px 14px;font-size:14px;box-shadow:0 6px 20px rgba(0,0,0,.25);cursor:pointer;max-width:620px;margin:auto"></div>
 <header class="top">
-  <div><div class="brand">Gestión Tiendas</div><div class="sub"><span id="hdrSub">Evaluación de Administradores de Tienda</span> · <b>v60</b></div></div>
+  <div><div class="brand">Gestión Tiendas</div><div class="sub"><span id="hdrSub">Evaluación de Administradores de Tienda</span> · <b>v61</b></div></div>
   <div class="sp"></div>
   <button id="btnCel" title="Abrir en celular">📱 Celular</button>
 </header>
@@ -3849,7 +3849,7 @@ async function aplicarBorrados(tree,repo){const it=tree.find(x=>x.path===BORR_PA
   try{const g=await gh('/git/blobs/'+it.sha,null,repo);if(!g.ok)return;const o=JSON.parse(utf8b64((await g.json()).content)),ids=o.ids||[];BORRADOS=new Set(ids);BORR_T=o.t||{};await kvSet('borrados',ids);await kvSet('borradosT',BORR_T);await kvSet('borradosSha',it.sha);
     for(const e of await idbAll())if(estaBorrado(e))await idbDel(e.id)}catch(e){}}
 // ---------------- Señal de sincronización de cada usuario ----------------
-let TREE0=[],ESTADOS={};const VERSION_APP='v60';
+let TREE0=[],ESTADOS={};const VERSION_APP='v61';
 async function senalSync(tree){
   const s=getSes();if(!s||!s.usuario)return;
   const todos=await idbAll();const mios=visibles(todos);const pend=todos.filter(e=>!e._sync).length;
@@ -4450,13 +4450,37 @@ function hrFoto(t,sem){const c=hrCfg(t),P=hrPersonas(t),w=hrSem(t,sem),D=[0,1,2,
   P.forEach((p,j)=>{const x=M+cd+cw*j;let m=0;D.forEach(i=>m+=hrHoras(hrDia(w,p.pid,i),c));caja(x,yp,cw,pie,'#f1f5f9');txt(hrFmtH(m),x+cw/2,yp+pie/2,32,{b:1,max:cw-12})});
   txt('Arriba: entrada · Abajo: salida · 🔑 puede cerrar caja',M,yp+pie+46,26,{al:'left',col:'#475569',max:W-2*M});
   return k}
-function hrFotoArchivo(t,sem){const b=atob(hrFoto(t,sem).toDataURL('image/png').split(',')[1]),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);
-  return new File([u],`Horario ${limpio(t)} ${sem<HR_INICIO?HR_INICIO:sem}.png`,{type:'image/png'})}
+// Todo el mes en una sola foto: semanas en dos columnas, compacta y con el doble de resolución para hacer zoom
+function hrFotoMes(t,mes){const c=hrCfg(t),P=hrPersonas(t),S=hrSemanas(mes).filter(s=>Object.keys(hrSem(t,s).dias).length);
+  const M=22,G=22,cd=128,cw=Math.max(164,Math.ceil((740-cd)/P.length)),bw=cd+cw*P.length,tit=46,hh=62,fh=46,pie=44,top=118;
+  const cols=S.length>1?2:1,dias=s=>[0,1,2,3,4,5,6].filter(i=>hrNoVale(s,i)!=='dic'),alto=s=>tit+hh+fh*dias(s).length+pie;
+  const pos=[];let y=top;for(let n=0;n<S.length;n+=cols){const f=S.slice(n,n+cols);f.forEach((s,j)=>pos.push([s,M+j*(bw+G),y]));y+=Math.max(...f.map(alto))+G}
+  const W=2*M+cols*bw+(cols-1)*G,H=y+62,esc2=Math.min(2,4000/Math.max(W,H));
+  const k=document.createElement('canvas');k.width=Math.round(W*esc2);k.height=Math.round(H*esc2);const g=k.getContext('2d');g.scale(esc2,esc2);
+  const caja=(x,y,a,b,col)=>{g.fillStyle=col;g.fillRect(x,y,a,b);g.strokeStyle='#cbd5e1';g.lineWidth=1.5;g.strokeRect(x,y,a,b)};
+  const txt=(s,x,y,tam,o={})=>{const f=n=>g.font=`${o.b?'700':'400'} ${n}px system-ui,-apple-system,Roboto,Arial,sans-serif`;let n=tam;f(n);while(o.max&&n>12&&g.measureText(s).width>o.max)f(--n);g.fillStyle=o.col||'#111827';g.textAlign=o.al||'center';g.textBaseline='middle';g.fillText(s,x,y)};
+  const COL={A:'#dbeafe',C:'#ffedd5',T:'#ede9fe'};
+  g.fillStyle='#fff';g.fillRect(0,0,W,H);g.fillStyle='#84cc16';g.fillRect(0,0,W,96);
+  txt(`Horario ${t} · ${hrNomMes(mes)}`,M,50,46,{b:1,al:'left',max:W-2*M});
+  for(const[sem,x0,y0]of pos){const w=hrSem(t,sem),D=dias(sem);
+    caja(x0,y0,bw,tit,'#365314');txt(`Semana del ${hrCorta(sem<HR_INICIO?HR_INICIO:sem)} al ${hrCorta(hrMas(sem,6))}`,x0+bw/2,y0+tit/2,26,{b:1,col:'#fff',max:bw-12});
+    const yh=y0+tit;caja(x0,yh,cd,hh,'#f1f5f9');txt('Día',x0+cd/2,yh+hh/2,22,{b:1});
+    P.forEach((p,j)=>{const x=x0+cd+cw*j,[a,b]=hrNomFoto(p),ll=hrCierra(c,p)?' 🔑':'';caja(x,yh,cw,hh,'#f1f5f9');txt(a+(b?'':ll),x+cw/2,yh+(b?20:hh/2),23,{b:1,max:cw-8});if(b)txt(b+ll,x+cw/2,yh+45,20,{max:cw-8})});
+    D.forEach((i,n)=>{const yy=yh+hh+fh*n;caja(x0,yy,cd,fh,'#f1f5f9');txt(`${HR_DIAS[i].slice(0,3)} ${hrCorta(hrMas(sem,i))}`,x0+cd/2,yy+fh/2,22,{b:1,max:cd-8});
+      if(hrNoVale(sem,i)==='cer'){caja(x0+cd,yy,cw*P.length,fh,'#e5e7eb');txt('CERRADO · no trabaja nadie',x0+cd+cw*P.length/2,yy+fh/2,24,{b:1,max:cw*P.length-12});return}
+      P.forEach((p,j)=>{const x=x0+cd+cw*j,v=hrDia(w,p.pid,i);caja(x,yy,cw,fh,!v?'#fff':v.l?'#d9f99d':COL[v.k]||'#fff');
+        txt(!v?'—':v.l?'LIBRE':`${v.e||'?'}-${v.s||'?'}`,x+cw/2,yy+fh/2,25,{b:1,max:cw-10,col:!v?'#94a3b8':v.l?'#3f6212':'#111827'})})});
+    const yp=yh+hh+fh*D.length;caja(x0,yp,cd,pie,'#f1f5f9');txt('Horas',x0+cd/2,yp+pie/2,22,{b:1});
+    P.forEach((p,j)=>{const x=x0+cd+cw*j;let m=0;D.forEach(i=>m+=hrHoras(hrDia(w,p.pid,i),c));caja(x,yp,cw,pie,'#f1f5f9');txt(hrFmtH(m),x+cw/2,yp+pie/2,23,{b:1,max:cw-8})})}
+  let lx=M;for(const[col,n]of[[COL.A,'Apertura'],[COL.C,'Cierre'],[COL.T,'Todo el día'],['#d9f99d','Libre']]){caja(lx,H-46,28,28,col);txt(n,lx+36,H-32,22,{al:'left'});lx+=36+g.measureText(n).width+26}
+  txt('🔑 puede cerrar caja',lx,H-32,22,{al:'left',max:W-lx-M});
+  return k}
+function hrArchivoPng(k,nombre){const b=atob(k.toDataURL('image/png').split(',')[1]),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return new File([u],nombre+'.png',{type:'image/png'})}
 // Abre el menú Compartir del celular (WhatsApp). Si el equipo no lo permite, descarga las fotos.
-async function hrEnviarFotos(t,semanas){const L=semanas.filter(s=>Object.keys(hrSem(t,s).dias).length);if(!L.length){toast('No hay horario para enviar');return}
-  const F=L.map(s=>hrFotoArchivo(t,s));
-  try{if(navigator.canShare&&navigator.canShare({files:F})){await navigator.share({files:F});return}}catch(e){if(e&&e.name==='AbortError')return}
-  F.forEach((f,i)=>setTimeout(()=>descargar(f.name,f,'image/png'),i*400));toast(F.length>1?'Fotos descargadas: adjúntelas en WhatsApp':'Foto descargada: adjúntela en WhatsApp',5000)}
+async function hrEnviarFoto(t,semanas,mes){if(!semanas.some(s=>Object.keys(hrSem(t,s).dias).length)){toast('No hay horario para enviar');return}
+  const f=mes?hrArchivoPng(hrFotoMes(t,mes),`Horario ${limpio(t)} ${mes}`):hrArchivoPng(hrFoto(t,semanas[0]),`Horario ${limpio(t)} ${semanas[0]<HR_INICIO?HR_INICIO:semanas[0]}`);
+  try{if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f]});return}}catch(e){if(e&&e.name==='AbortError')return}
+  descargar(f.name,f,'image/png');toast('Foto descargada: adjúntela en WhatsApp',5000)}
 function hrPintar(){const T=hrTiendas(),box=$('horBody');if(!box)return;const y=window.scrollY;
   if(!HR.tienda){box.innerHTML='<div class="card"><p class="desc">No hay tiendas disponibles para horarios.</p></div>';return}
   const t=HR.tienda,c=hrCfg(t),P=hrPersonas(t),S=hrSemanas(HR.mes),sem=HR.sem,w=hrSem(t,sem),ed=hrEdita(t),dis=ed?'':'disabled',A=hrAlertas(t,sem);
@@ -4487,7 +4511,7 @@ function hrPintar(){const T=hrTiendas(),box=$('horBody');if(!box)return;const y=
     return `<details class="card hrper" data-hrper="${esc(p.pid)}" ${HR.abiertos.has(p.pid)?'open':''}><summary><b>${esc(p.n)}${hrCierra(c,p)?' 🔑':''}</b> ${hay?hrPill(mias):''}<span class="desc">${hrParcial(sem)?hrFmtH(m)+' · semana de arranque':`${hrFmtH(m)} de ${c.sem} h · ${l} libre(s)`}</span><div class="hrbar" ${hrParcial(sem)?'hidden':''}><i style="width:${Math.min(100,m/(c.sem*60)*100)}%;background:${m>c.sem*60?'#d64545':m===c.sem*60?'#1f9d55':'#f59e0b'}"></i></div></summary>
     ${HR_DIAS.map((d,i)=>{const nv=hrNoVale(sem,i);if(nv==='dic')return'';if(nv)return `<div class="hrd"><div class="hrdn">${d.slice(0,3)} ${hrCorta(hrMas(sem,i))}</div><span class="desc">Cerrado: no trabaja nadie</span></div>`;const x=hrDia(w,p.pid,i),k=hrClave(x,i,c);const ops=[['','— Sin llenar'],['L','Libre'],['A','Apertura'],['C','Cierre'],['T','Todo el día'],['O','Otro horario']];
       return `<div class="hrd"><div class="hrdn">${d.slice(0,3)} ${hrCorta(hrMas(sem,i))}${x&&!x.l?`<small>${hrFmtH(hrHoras(x,c))}</small>`:''}</div><select class="t" data-hrt="${esc(p.pid)}|${i}">${ops.map(([v,n])=>`<option value="${v}" ${v===k?'selected':''}>${n}</option>`).join('')}</select>${x&&!x.l?`<div class="hrhs"><input class="t" type="time" aria-label="Entrada" data-hre="${esc(p.pid)}|${i}|e" value="${esc(x.e)}"><span>a</span><input class="t" type="time" aria-label="Salida" data-hre="${esc(p.pid)}|${i}|s" value="${esc(x.s)}"></div>`:''}</div>`}).join('')}</details>`}).join('')+`<button class="btn gray" style="width:100%;margin-top:8px" id="hrVaciar">🧹 Vaciar semana</button></details></div>`;
-  if(hayMes)h+=`<div class="card"><h2>⚖️ Equidad del mes</h2>${hrEquidad(t,HR.mes)}<button class="btn" style="width:100%;margin-top:10px" id="hrComp">📲 Enviar todo el mes por WhatsApp (fotos)</button></div>`;
+  if(hayMes)h+=`<div class="card"><h2>⚖️ Equidad del mes</h2>${hrEquidad(t,HR.mes)}<button class="btn" style="width:100%;margin-top:10px" id="hrComp">📲 Enviar todo el mes por WhatsApp (1 foto)</button></div>`;
   box.innerHTML=h;window.scrollTo(0,y);
   const on=(q,ev,fn)=>box.querySelectorAll(q).forEach(el=>el[ev]=()=>fn(el));
   $('hrTienda').onchange=()=>{HR.tienda=$('hrTienda').value;HR.abiertos.clear();hrPintar()};
@@ -4511,8 +4535,8 @@ function hrPintar(){const T=hrTiendas(),box=$('horBody');if(!box)return;const y=
   if($('hrGenMes'))$('hrGenMes').onclick=()=>hrBoton(S,'Este mes');
   if($('hrGenSem'))$('hrGenSem').onclick=()=>hrBoton([sem],'Esta semana');
   if($('hrVaciar'))$('hrVaciar').onclick=()=>{if(confirm('¿Vaciar todo el horario de esta semana?'))hrGuardarSem(r=>{r.dias={}})};
-  if($('hrFotoSem'))$('hrFotoSem').onclick=()=>hrEnviarFotos(t,[sem]);
-  if($('hrComp'))$('hrComp').onclick=()=>hrEnviarFotos(t,S)}
+  if($('hrFotoSem'))$('hrFotoSem').onclick=()=>hrEnviarFoto(t,[sem]);
+  if($('hrComp'))$('hrComp').onclick=()=>hrEnviarFoto(t,S,HR.mes)}
 const HR_CSS='.hrscroll{overflow-x:auto}.hrt{border-collapse:collapse;font-size:11px;width:100%;min-width:560px}.hrt th,.hrt td{border:1px solid #ddd;padding:4px;text-align:center}.hrt td.n{text-align:left;font-weight:700}.hrt td.l{background:#ecfccb;font-weight:700}.hrt td.v{color:#aaa}.hrt td.x{background:#e5e7eb;font-weight:700;font-size:10px}.hrt td.A{background:#eff6ff}.hrt td.C{background:#fff7ed}.hrt td.T{background:#f5f3ff}';
 const hrPag=(titulo,cuerpo)=>`<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(titulo)}</title><style>body{font-family:system-ui,Arial,sans-serif;margin:14px}${HR_CSS}@page{size:A4 landscape;margin:9mm}</style></head><body><h2>${esc(titulo)}</h2>${cuerpo}<p style="font-size:11px">🔑 puede cerrar caja</p></body></html>`;
 function hrDocMes(t,mes){return hrPag(`Horario ${t} · ${mes.slice(5)}/${mes.slice(0,4)}`,hrSemanas(mes).map(s=>{const r=hrAlertas(t,s).filter(a=>a.n==='r').length;return `<h4>Semana del ${hrCorta(s<HR_INICIO?HR_INICIO:s)} al ${hrCorta(hrMas(s,6))}${r?` · ⛔ ${r} regla(s) sin cumplir`:''}</h4>${hrCuadro(t,s)}`}).join(''))}
