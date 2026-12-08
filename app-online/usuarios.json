@@ -1,6 +1,6 @@
 {
  "version": 1,
- "actualizado": "2026-12-05T18:57:02.962Z",
+ "actualizado": "2026-12-08T15:58:08.295Z",
  "usuarios": [
   {
    "usuario": "davidrodriguez",
@@ -143,6 +143,23 @@
     "iter": 310000,
     "ct": "iVF4N6K03rU6KaGdPNo+mnwmk3Kq9E/n+/DiFkTeK2yPh1KTk7yVPFXuOafrcg6wuclwLJZPZyHRxIN4PVusJjMLgsFt88sXhKEV4vWtUE+PrVMoH5GqU2XDQPyx5lPYXyCnC7A2HJ9nyLCNrA=="
    }
+  },
+  {
+   "usuario": "dayanazambrano",
+   "personaId": "p-mxevvet8fs2s",
+   "nombre": "DAYANA ZAMBRANO",
+   "rol": "responsable",
+   "tiendas": [
+    "Feria Saldos"
+   ],
+   "upd": 1796745487328,
+   "cred": {
+    "salt": "hvSSQoZuFlHStHljcaisaw==",
+    "iv": "zCIVD3K6Sl/u/HCn",
+    "iter": 310000,
+    "ct": "dyZTiStUdh5orhMI9QoLvOErbCIG8W+kwAl1bxVdKGzEkxSTogWfcJHIxKikw3+paqTtFJuXGqxhPTO89ITc1FnhTXTSMeZDmdfZto4jOfSBcdYqets3p+0biye++QVqG8OVNqukDGHrGlMHjw=="
+   },
+   "cambiar": true
   }
  ]
 }
