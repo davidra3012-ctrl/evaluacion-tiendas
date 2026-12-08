@@ -1,6 +1,6 @@
 {
  "version": 1,
- "actualizado": "2026-12-08T15:58:08.295Z",
+ "actualizado": "2026-12-08T15:59:09.741Z",
  "usuarios": [
   {
    "usuario": "davidrodriguez",
@@ -152,12 +152,12 @@
    "tiendas": [
     "Feria Saldos"
    ],
-   "upd": 1796745487328,
+   "upd": 1796745549044,
    "cred": {
-    "salt": "hvSSQoZuFlHStHljcaisaw==",
-    "iv": "zCIVD3K6Sl/u/HCn",
+    "salt": "vMpADvT3ikxmwFD1RGmdXw==",
+    "iv": "6SJ1G4o+pYorgNjX",
     "iter": 310000,
-    "ct": "dyZTiStUdh5orhMI9QoLvOErbCIG8W+kwAl1bxVdKGzEkxSTogWfcJHIxKikw3+paqTtFJuXGqxhPTO89ITc1FnhTXTSMeZDmdfZto4jOfSBcdYqets3p+0biye++QVqG8OVNqukDGHrGlMHjw=="
+    "ct": "xMcBS344fcO4NMiT2R+tX+wxZ8sxZpyTV/OToPXWySQAmhgJz0pqtcZ/xcUJkXtrc5mZaKw4x+XVzXKJgLgcX5tkGKUJuoleFI+2pHtnl+GKf1bhpqxo30PEcagD69cwubGFM1hAoNBIq9+UOw=="
    },
    "cambiar": true
   }
