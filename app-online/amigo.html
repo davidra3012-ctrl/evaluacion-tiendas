@@ -229,7 +229,10 @@ function pct(a,b){return b?Math.round(a*100/b):0}
 
 /* ---------- Arranque ---------- */
 async function cargar(){
-  if(!TOKEN){pantalla('🔗','Abre tu enlace personal','Este sitio funciona con el enlace que te envió tu administrador de tienda. Ábrelo desde el mensaje de WhatsApp.');return}
+  if(!TOKEN){pantalla('🔗','Abre tu enlace personal','Este sitio funciona con tu enlace personal. Ábrelo desde el mensaje de WhatsApp, o pégalo aquí abajo.');
+    $('#app').querySelector('.center').insertAdjacentHTML('beforeend','<div style="margin-top:14px;width:100%;max-width:420px"><input id="pegaEnl" type="text" placeholder="Pega aquí tu enlace" style="width:100%;padding:12px;border:1px solid #ccc;border-radius:10px;font-size:16px"><button id="pegaBtn" style="margin-top:10px;width:100%;padding:12px;border:0;border-radius:10px;background:var(--or);color:var(--on);font-weight:700;font-size:16px">Entrar</button><p id="pegaMsg" class="mut" style="margin-top:8px"></p></div>');
+    $('#pegaBtn').onclick=()=>{const m=String($('#pegaEnl').value||'').match(/[0-9a-f]{32}/i);if(!m){$('#pegaMsg').textContent='No encontré un enlace válido. Pega el enlace completo que te enviaron.';return}try{localStorage.setItem('amigo_t',m[0].toLowerCase())}catch(e){}location.href=location.pathname+'?t='+m[0].toLowerCase()};
+    return}
   try{
     const r=await rpc('app_sesion',{p_token:TOKEN,p_device:DEV});
     if(r.error==='enlace_invalido'){pantalla('🚫','Enlace no válido','Este enlace no existe o fue reemplazado. Pide a tu administrador de tienda que te envíe el enlace nuevo.');return}
