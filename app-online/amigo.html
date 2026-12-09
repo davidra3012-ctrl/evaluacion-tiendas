@@ -1,0 +1,542 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#84cc16">
+<meta name="robots" content="noindex,nofollow">
+<title>Amigo secreto · Warenhaus</title>
+<style>
+:root{--or:#84cc16;--or2:#3f6212;--on:#132205;--bg:#f4f2ef;--card:#fff;--tx:#222;--mut:#6b6b6b;--ok:#1f9d55;--bad:#d64545;--warn:#b7791f;--ln:#e3e0dc}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+header{background:var(--or);color:var(--on);padding:calc(10px + env(safe-area-inset-top)) 14px 10px;position:sticky;top:0;z-index:5;box-shadow:0 1px 6px #0002}
+header .t{font-weight:800;font-size:18px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+header .u{font-size:13px;opacity:.85}
+nav{display:flex;gap:6px;margin-top:8px;overflow-x:auto;padding-bottom:2px}
+nav button{border:0;background:#ffffff66;color:var(--on);font-weight:700;padding:7px 12px;border-radius:999px;white-space:nowrap;font-size:14px}
+nav button.on{background:var(--on);color:#fff}
+main{max-width:920px;margin:0 auto;padding:14px 12px 60px}
+.card{background:var(--card);border-radius:14px;padding:14px;margin:0 0 12px;box-shadow:0 1px 4px #0001}
+h2{margin:0 0 6px;font-size:19px}h3{margin:12px 0 6px;font-size:16px}
+.mut{color:var(--mut);font-size:14px}.sm{font-size:13px}
+.btn{border:0;background:var(--or2);color:#fff;font-weight:700;padding:11px 16px;border-radius:10px;font-size:15px;cursor:pointer}
+.btn.sec{background:#e9efdc;color:var(--or2)}.btn.bad{background:var(--bad)}.btn.big{font-size:18px;padding:15px 22px;width:100%}
+.btn:disabled{opacity:.5}.btn.xs{padding:6px 10px;font-size:13px;border-radius:8px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.chip{display:inline-block;padding:2px 9px;border-radius:999px;font-size:12.5px;font-weight:700;background:#eee;color:#555}
+.chip.ok{background:#d9f3e3;color:#12683a}.chip.bad{background:#fbe0e0;color:#a02828}.chip.warn{background:#fdf0d2;color:#8a5a0c}
+textarea,input,select{width:100%;font:inherit;padding:10px;border:1px solid var(--ln);border-radius:10px;background:#fff}
+textarea{min-height:96px;resize:vertical}label{font-weight:600;font-size:14px;display:block;margin:8px 0 3px}
+table{border-collapse:collapse;width:100%;font-size:14px}th,td{padding:7px 6px;border-bottom:1px solid var(--ln);text-align:left;vertical-align:top}
+th{font-size:12.5px;color:var(--mut);position:sticky;top:0;background:#fff}
+.scroll{overflow-x:auto;max-height:70vh}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}@media(max-width:560px){.grid2{grid-template-columns:1fr}}
+.prog{height:9px;background:#e5e5e5;border-radius:9px;overflow:hidden}.prog i{display:block;height:100%;background:var(--or2)}
+.reveal{text-align:center;padding:18px 10px}
+.reveal .nom{font-size:30px;font-weight:900;color:var(--or2);margin:4px 0}
+.reveal .deseo{background:#f6f9ee;border-left:4px solid var(--or);padding:10px 12px;border-radius:8px;text-align:left;margin:12px 0;white-space:pre-wrap}
+.rwrap{position:relative;width:min(88vw,360px);margin:6px auto 12px}
+.rwrap canvas{width:100%;height:auto;display:block}
+.rwrap .ptr{position:absolute;left:50%;top:-6px;transform:translateX(-50%);width:0;height:0;border-left:13px solid transparent;border-right:13px solid transparent;border-top:26px solid var(--on);filter:drop-shadow(0 2px 2px #0004);z-index:2}
+.rwrap .hub{position:absolute;left:50%;top:50%;width:46px;height:46px;margin:-23px 0 0 -23px;border-radius:50%;background:var(--on);color:#fff;display:flex;align-items:center;justify-content:center;font-size:22px;z-index:2}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#222;color:#fff;padding:10px 16px;border-radius:10px;z-index:30;max-width:90vw;display:none;font-size:14px}
+#toast.bad{background:var(--bad)}
+.modal{position:fixed;inset:0;background:#0007;z-index:20;display:flex;align-items:center;justify-content:center;padding:16px}
+.modal .box{background:#fff;border-radius:14px;padding:16px;max-width:440px;width:100%}
+.conf{position:fixed;top:-30px;font-size:24px;z-index:25;pointer-events:none;animation:cae 3s linear forwards}
+@keyframes cae{to{transform:translateY(110vh) rotate(540deg);opacity:.9}}
+.ck{display:flex;gap:6px;align-items:flex-start;margin:3px 0;font-size:14px}
+.ck b.ok{color:var(--ok)}.ck b.bad{color:var(--bad)}
+.center{text-align:center;padding:40px 16px}
+.lock{font-size:46px}
+</style>
+</head>
+<body>
+<header id="top"></header>
+<main id="app"><div class="center mut">Cargando…</div></main>
+<div id="toast"></div><div id="modal"></div>
+<script src="amigo-config.js"></script>
+<script>/* ===== SORTEO: algoritmo y validaciones (sin dependencias) =====
+   parts: [{id, nombre, grupo, exclusion}]
+   opts : {regla:'ninguna'|'preferir'|'obligar', evitarReciprocos:true|false, intentos:400}
+   Devuelve {ok:true, pares:[{da,recibe}], stats} o {ok:false, error:'...'}            */
+(function (root) {
+  const BIG = 1e9;       // prohibido
+  const PEN = 1000;      // castigo por ser de la misma tienda cuando solo se "prefiere" otra
+
+  function rngSeguro() {
+    const c = (typeof crypto !== 'undefined' && crypto.getRandomValues) ? crypto : require('crypto').webcrypto;
+    const b = new Uint32Array(2);
+    c.getRandomValues(b);
+    return (b[0] * 2097152 + (b[1] >>> 11)) / 9007199254740992; // 53 bits
+  }
+
+  // Asignación de costo mínimo (algoritmo húngaro, O(n^3))
+  function hungaro(a, n) {
+    const u = new Array(n + 1).fill(0), v = new Array(n + 1).fill(0), p = new Array(n + 1).fill(0), way = new Array(n + 1).fill(0);
+    for (let i = 1; i <= n; i++) {
+      p[0] = i; let j0 = 0;
+      const minv = new Array(n + 1).fill(Infinity), used = new Array(n + 1).fill(false);
+      do {
+        used[j0] = true;
+        const i0 = p[j0]; let delta = Infinity, j1 = 0;
+        for (let j = 1; j <= n; j++) if (!used[j]) {
+          const cur = a[i0 - 1][j - 1] - u[i0] - v[j];
+          if (cur < minv[j]) { minv[j] = cur; way[j] = j0; }
+          if (minv[j] < delta) { delta = minv[j]; j1 = j; }
+        }
+        for (let j = 0; j <= n; j++) if (used[j]) { u[p[j]] += delta; v[j] -= delta; } else minv[j] -= delta;
+        j0 = j1;
+      } while (p[j0] !== 0);
+      do { const j1 = way[j0]; p[j0] = p[j1]; j0 = j1; } while (j0);
+    }
+    const res = new Array(n);
+    for (let j = 1; j <= n; j++) res[p[j] - 1] = j - 1;
+    return res;
+  }
+
+  function prohibido(x, y, opts) {
+    if (x.id === y.id) return true;
+    if (x.exclusion && y.exclusion && x.exclusion === y.exclusion) return true;
+    if (opts.regla === 'obligar' && String(x.grupo).toLowerCase() === String(y.grupo).toLowerCase()) return true;
+    return false;
+  }
+  const mismoGrupo = (x, y) => String(x.grupo).toLowerCase() === String(y.grupo).toLowerCase();
+
+  function reciprocos(pares) {
+    const m = new Map(pares.map(p => [p.da, p.recibe]));
+    let n = 0;
+    for (const p of pares) if (m.get(p.recibe) === p.da && p.da < p.recibe) n++;
+    return n;
+  }
+
+  function stats(pares, parts) {
+    const por = new Map(parts.map(p => [p.id, p]));
+    let mismaTienda = 0;
+    for (const p of pares) if (mismoGrupo(por.get(p.da), por.get(p.recibe))) mismaTienda++;
+    return { participantes: parts.length, mismaTienda, otraTienda: pares.length - mismaTienda, reciprocos: reciprocos(pares) };
+  }
+
+  function sortear(parts, opts, rng) {
+    opts = Object.assign({ regla: 'preferir', evitarReciprocos: true, intentos: 400 }, opts || {});
+    rng = rng || rngSeguro;
+    const n = parts.length;
+    if (n < 3) return { ok: false, error: 'Se necesitan al menos 3 participantes' };
+    let mejor = null;
+    for (let t = 0; t < opts.intentos; t++) {
+      const a = parts.map((x, i) => parts.map((y, j) => {
+        if (prohibido(x, y, opts)) return BIG;
+        let c = rng();
+        if (opts.regla === 'preferir' && mismoGrupo(x, y)) c += PEN;
+        return c;
+      }));
+      const asg = hungaro(a, n);
+      let bad = false;
+      const pares = asg.map((j, i) => { if (a[i][j] >= BIG) bad = true; return { da: parts[i].id, recibe: parts[j].id }; });
+      if (bad) return { ok: false, error: 'No hay forma de sortear con esas reglas (revisa las exclusiones y la regla de tiendas)' };
+      if (opts.evitarReciprocos && reciprocos(pares) > 0) { mejor = mejor || pares; continue; }
+      return { ok: true, pares, stats: stats(pares, parts), intentos: t + 1 };
+    }
+    return { ok: false, error: 'No se logró evitar los pares recíprocos con tantas reglas; desactiva "evitar recíprocos" o revisa la lista' };
+  }
+
+  // Lista de comprobaciones que se muestra en pantalla antes de guardar
+  function validar(pares, parts, opts) {
+    opts = Object.assign({ regla: 'preferir', evitarReciprocos: true }, opts || {});
+    const por = new Map(parts.map(p => [p.id, p]));
+    const checks = [];
+    const add = (ok, texto) => checks.push({ ok, texto });
+    const da = new Set(pares.map(p => p.da)), re = new Set(pares.map(p => p.recibe));
+    add(pares.length === parts.length && parts.every(p => da.has(p.id)), `Las ${parts.length} personas regalan, una sola vez cada una`);
+    add(re.size === parts.length && parts.every(p => re.has(p.id)), `Las ${parts.length} personas reciben, un solo regalo cada una`);
+    add(!pares.some(p => p.da === p.recibe), 'Nadie se sacó a sí mismo');
+    const exc = pares.filter(p => { const x = por.get(p.da), y = por.get(p.recibe); return x && y && x.exclusion && x.exclusion === y.exclusion; });
+    const hayExc = parts.some(p => p.exclusion);
+    if (hayExc) add(exc.length === 0, 'Las personas con exclusión (p. ej. David y Marcela) no se tocan entre sí');
+    const st = stats(pares, parts);
+    if (opts.regla === 'obligar') add(st.mismaTienda === 0, 'A nadie le tocó alguien de su propia tienda');
+    if (opts.regla === 'preferir') add(true, `${st.otraTienda} de ${parts.length} regalan a otra tienda (${st.mismaTienda} de la misma)`);
+    if (opts.evitarReciprocos) add(st.reciprocos === 0, 'No hay pares recíprocos (A→B y B→A)');
+    return { checks, ok: checks.every(c => c.ok), stats: st };
+  }
+
+  const api = { sortear, validar, stats, rngSeguro };
+  if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Sorteo = api;
+})(typeof window !== 'undefined' ? window : globalThis);
+</script>
+<script>
+'use strict';
+const $=s=>document.querySelector(s);
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const CFG=window.AMIGO_CFG||{};
+const norm=s=>String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().trim();
+let TOKEN='',DEV='';
+try{
+  const u=new URLSearchParams(location.search).get('t');
+  TOKEN=(u||localStorage.getItem('amigo_t')||'').trim();
+  if(u)localStorage.setItem('amigo_t',TOKEN);
+  DEV=localStorage.getItem('amigo_d')||'';
+  if(!DEV){DEV=(crypto.randomUUID?crypto.randomUUID():(Math.random().toString(36).slice(2)+Date.now().toString(36)));localStorage.setItem('amigo_d',DEV)}
+}catch(e){if(!TOKEN){try{TOKEN=(new URLSearchParams(location.search).get('t')||'').trim()}catch(_){}}if(!DEV)DEV='sin-memoria-'+Math.random().toString(36).slice(2,12)}
+
+const ordEv=(a,b)=>({quito:0,guayaquil:1}[a.id]??9)-({quito:0,guayaquil:1}[b.id]??9);
+const S={ses:null,tab:'amigo',sub:'resumen',eq:null,sp:null,pre:{},sinDeseo:{},soloPend:false,buscar:'',imp:null,bit:'',busy:false};
+
+/* ---------- Conexión ---------- */
+async function rpc(fn,args){
+  if(!CFG.url||!CFG.key)throw new Error('Falta configurar la conexión (archivo amigo-config.js)');
+  const h={'Content-Type':'application/json',apikey:CFG.key};
+  if(String(CFG.key).startsWith('eyJ'))h.Authorization='Bearer '+CFG.key;
+  let r;
+  try{r=await fetch(CFG.url.replace(/\/$/,'')+'/rest/v1/rpc/'+fn,{method:'POST',headers:h,body:JSON.stringify(args||{})})}
+  catch(e){throw new Error('Sin conexión a internet. Intenta de nuevo.')}
+  let j=null;try{j=await r.json()}catch(e){}
+  if(!r.ok)throw new Error((j&&(j.message||j.hint))||'Error de conexión ('+r.status+')');
+  return j;
+}
+function toast(m,bad){const t=$('#toast');t.textContent=m;t.className=bad?'bad':'';t.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>t.style.display='none',bad?5200:2600)}
+async function hacer(fn,args,okMsg){try{const r=await rpc(fn,args);if(okMsg)toast(okMsg);return r}catch(e){toast(e.message,true);throw e}}
+function confirmar(titulo,texto,boton,conMotivo){
+  return new Promise(res=>{
+    $('#modal').innerHTML=`<div class="modal"><div class="box"><h2>${esc(titulo)}</h2><p>${texto}</p>${conMotivo?'<label>Motivo (queda en la bitácora)</label><input id="mmot" placeholder="Escribe el motivo">':''}<div class="row" style="margin-top:12px;justify-content:flex-end"><button class="btn sec" id="mno">Cancelar</button><button class="btn" id="msi">${esc(boton||'Aceptar')}</button></div></div></div>`;
+    const cerrar=v=>{$('#modal').innerHTML='';res(v)};
+    $('#mno').onclick=()=>cerrar(null);
+    $('#msi').onclick=()=>{const m=conMotivo?($('#mmot').value||'').trim():'';if(conMotivo&&m.length<5){toast('Escribe el motivo (mínimo 5 letras)',true);return}cerrar({motivo:m})};
+  });
+}
+
+/* ---------- Utilidades ---------- */
+const base=()=>location.origin+location.pathname;
+const enlace=t=>base()+'?t='+t;
+function fmtF(d){if(!d)return'';const [y,m,dd]=String(d).split('-').map(Number);return new Date(y,m-1,dd).toLocaleDateString('es-EC',{weekday:'long',day:'numeric',month:'long'})}
+function fmtT(t){if(!t)return'';return new Date(t).toLocaleString('es-EC',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'})}
+function telWA(c){let d=String(c||'').replace(/\D/g,'');if(!d)return'';if(d.startsWith('593'))return d;if(d.startsWith('0'))d=d.slice(1);return '593'+d}
+function wa(persona,texto){const n=telWA(persona.celular);const u=(n?'https://wa.me/'+n:'https://wa.me/')+'?text='+encodeURIComponent(texto);window.open(u,'_blank')}
+function msgEnlace(p){return `Hola ${p.nombre.split(' ')[0]} 🎁 Este es tu enlace PERSONAL del amigo secreto Warenhaus. Entra, escribe qué te gustaría recibir y, cuando se haga el sorteo, vuelve a entrar para girar la ruleta. No lo compartas: es solo tuyo.\n${enlace(p.token)}`}
+function msgRecordar(p,fase){return fase==='sorteado'?`Hola ${p.nombre.split(' ')[0]} 🎡 Ya se hizo el sorteo del amigo secreto. Entra a tu enlace personal y gira la ruleta para saber a quién le toca regalar:\n${enlace(p.token)}`:`Hola ${p.nombre.split(' ')[0]} 🎁 Aún falta que escribas qué te gustaría recibir en el amigo secreto. Entra a tu enlace personal y escríbelo:\n${enlace(p.token)}`}
+async function copiar(t){try{await navigator.clipboard.writeText(t);toast('Enlace copiado')}catch(e){window.prompt('Copia el enlace:',t)}}
+function csv(nombre,filas){
+  const q=v=>'"'+String(v==null?'':v).replace(/"/g,'""')+'"';
+  const txt='﻿sep=;\r\n'+filas.map(f=>f.map(q).join(';')).join('\r\n');
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type:'text/csv;charset=utf-8'}));a.download=nombre;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500);
+}
+const ENV=(()=>{try{return new Set(JSON.parse(localStorage.getItem('amigo_env')||'[]'))}catch(e){return new Set()}})();
+function marcarEnv(id){ENV.add(id);try{localStorage.setItem('amigo_env',JSON.stringify([...ENV]))}catch(e){}
+  document.querySelectorAll('[data-nm="'+id+'"]').forEach(el=>{if(!el.querySelector('.env'))el.insertAdjacentHTML('beforeend',' <span class="chip ok env">enviado ✔</span>')})}
+const chipEnv=id=>ENV.has(id)?' <span class="chip ok env">enviado ✔</span>':'';
+function pct(a,b){return b?Math.round(a*100/b):0}
+
+/* ---------- Arranque ---------- */
+async function cargar(){
+  if(!TOKEN){pantalla('🔗','Abre tu enlace personal','Este sitio funciona con el enlace que te envió tu administrador de tienda. Ábrelo desde el mensaje de WhatsApp.');return}
+  try{
+    const r=await rpc('app_sesion',{p_token:TOKEN,p_device:DEV});
+    if(r.error==='enlace_invalido'){pantalla('🚫','Enlace no válido','Este enlace no existe o fue reemplazado. Pide a tu administrador de tienda que te envíe el enlace nuevo.');return}
+    if(r.error==='dispositivo_distinto'){pantalla('📵','Este enlace ya se abrió en otro dispositivo','Por seguridad, solo puede usarse en el primer celular. Pide a tu administrador de tienda que lo libere y vuelve a abrirlo.');return}
+    r.eventos.sort(ordEv);S.ses=r;render();
+  }catch(e){pantalla('⚠️','No se pudo cargar',esc(e.message)+'<div style="margin-top:14px"><button class="btn" onclick="location.reload()">Reintentar</button></div>')}
+}
+function pantalla(ic,t,tx){$('#top').innerHTML='<div class="t">🎁 Amigo secreto Warenhaus</div>';$('#app').innerHTML=`<div class="center"><div class="lock">${ic}</div><h2>${t}</h2><p class="mut">${tx}</p></div>`}
+
+/* ---------- Estructura ---------- */
+function render(){
+  const p=S.ses.persona,rol=p.rol;
+  const tabs=[['amigo','🎁 Mi amigo secreto']];
+  if(rol==='administrador')tabs.push(['equipo','👥 Mi equipo']);
+  if(rol==='super')tabs.push(['panel','🛠 Panel de control']);
+  if(!tabs.some(t=>t[0]===S.tab))S.tab='amigo';
+  $('#top').innerHTML=`<div class="t"><span>🎁 Amigo secreto Warenhaus</span><span class="u">${esc(p.nombre.split(' ')[0])}</span></div>`+
+    (tabs.length>1?`<nav>${tabs.map(t=>`<button class="${S.tab===t[0]?'on':''}" data-tab="${t[0]}">${t[1]}</button>`).join('')}</nav>`:'');
+  document.querySelectorAll('nav [data-tab]').forEach(b=>b.onclick=()=>{S.tab=b.dataset.tab;if(S.tab==='equipo')cargarEquipo();else if(S.tab==='panel')cargarPanel();else render()});
+  if(S.tab==='amigo')vistaAmigo();
+  else if(S.tab==='equipo')vistaEquipo();
+  else if(S.tab==='panel')vistaPanel();
+}
+
+/* ---------- Participante ---------- */
+function vistaAmigo(){
+  const evs=S.ses.eventos,p=S.ses.persona;
+  let h=`<div class="card"><h2>Hola, ${esc(p.nombre.split(' ')[0])} 👋</h2><p class="mut" style="margin:0">Este es tu enlace personal del amigo secreto. No lo compartas con nadie.</p></div>`;
+  if(!evs.length)h+='<div class="card">Todavía no estás inscrito en ningún sorteo. Habla con tu administrador de tienda.</div>';
+  for(const e of evs){
+    const info=[e.valor_regalo?`💰 Valor del regalo: <b>${esc(e.valor_regalo)}</b>`:'',e.fecha_cena?`🍽 Cena: <b>${esc(fmtF(e.fecha_cena))}</b>${e.lugar?' · '+esc(e.lugar):''}`:''].filter(Boolean).join('<br>');
+    h+=`<div class="card" id="ev-${e.id}"><div class="row" style="justify-content:space-between"><h2>${esc(e.nombre)}</h2><span class="chip ${e.estado==='sorteado'?'ok':'warn'}">${e.estado==='sorteado'?'Sorteo realizado':'Esperando el sorteo'}</span></div>${info?`<p class="sm" style="margin:2px 0 8px">${info}</p>`:''}`;
+    if(e.estado==='abierto'){
+      h+=`<label>¿Qué te gustaría recibir?</label><textarea id="d-${e.id}" maxlength="600" placeholder="Cuéntale a tu amigo secreto qué te gustaría recibir: gustos, colores, tallas, cosas que te encantan…">${esc(e.deseo||'')}</textarea>
+      <div class="row" style="margin-top:8px"><button class="btn" data-act="deseo" data-ev="${e.id}">${e.deseo?'Guardar cambios':'Guardar mi deseo'}</button>${e.deseo?'<span class="chip ok">✔ Deseo guardado</span>':'<span class="chip bad">Falta escribirlo</span>'}</div>
+      <p class="mut sm" style="margin:8px 0 0">Esto lo leerá la persona a la que le toque regalarte. Puedes cambiarlo hasta que se haga el sorteo. Cuando se realice, vuelve a entrar a este enlace para girar la ruleta.</p>`;
+    }else if(!e.visto){
+      h+=`<div id="rul-${e.id}"><p>🎉 ¡Ya se hizo el sorteo! Gira la ruleta para saber a quién le toca regalarle.</p><button class="btn big" data-act="girar" data-ev="${e.id}">🎡 Girar la ruleta</button></div>`;
+    }else h+=revelado(e);
+    h+='</div>';
+  }
+  $('#app').innerHTML=h;
+  document.querySelectorAll('[data-act=deseo]').forEach(b=>b.onclick=()=>guardarDeseo(b.dataset.ev));
+  document.querySelectorAll('[data-act=girar]').forEach(b=>b.onclick=()=>girar(b.dataset.ev));
+}
+function revelado(e){
+  const r=e.receptor;if(!r)return'';
+  return `<div class="reveal"><div class="mut">🤫 Tu amigo secreto es</div><div class="nom">${esc(r.nombre)}</div><div class="mut">${esc(r.grupo||'')}</div>
+  <div class="deseo"><b>Lo que le gustaría recibir:</b><br>${esc(r.deseo||'(no escribió nada)')}</div>
+  <p class="sm mut" style="margin:0">Este resultado es definitivo y solo lo ves tú. ${e.valor_regalo?'Valor del regalo: <b>'+esc(e.valor_regalo)+'</b>. ':''}${e.fecha_cena?'Se entrega en la cena del <b>'+esc(fmtF(e.fecha_cena))+'</b>.':''}</p></div>`;
+}
+async function guardarDeseo(ev){
+  const v=($('#d-'+ev).value||'').trim();
+  try{await hacer('guardar_deseo',{p_token:TOKEN,p_evento:ev,p_deseo:v},'✔ Deseo guardado');S.ses.eventos.find(e=>e.id===ev).deseo=v;vistaAmigo()}catch(e){}
+}
+function confeti(){const em=['🎉','🎁','✨','🎄','⭐'];for(let i=0;i<36;i++){const s=document.createElement('span');s.className='conf';s.textContent=em[i%em.length];s.style.left=Math.random()*100+'vw';s.style.animationDelay=(Math.random()*0.9)+'s';s.style.animationDuration=(2.4+Math.random()*1.6)+'s';document.body.appendChild(s);setTimeout(()=>s.remove(),5000)}}
+const corto=n=>{const w=String(n).trim().split(/\s+/);return (w[0]+(w[1]?' '+w[1][0]+'.':'')).slice(0,15)};
+function dibujar(cv,nombres,ang){
+  const W=cv.width,R=W/2-6,n=nombres.length,seg=2*Math.PI/n,c=cv.getContext('2d');
+  const col=['#84cc16','#d9f99d','#65a30d','#ecfccb','#4d7c0f','#bef264'];
+  c.clearRect(0,0,W,W);c.save();c.translate(W/2,W/2);c.rotate(ang);
+  for(let i=0;i<n;i++){
+    c.beginPath();c.moveTo(0,0);c.arc(0,0,R,i*seg,(i+1)*seg);c.closePath();c.fillStyle=col[i%col.length];c.fill();c.strokeStyle='#fff';c.lineWidth=2;c.stroke();
+    c.save();c.rotate(i*seg+seg/2);c.textAlign='right';c.fillStyle=(i%col.length===2||i%col.length===4)?'#fff':'#132205';c.font='bold '+Math.round(W/24)+'px system-ui,sans-serif';c.fillText(corto(nombres[i]),R-14,W/60);c.restore();
+  }
+  c.restore();c.beginPath();c.arc(W/2,W/2,R+2,0,2*Math.PI);c.strokeStyle='#132205';c.lineWidth=5;c.stroke();
+}
+async function girar(ev){
+  const cont=$('#rul-'+ev);cont.querySelector('button').disabled=true;
+  let r;try{r=await hacer('revelar',{p_token:TOKEN,p_evento:ev})}catch(e){cont.querySelector('button').disabled=false;return}
+  const e=S.ses.eventos.find(x=>x.id===ev);
+  if(!r.primera_vez){e.visto=true;e.receptor=r.receptor;vistaAmigo();return}
+  const nombres=r.senuelos.slice();const idx=Math.floor(Math.random()*(nombres.length+1));nombres.splice(idx,0,r.receptor.nombre);
+  cont.innerHTML=`<div class="rwrap"><div class="ptr"></div><canvas width="720" height="720"></canvas><div class="hub">🎁</div></div><p class="center mut" style="padding:0">Girando…</p>`;
+  const cv=cont.querySelector('canvas'),n=nombres.length,seg=2*Math.PI/n;
+  const fin=-Math.PI/2-(idx*seg+seg/2)+2*Math.PI*(5+Math.floor(Math.random()*2))+(Math.random()-.5)*seg*.6;
+  const dur=5600,t0=performance.now();
+  await new Promise(res=>{const paso=t=>{const k=Math.min(1,(t-t0)/dur),ease=1-Math.pow(1-k,3.2);dibujar(cv,nombres,fin*ease);k<1?requestAnimationFrame(paso):res()};requestAnimationFrame(paso)});
+  confeti();e.visto=true;e.receptor=r.receptor;
+  await new Promise(r2=>setTimeout(r2,700));vistaAmigo();
+}
+
+/* ---------- Administrador de tienda ---------- */
+async function cargarEquipo(){
+  $('#app').innerHTML='<div class="center mut">Cargando equipo…</div>';
+  try{S.eq=await hacer('panel_equipo',{p_token:TOKEN});S.tab='equipo';render()}catch(e){S.tab='amigo';render()}
+}
+function estadoEv(id){const e=(S.ses.eventos||[]).find(x=>x.id===id);return e?e.estado:null}
+function vistaEquipo(){
+  const eq=S.eq||[];const evIds=[...new Set(eq.flatMap(p=>p.eventos.map(x=>x.evento)))];
+  const estados=(S.ses.eventos||[]).reduce((m,e)=>(m[e.id]=e.estado,m),{});
+  let h=`<div class="card"><h2>Mi equipo</h2><p class="mut sm" style="margin:0">Aquí ves quién ya entró a su enlace. Tú envías el enlace por WhatsApp y vigilas que cada persona lo abra. <b>No puedes ver quién le tocó a nadie.</b></p>
+  <div class="row" style="margin-top:8px"><button class="btn sec xs" data-act="refEq">↻ Actualizar</button><label class="row sm" style="margin:0"><input type="checkbox" id="solo" style="width:auto" ${S.soloPend?'checked':''}> Solo pendientes</label></div></div>`;
+  for(const id of evIds){
+    const part=eq.filter(p=>p.eventos.some(x=>x.evento===id));
+    const nd=part.filter(p=>p.eventos.find(x=>x.evento===id).deseo).length,nv=part.filter(p=>p.eventos.find(x=>x.evento===id).visto).length;
+    h+=`<div class="card"><b>${esc(id==='quito'?'Quito':id==='guayaquil'?'Guayaquil':id)}</b> <span class="mut sm">(${part.length} personas)</span>
+    <div class="sm" style="margin-top:6px">Escribieron su deseo: <b>${nd} de ${part.length}</b></div><div class="prog"><i style="width:${pct(nd,part.length)}%"></i></div>
+    <div class="sm" style="margin-top:6px">Ya vieron su amigo: <b>${nv} de ${part.length}</b></div><div class="prog"><i style="width:${pct(nv,part.length)}%"></i></div></div>`;
+  }
+  const lista=eq.filter(p=>!S.soloPend||p.eventos.some(x=>!x.deseo||(estados[x.evento]==='sorteado'&&!x.visto)||!p.primer_ingreso));
+  h+=lista.length?lista.map(p=>{
+    const fase=p.eventos.some(x=>estados[x.evento]==='sorteado')?'sorteado':'abierto';
+    const chips=p.eventos.map(x=>`<span class="chip ${x.deseo?'ok':'bad'}">${esc(x.evento==='quito'?'Quito':'Guayaquil')}: ${x.deseo?'deseo ✔':'sin deseo'}</span> ${estados[x.evento]==='sorteado'?`<span class="chip ${x.visto?'ok':'warn'}">${x.visto?'vio su amigo':'no ha girado'}</span>`:''}`).join(' ');
+    return `<div class="card"><div class="row" style="justify-content:space-between"><b data-nm="${p.id}">${esc(p.nombre)}${chipEnv(p.id)}</b><span class="chip ${p.primer_ingreso?'ok':'bad'}">${p.primer_ingreso?'ya entró':'no ha abierto el enlace'}</span></div>
+    <div class="sm mut">${esc(p.celular||'sin celular')} ${p.n_dispositivos>1?` · <span style="color:var(--warn)">usó ${p.n_dispositivos} dispositivos</span>`:''}</div><div style="margin:6px 0">${chips}</div>
+    <div class="row"><button class="btn xs" data-act="env" data-id="${p.id}">📲 Enviar enlace</button><button class="btn sec xs" data-act="rec" data-id="${p.id}">🔔 Recordar</button><button class="btn sec xs" data-act="cop" data-id="${p.id}">Copiar enlace</button>
+    <button class="btn sec xs" data-act="lib" data-id="${p.id}">Liberar dispositivo</button><button class="btn sec xs" data-act="rep" data-id="${p.id}" ${p.solicitud_pendiente?'disabled':''}>${p.solicitud_pendiente?'Reposición pedida':'Pedir enlace nuevo'}</button></div></div>`}).join(''):'<div class="card mut">No hay nadie pendiente 🎉</div>';
+  $('#app').innerHTML=h;
+  $('#solo').onchange=e=>{S.soloPend=e.target.checked;vistaEquipo()};
+  document.querySelector('[data-act=refEq]').onclick=cargarEquipo;
+  document.querySelectorAll('#app [data-id]').forEach(b=>b.onclick=async()=>{
+    const p=eq.find(x=>x.id===b.dataset.id),a=b.dataset.act;
+    const fase=p.eventos.some(x=>estados[x.evento]==='sorteado')?'sorteado':'abierto';
+    if(a==='env'){wa(p,msgEnlace(p));marcarEnv(p.id)}else if(a==='rec')wa(p,msgRecordar(p,fase));else if(a==='cop')copiar(enlace(p.token));
+    else if(a==='lib'){const c=await confirmar('Liberar dispositivo',`Permitirá que ${esc(p.nombre)} abra su enlace desde otro celular.`,'Liberar');if(c){await hacer('admin_liberar_dispositivo',{p_token:TOKEN,p_persona:p.id},'Dispositivo liberado').catch(()=>{});cargarEquipo()}}
+    else if(a==='rep'){const c=await confirmar('Pedir enlace nuevo',`Se le avisará a David para que genere un enlace nuevo a ${esc(p.nombre)}. El enlace actual dejará de servir cuando él lo apruebe.`,'Pedir',true);if(c){await hacer('admin_solicitar_reposicion',{p_token:TOKEN,p_persona:p.id,p_motivo:c.motivo},'Solicitud enviada a David').catch(()=>{});cargarEquipo()}}
+  });
+}
+
+/* ---------- Panel de David ---------- */
+async function cargarPanel(){
+  $('#app').innerHTML='<div class="center mut">Cargando panel…</div>';
+  try{S.sp=await hacer('super_panel',{p_token:TOKEN});S.sp.eventos.sort(ordEv);S.tab='panel';render()}catch(e){S.tab='amigo';render()}
+}
+const SUBS=[['resumen','Resumen'],['personas','Personas'],['sorteo','Sorteo'],['registro','Registro'],['bitacora','Bitácora']];
+function vistaPanel(){
+  const sp=S.sp;if(!sp){cargarPanel();return}
+  let h=`<div class="row" style="margin-bottom:10px;overflow-x:auto;flex-wrap:nowrap">${SUBS.map(s=>`<button class="btn ${S.sub===s[0]?'':'sec'} xs" data-sub="${s[0]}">${s[1]}${s[0]==='resumen'&&sp.solicitudes.length?` (${sp.solicitudes.length})`:''}</button>`).join('')}<button class="btn sec xs" data-act="refSp">↻</button></div><div id="sub"></div>`;
+  $('#app').innerHTML=h;
+  document.querySelectorAll('[data-sub]').forEach(b=>b.onclick=()=>{S.sub=b.dataset.sub;vistaPanel()});
+  document.querySelector('[data-act=refSp]').onclick=cargarPanel;
+  ({resumen:subResumen,personas:subPersonas,sorteo:subSorteo,registro:subRegistro,bitacora:subBitacora})[S.sub]();
+}
+const P=()=>Object.fromEntries(S.sp.personas.map(p=>[p.id,p]));
+const partsDe=ev=>S.sp.participaciones.filter(x=>x.evento===ev).map(x=>({x,p:P()[x.persona]})).filter(o=>o.p&&o.p.activa);
+const nomEv=id=>(S.sp.eventos.find(e=>e.id===id)||{}).nombre||id;
+
+function subResumen(){
+  const sp=S.sp,pp=P();let h='';
+  if(sp.solicitudes.length)h+=`<div class="card" style="border:2px solid var(--warn)"><h2>Enlaces por reponer</h2>${sp.solicitudes.map(s=>`<div class="row" style="justify-content:space-between;border-top:1px solid var(--ln);padding:6px 0"><div><b>${esc((pp[s.persona]||{}).nombre)}</b><div class="sm mut">Pedido por ${esc((pp[s.pedida_por]||{}).nombre||'—')} · ${esc(s.motivo||'')}</div></div><div class="row"><button class="btn xs" data-rep="${s.persona}">Generar enlace nuevo</button><button class="btn sec xs" data-rech="${s.id}">Rechazar</button></div></div>`).join('')}</div>`;
+  for(const e of sp.eventos){
+    const pa=partsDe(e.id),nd=pa.filter(o=>o.x.deseo).length,nv=pa.filter(o=>o.x.visto).length,ent=pa.filter(o=>o.p.primer_ingreso).length;
+    h+=`<div class="card"><div class="row" style="justify-content:space-between"><h2>${esc(e.nombre)}</h2><span class="chip ${e.estado==='sorteado'?'ok':'warn'}">${e.estado==='sorteado'?'Sorteado '+fmtT(e.sorteado_en):'Sorteo pendiente'}</span></div>
+    <div class="grid2"><div class="sm">Participantes: <b>${pa.length}</b><br>Ya abrieron su enlace: <b>${ent}</b><br>Escribieron su deseo: <b>${nd}</b> <div class="prog"><i style="width:${pct(nd,pa.length)}%"></i></div>${e.estado==='sorteado'?`Ya vieron su amigo: <b>${nv}</b> <div class="prog"><i style="width:${pct(nv,pa.length)}%"></i></div>`:''}</div>
+    <div class="sm">Valor: <b>${esc(e.valor_regalo||'—')}</b><br>Cena: <b>${e.fecha_cena?esc(fmtF(e.fecha_cena)):'—'}</b> ${esc(e.lugar||'')}<br>Otra tienda: <b>${{ninguna:'sin regla',preferir:'preferir',obligar:'obligar'}[e.regla_tiendas]}</b> · Recíprocos: <b>${e.evitar_reciprocos?'evitar':'permitir'}</b> · Bloqueo dispositivo: <b>${e.bloqueo_dispositivo?'sí':'no'}</b></div></div>
+    <button class="btn sec xs" style="margin-top:8px" data-cfg="${e.id}">⚙ Configurar evento</button></div>`;
+  }
+  $('#sub').innerHTML=h;
+  document.querySelectorAll('[data-rep]').forEach(b=>b.onclick=async()=>{const r=await hacer('super_reponer_enlace',{p_token:TOKEN,p_persona:b.dataset.rep},'Enlace nuevo generado').catch(()=>null);if(r){await cargarPanel();S.sub='resumen';const pe=P()[b.dataset.rep];if(pe)wa(pe,msgEnlace(pe))}});
+  document.querySelectorAll('[data-rech]').forEach(b=>b.onclick=async()=>{await hacer('super_rechazar_solicitud',{p_token:TOKEN,p_id:+b.dataset.rech},'Solicitud rechazada').catch(()=>{});cargarPanel()});
+  document.querySelectorAll('[data-cfg]').forEach(b=>b.onclick=()=>formCfg(b.dataset.cfg));
+}
+function formCfg(id){
+  const e=S.sp.eventos.find(x=>x.id===id);
+  $('#modal').innerHTML=`<div class="modal"><div class="box" style="max-height:90vh;overflow:auto"><h2>Configurar ${esc(e.nombre)}</h2>
+  <label>Valor del regalo</label><input id="c-val" value="${esc(e.valor_regalo||'')}" placeholder="Ej. $10">
+  <label>Fecha de la cena</label><input id="c-fec" type="date" value="${esc(e.fecha_cena||'')}">
+  <label>Lugar de la cena</label><input id="c-lug" value="${esc(e.lugar||'')}">
+  <label>Regla de tiendas</label><select id="c-reg"><option value="ninguna">Sin regla</option><option value="preferir">Preferir que le toque otra tienda (recomendado)</option><option value="obligar">Obligar otra tienda</option></select>
+  <label class="row" style="font-weight:400"><input type="checkbox" id="c-rec" style="width:auto" ${e.evitar_reciprocos?'checked':''}> Evitar pares recíprocos (A regala a B y B regala a A)</label>
+  <label class="row" style="font-weight:400"><input type="checkbox" id="c-dis" style="width:auto" ${e.bloqueo_dispositivo?'checked':''}> Bloquear el enlace al primer celular que lo abra</label>
+  <p class="mut sm">El bloqueo por celular puede molestar si alguien abre el enlace desde WhatsApp y luego desde el navegador. Úsalo solo si lo necesitas.</p>
+  ${e.estado==='sorteado'?'<p class="sm" style="color:var(--warn)">El sorteo ya se realizó: la regla de tiendas y los recíprocos ya no cambian el resultado.</p>':''}
+  <div class="row" style="justify-content:flex-end;margin-top:8px"><button class="btn sec" id="c-no">Cancelar</button><button class="btn" id="c-si">Guardar</button></div></div></div>`;
+  $('#c-reg').value=e.regla_tiendas;
+  $('#c-no').onclick=()=>$('#modal').innerHTML='';
+  $('#c-si').onclick=async()=>{
+    try{await hacer('super_config_evento',{p_token:TOKEN,p_evento:id,p_cfg:{valor_regalo:$('#c-val').value,fecha_cena:$('#c-fec').value,lugar:$('#c-lug').value,regla_tiendas:$('#c-reg').value,evitar_reciprocos:$('#c-rec').checked,bloqueo_dispositivo:$('#c-dis').checked}},'Guardado');$('#modal').innerHTML='';await cargarPanel()}catch(e){}
+  };
+}
+
+/* ----- Personas ----- */
+function parseTabla(txt){
+  const L=txt.replace(/\r/g,'').split('\n').filter(l=>l.trim()!=='');
+  if(!L.length)return{filas:[],avisos:['No pegaste nada']};
+  const c0=L[0];const sep=c0.includes('\t')?'\t':(c0.split(';').length>c0.split(',').length?';':',');
+  const T=L.map(l=>l.split(sep).map(c=>c.trim().replace(/^"|"$/g,'').trim()));
+  const hd=T[0].map(norm);const idx=re=>hd.findIndex(h=>re.test(h));
+  const ix={n:idx(/nombre/),g:idx(/tienda|departamento|grupo|area/),c:idx(/celular|telefono|whatsapp|movil/),r:idx(/^rol|admin|responsable/),e:idx(/ciudad|evento/),x:idx(/exclu/)};
+  if(ix.n<0)return{filas:[],avisos:['La primera fila debe tener los títulos de las columnas (Nombre, Tienda, Ciudad, Celular, Rol…).']};
+  const filas=[],avisos=[],vistos=new Set();
+  for(const f of T.slice(1)){
+    const nombre=(f[ix.n]||'').trim();if(!nombre)continue;
+    const ciu=norm(f[ix.e]);let eventos=[];
+    if(/ambas|ambos|los dos|todas/.test(ciu)||(/quito/.test(ciu)&&/guayaquil|gye/.test(ciu)))eventos=['quito','guayaquil'];
+    else if(/quito|uio/.test(ciu))eventos=['quito'];else if(/guayaquil|gye/.test(ciu))eventos=['guayaquil'];
+    const rv=norm(f[ix.r]);
+    const o={nombre,grupo:ix.g>=0?(f[ix.g]||''):'',celular:ix.c>=0?(f[ix.c]||''):'',rol:(/admin|responsable/.test(rv)||['si','x'].includes(rv))?'administrador':'participante',eventos};
+    if(ix.x>=0)o.exclusion=f[ix.x]||'';
+    if(!eventos.length)avisos.push(`"${nombre}": sin ciudad (Quito/Guayaquil/Ambas): no entrará a ningún sorteo`);
+    if(!o.grupo)avisos.push(`"${nombre}": sin tienda o departamento`);
+    if(vistos.has(norm(nombre)))avisos.push(`"${nombre}" aparece repetido en la lista`);
+    vistos.add(norm(nombre));filas.push(o);
+  }
+  return{filas,avisos};
+}
+function subPersonas(){
+  const sp=S.sp,q=norm(S.buscar);
+  const lista=sp.personas.filter(p=>!q||norm(p.nombre+' '+p.grupo).includes(q));
+  let h=`<div class="card"><h2>Cargar el listado del personal</h2><p class="mut sm" style="margin:0 0 6px">En tu Excel selecciona las celdas con los títulos incluidos y cópialas (Ctrl+C); luego pégalas aquí (Ctrl+V). Columnas: <b>Nombre</b>, <b>Tienda o departamento</b>, <b>Ciudad</b> (Quito, Guayaquil o Ambas), <b>Celular</b>, <b>Rol</b> ("administrador" para los administradores de tienda y responsables de envío), <b>Exclusión</b> (opcional: quienes tengan el mismo texto no se tocan, por ejemplo "directores" para David y Marcela). Puedes volver a cargar la lista: no duplica personas.</p>
+  <textarea id="imp" style="min-height:110px" placeholder="Nombre\tTienda\tCiudad\tCelular\tRol\tExclusión">${esc(S.imp&&S.imp.txt||'')}</textarea>
+  <div class="row" style="margin-top:8px"><button class="btn sec" id="impv">Revisar lista</button>${S.imp&&S.imp.filas.length?`<button class="btn" id="impg">Cargar ${S.imp.filas.length} personas</button>`:''}</div>
+  ${S.imp?`<div class="sm" style="margin-top:8px">${S.imp.filas.length?`<b>${S.imp.filas.length}</b> personas · Quito: <b>${S.imp.filas.filter(f=>f.eventos.includes('quito')).length}</b> · Guayaquil: <b>${S.imp.filas.filter(f=>f.eventos.includes('guayaquil')).length}</b> · Administradores: <b>${S.imp.filas.filter(f=>f.rol==='administrador').length}</b>`:''}${S.imp.avisos.length?`<div style="color:var(--warn);margin-top:4px">${S.imp.avisos.slice(0,15).map(a=>'⚠ '+esc(a)).join('<br>')}${S.imp.avisos.length>15?'<br>… y '+(S.imp.avisos.length-15)+' avisos más':''}</div>`:''}</div>`:''}</div>
+  <div class="card"><div class="row" style="justify-content:space-between"><h2>Personas (${lista.length})</h2><button class="btn sec xs" id="dlEnl">⬇ Descargar enlaces (Excel)</button></div><input id="bus" placeholder="Buscar por nombre o tienda" value="${esc(S.buscar)}" style="margin:6px 0">
+  <div class="scroll"><table><tr><th>Nombre</th><th>Tienda</th><th>Sorteos</th><th>Estado</th><th></th></tr>${lista.map(p=>{
+    const evs=sp.participaciones.filter(x=>x.persona===p.id);
+    return `<tr><td data-nm="${p.id}"><b>${esc(p.nombre)}</b>${chipEnv(p.id)}${p.rol!=='participante'?` <span class="chip">${p.rol==='super'?'general':'administrador'}</span>`:''}<div class="sm mut">${esc(p.celular||'sin celular')}</div></td><td>${esc(p.grupo)}${p.exclusion?`<div class="sm mut">excl: ${esc(p.exclusion)}</div>`:''}</td>
+    <td>${evs.map(x=>{const e=sp.eventos.find(z=>z.id===x.evento);return `<span class="chip ${x.deseo?'ok':'bad'}" title="${x.deseo?'escribió su deseo':'sin deseo'}">${esc(x.evento==='quito'?'UIO':'GYE')}${x.deseo?' ✔':''}${x.visto?' 👁':''}</span>${e.estado==='abierto'?`<button class="btn xs bad" style="padding:0 6px;margin-left:2px" data-quitar="${p.id}|${x.evento}" title="Quitar del sorteo">×</button>`:''} `}).join('')}</td>
+    <td class="sm">${p.primer_ingreso?'entró '+esc(fmtT(p.primer_ingreso)):'<span style="color:var(--bad)">sin abrir</span>'}${p.n_dispositivos>1?`<br><span style="color:var(--warn)">${p.n_dispositivos} dispositivos</span>`:''}</td>
+    <td><div class="row"><button class="btn xs" data-env="${p.id}">📲</button><button class="btn sec xs" data-cop="${p.id}">Copiar</button><button class="btn sec xs" data-rec="${p.id}">🔔</button></div></td></tr>`}).join('')}</table></div></div>`;
+  $('#sub').innerHTML=h;
+  $('#impv').onclick=()=>{const txt=$('#imp').value;S.imp=Object.assign(parseTabla(txt),{txt});subPersonas()};
+  if($('#impg'))$('#impg').onclick=async()=>{
+    const c=await confirmar('Cargar listado',`Se cargarán <b>${S.imp.filas.length}</b> personas. Las que ya existan se actualizan; las nuevas reciben su enlace.`,'Cargar');if(!c)return;
+    try{const r=await hacer('super_importar',{p_token:TOKEN,p_personas:S.imp.filas});toast(`✔ ${r.nuevas} nuevas, ${r.actualizadas} actualizadas`+(r.omitidas_por_sorteo_cerrado?`, ${r.omitidas_por_sorteo_cerrado} no entraron porque el sorteo ya se hizo`:''));S.imp=null;await cargarPanel();S.sub='personas';render()}catch(e){}
+  };
+  $('#bus').oninput=e=>{S.buscar=e.target.value;const pos=e.target.selectionStart;subPersonas();const b=$('#bus');b.focus();b.setSelectionRange(pos,pos)};
+  $('#dlEnl').onclick=()=>csv('enlaces_amigo_secreto.csv',[['Nombre','Tienda o departamento','Celular','Rol','Sorteos','Enlace personal','Mensaje listo para pegar en WhatsApp']].concat(sp.personas.map(p=>[p.nombre,p.grupo,p.celular||'',p.rol,sp.participaciones.filter(x=>x.persona===p.id).map(x=>x.evento).join(' + '),enlace(p.token),msgEnlace(p)])));
+  document.querySelectorAll('[data-env]').forEach(b=>b.onclick=()=>{wa(P()[b.dataset.env],msgEnlace(P()[b.dataset.env]));marcarEnv(b.dataset.env)});
+  document.querySelectorAll('[data-cop]').forEach(b=>b.onclick=()=>copiar(enlace(P()[b.dataset.cop].token)));
+  document.querySelectorAll('[data-rec]').forEach(b=>b.onclick=()=>{const p=P()[b.dataset.rec];const so=sp.participaciones.filter(x=>x.persona===p.id).some(x=>(sp.eventos.find(e=>e.id===x.evento)||{}).estado==='sorteado');wa(p,msgRecordar(p,so?'sorteado':'abierto'))});
+  document.querySelectorAll('[data-quitar]').forEach(b=>b.onclick=async()=>{const [pid,ev]=b.dataset.quitar.split('|');const c=await confirmar('Quitar del sorteo',`Quitar a <b>${esc(P()[pid].nombre)}</b> del sorteo de ${esc(nomEv(ev))}.`,'Quitar');if(c){await hacer('super_quitar_participante',{p_token:TOKEN,p_persona:pid,p_evento:ev},'Quitado').catch(()=>{});await cargarPanel();S.sub='personas';render()}});
+}
+
+/* ----- Sorteo ----- */
+function partsSorteo(ev){return partsDe(ev).map(o=>({id:o.p.id,nombre:o.p.nombre,grupo:o.p.grupo,exclusion:o.p.exclusion||null}))}
+function checksHTML(v){return v.checks.map(c=>`<div class="ck"><b class="${c.ok?'ok':'bad'}">${c.ok?'✔':'✘'}</b><span>${esc(c.texto)}</span></div>`).join('')}
+function subSorteo(){
+  const sp=S.sp,pp=P();let h='<div class="card"><h2>Simulacro</h2><p class="mut sm" style="margin:0 0 8px">Prueba el sorteo con 40 personas inventadas, 5 tiendas y dos directores. No toca ningún dato real.</p><button class="btn sec" id="sim">Hacer simulacro</button><div id="simr" style="margin-top:8px"></div></div>';
+  for(const e of sp.eventos){
+    const pa=partsDe(e.id),sin=pa.filter(o=>!o.x.deseo);
+    h+=`<div class="card"><div class="row" style="justify-content:space-between"><h2>${esc(e.nombre)}</h2><span class="chip ${e.estado==='sorteado'?'ok':'warn'}">${e.estado==='sorteado'?'Sorteado':'Pendiente'}</span></div>`;
+    if(e.estado==='sorteado'){
+      h+=`<p class="sm">Sorteo realizado el ${esc(fmtT(e.sorteado_en))}. El resultado está guardado y cada persona lo ve con su enlace. Míralo completo en <b>Registro</b>.</p><button class="btn sec xs" data-reini="${e.id}">Reiniciar sorteo (con motivo)</button>`;
+    }else{
+      h+=`<p class="sm" style="margin:0 0 6px"><b>${pa.length}</b> participantes · deseos escritos: <b>${pa.length-sin.length}</b>${sin.length?` · <span style="color:var(--bad)">faltan ${sin.length}</span>`:' ✔'}</p>`;
+      if(sin.length)h+=`<div class="sm" style="color:var(--bad);margin-bottom:6px">Sin deseo: ${sin.slice(0,25).map(o=>esc(o.p.nombre)).join(', ')}${sin.length>25?'…':''}</div><label class="row" style="font-weight:400"><input type="checkbox" data-sd="${e.id}" style="width:auto" ${S.sinDeseo[e.id]?'checked':''}> Sortear aunque falten deseos (no recomendado)</label>`;
+      h+=`<div class="row" style="margin-top:8px"><button class="btn" data-pre="${e.id}" ${pa.length<3?'disabled':''}>🎲 Sortear (vista previa)</button></div>`;
+      const pr=S.pre[e.id];
+      if(pr){
+        if(!pr.res.ok)h+=`<div class="sm" style="color:var(--bad);margin-top:8px">✘ ${esc(pr.res.error)}</div>`;
+        else{
+          h+=`<div style="margin-top:10px;padding:10px;background:#f6f9ee;border-radius:10px"><b>Vista previa (todavía NO guardada)</b>${checksHTML(pr.val)}
+          <div class="row" style="margin-top:8px"><button class="btn" data-save="${e.id}" ${pr.val.ok?'':'disabled'}>✔ Confirmar y guardar sorteo</button><button class="btn sec" data-pre="${e.id}">Volver a sortear</button></div></div>
+          <details style="margin-top:8px"><summary class="sm">Ver quién regala a quién (vista previa)</summary><div class="scroll"><table><tr><th>Regala</th><th>Recibe</th></tr>${pr.res.pares.map(x=>`<tr><td>${esc(pp[x.da].nombre)} <span class="mut sm">${esc(pp[x.da].grupo)}</span></td><td>${esc(pp[x.recibe].nombre)} <span class="mut sm">${esc(pp[x.recibe].grupo)}</span></td></tr>`).join('')}</table></div></details>`;
+        }
+      }
+    }
+    h+='</div>';
+  }
+  $('#sub').innerHTML=h;
+  $('#sim').onclick=()=>{
+    const gr=['Scala','Quicentro Sur','Llano Grande','Colón','San Luis'];const g=[];for(let i=0;i<40;i++)g.push({id:'s'+i,nombre:'Persona '+(i+1),grupo:gr[i%5],exclusion:(i===0||i===1)?'directores':null});
+    const r=Sorteo.sortear(g,{regla:'preferir',evitarReciprocos:true});$('#simr').innerHTML=r.ok?checksHTML(Sorteo.validar(r.pares,g,{regla:'preferir',evitarReciprocos:true})):'<span style="color:var(--bad)">'+esc(r.error)+'</span>';
+  };
+  document.querySelectorAll('[data-sd]').forEach(c=>c.onchange=()=>{S.sinDeseo[c.dataset.sd]=c.checked});
+  document.querySelectorAll('[data-pre]').forEach(b=>b.onclick=()=>{
+    const e=sp.eventos.find(x=>x.id===b.dataset.pre),g=partsSorteo(e.id),op={regla:e.regla_tiendas,evitarReciprocos:e.evitar_reciprocos};
+    const res=Sorteo.sortear(g,op);S.pre[e.id]={res,val:res.ok?Sorteo.validar(res.pares,g,op):null,op};subSorteo();
+  });
+  document.querySelectorAll('[data-save]').forEach(b=>b.onclick=async()=>{
+    const ev=b.dataset.save,pr=S.pre[ev];
+    const c=await confirmar('Guardar el sorteo',`Se guardará el sorteo de <b>${esc(nomEv(ev))}</b> con <b>${pr.res.pares.length}</b> participantes. La lista se cierra y <b>no se puede repetir</b> (solo reiniciar con motivo).`,'Sí, guardar');if(!c)return;
+    try{await hacer('super_guardar_sorteo',{p_token:TOKEN,p_evento:ev,p_pares:pr.res.pares,p_permitir_sin_deseo:!!S.sinDeseo[ev]},'✔ Sorteo guardado');delete S.pre[ev];await cargarPanel();S.sub='registro';render()}catch(e){}
+  });
+  document.querySelectorAll('[data-reini]').forEach(b=>b.onclick=async()=>{
+    const ev=b.dataset.reini;const ya=sp.participaciones.filter(x=>x.evento===ev&&x.visto).length;
+    const c=await confirmar('Reiniciar sorteo',`Se borra el resultado de <b>${esc(nomEv(ev))}</b> y vuelve a abrirse la lista. ${ya?`<b style="color:var(--bad)">${ya} personas ya vieron su amigo</b>: tendrías que avisarles que cambió.`:'Nadie ha visto todavía su amigo.'}`,'Reiniciar',true);if(!c)return;
+    try{await hacer('super_reiniciar_sorteo',{p_token:TOKEN,p_evento:ev,p_motivo:c.motivo},'Sorteo reiniciado');await cargarPanel();S.sub='sorteo';render()}catch(e){}
+  });
+}
+
+/* ----- Registro ----- */
+function subRegistro(){
+  const sp=S.sp,pp=P();let h='<div class="card" style="border:2px solid var(--warn)"><b>🔒 Información confidencial.</b> <span class="sm mut">Aquí ves a quién le tocó regalar a cada persona. No la compartas.</span></div>';
+  for(const e of sp.eventos){
+    const filas=sp.participaciones.filter(x=>x.evento===e.id&&x.receptor&&pp[x.persona]).map(x=>({x,da:pp[x.persona],re:pp[x.receptor],dr:(sp.participaciones.find(z=>z.evento===e.id&&z.persona===x.receptor)||{}).deseo}));
+    h+=`<div class="card"><div class="row" style="justify-content:space-between"><h2>${esc(e.nombre)}</h2>${filas.length?`<button class="btn sec xs" data-dl="${e.id}">⬇ Descargar (Excel)</button>`:''}</div>`;
+    if(!filas.length)h+='<p class="mut sm">Todavía no hay sorteo.</p>';
+    else{
+      h+=`<div class="sm" style="margin-bottom:6px">Ya vieron su amigo: <b>${filas.filter(f=>f.x.visto).length} de ${filas.length}</b></div><div class="scroll"><table><tr><th>Regala</th><th>Recibe</th><th>Lo que quiere recibir</th><th>Vio</th></tr>${filas.sort((a,b)=>a.da.nombre.localeCompare(b.da.nombre)).map(f=>`<tr><td><b>${esc(f.da.nombre)}</b><div class="sm mut">${esc(f.da.grupo)}</div></td><td><b>${esc(f.re.nombre)}</b><div class="sm mut">${esc(f.re.grupo)}</div></td><td class="sm">${esc(f.dr||'')}</td><td>${f.x.visto?'✔<div class="sm mut">'+esc(fmtT(f.x.visto_en))+'</div>':'—'}</td></tr>`).join('')}</table></div>`;
+    }
+    h+='</div>';
+  }
+  $('#sub').innerHTML=h;
+  document.querySelectorAll('[data-dl]').forEach(b=>b.onclick=()=>{
+    const e=sp.eventos.find(x=>x.id===b.dataset.dl);
+    const rows=[['Evento','Regala','Tienda de quien regala','Recibe','Tienda de quien recibe','Lo que quiere recibir','Ya vio su amigo','Fecha que lo vio']];
+    sp.participaciones.filter(x=>x.evento===e.id&&x.receptor).forEach(x=>{const da=pp[x.persona],re=pp[x.receptor];const dr=(sp.participaciones.find(z=>z.evento===e.id&&z.persona===x.receptor)||{}).deseo;rows.push([e.nombre,da.nombre,da.grupo,re.nombre,re.grupo,dr||'',x.visto?'Sí':'No',x.visto_en?fmtT(x.visto_en):''])});
+    csv('registro_'+e.id+'.csv',rows);
+  });
+}
+
+/* ----- Bitácora ----- */
+function subBitacora(){
+  const sp=S.sp,q=norm(S.bit);
+  const T={primer_ingreso:'Primera vez que abrió su enlace',primer_dispositivo:'Primer dispositivo',dispositivo_nuevo:'Entró desde otro dispositivo',dispositivo_bloqueado:'Dispositivo bloqueado',deseo_guardado:'Escribió su deseo',deseo_editado:'Cambió su deseo','reveló_amigo':'Giró la ruleta (primera vez)','volvió_a_ver':'Volvió a ver su resultado',sorteo_guardado:'Sorteo guardado',sorteo_reiniciado:'Sorteo reiniciado',enlace_repuesto:'Enlace repuesto',solicitud_reposicion:'Pidió enlace nuevo',solicitud_rechazada:'Solicitud rechazada',dispositivo_liberado:'Dispositivo liberado',persona_agregada:'Persona agregada',participante_quitado:'Quitado del sorteo',evento_configurado:'Evento configurado'};
+  const f=sp.bitacora.filter(b=>!q||norm((b.persona||'')+' '+(T[b.accion]||b.accion)+' '+(b.evento||'')+' '+JSON.stringify(b.detalle||{})).includes(q));
+  $('#sub').innerHTML=`<div class="card"><div class="row" style="justify-content:space-between"><h2>Bitácora</h2><button class="btn sec xs" id="dlb">⬇ Descargar (Excel)</button></div><p class="mut sm" style="margin:0 0 6px">Últimos ${sp.bitacora.length} movimientos.</p><input id="bb" placeholder="Buscar persona o acción" value="${esc(S.bit)}" style="margin-bottom:6px">
+  <div class="scroll"><table><tr><th>Cuándo</th><th>Quién</th><th>Qué</th></tr>${f.map(b=>`<tr><td class="sm">${esc(fmtT(b.ts))}</td><td>${esc(b.persona||'—')}${b.evento?` <span class="chip">${esc(b.evento==='quito'?'UIO':'GYE')}</span>`:''}</td><td>${esc(T[b.accion]||b.accion)}${b.detalle&&(b.detalle.persona||b.detalle.motivo)?`<div class="sm mut">${esc([b.detalle.persona,b.detalle.motivo].filter(Boolean).join(' · '))}</div>`:''}</td></tr>`).join('')}</table></div></div>`;
+  $('#bb').oninput=e=>{S.bit=e.target.value;const pos=e.target.selectionStart;subBitacora();const b=$('#bb');b.focus();b.setSelectionRange(pos,pos)};
+  $('#dlb').onclick=()=>csv('bitacora_amigo_secreto.csv',[['Fecha','Persona','Sorteo','Acción','Detalle']].concat(sp.bitacora.map(b=>[new Date(b.ts).toLocaleString('es-EC'),b.persona||'',b.evento||'',T[b.accion]||b.accion,b.detalle?[b.detalle.persona,b.detalle.motivo].filter(Boolean).join(' · '):''])));
+}
+
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&S.ses){if(S.tab==='panel'&&!$('#modal').innerHTML)cargarPanel();else if(S.tab==='equipo')cargarEquipo()}});
+cargar();
+</script>
+</body>
+</html>
