@@ -2,6 +2,6 @@
 // La clave que se pega aquí es la "pública" (anon / publishable): está hecha para ir en páginas web.
 // NUNCA pegues aquí la clave "service_role" ni "secret".
 window.AMIGO_CFG = {
-  url: 'PEGA_AQUI_LA_URL_DEL_PROYECTO',   // ejemplo: https://abcdefgh.supabase.co
-  key: 'PEGA_AQUI_LA_CLAVE_PUBLICA'       // empieza con eyJ... o con sb_publishable_...
+  url: 'https://vmjusznxfxdhpkbuwfrw.supabase.co',   // ejemplo: https://abcdefgh.supabase.co
+  key: 'sb_publishable_N45MYDh_RQdL4c16OfWcLQ_fFWCSHzl'       // empieza con eyJ... o con sb_publishable_...
 };
