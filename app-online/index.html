@@ -222,7 +222,7 @@ nav.tabs button{font-size:12px;line-height:1.25;padding:8px 2px}
 <body>
 <div id="bRespaldo" class="hidden no-print" style="position:fixed;left:12px;right:12px;bottom:14px;z-index:60;background:#1f2a1f;color:#fff;border-radius:14px;padding:12px 14px;font-size:14px;box-shadow:0 6px 20px rgba(0,0,0,.25);cursor:pointer;max-width:620px;margin:auto"></div>
 <header class="top">
-  <div><div class="brand">Gestión Tiendas</div><div class="sub"><span id="hdrSub">Evaluación de Administradores de Tienda</span> · <b>v69</b></div></div>
+  <div><div class="brand">Gestión Tiendas</div><div class="sub"><span id="hdrSub">Evaluación de Administradores de Tienda</span> · <b>v70</b></div></div>
   <div class="sp"></div>
   <button id="btnCel" title="Abrir en celular">📱 Celular</button>
 </header>
@@ -3855,7 +3855,7 @@ async function aplicarBorrados(tree,repo){const it=tree.find(x=>x.path===BORR_PA
   try{const g=await gh('/git/blobs/'+it.sha,null,repo);if(!g.ok)return;const o=JSON.parse(utf8b64((await g.json()).content)),ids=o.ids||[];BORRADOS=new Set(ids);BORR_T=o.t||{};await kvSet('borrados',ids);await kvSet('borradosT',BORR_T);await kvSet('borradosSha',it.sha);
     for(const e of await idbAll())if(estaBorrado(e))await idbDel(e.id)}catch(e){}}
 // ---------------- Señal de sincronización de cada usuario ----------------
-let TREE0=[],ESTADOS={};const VERSION_APP='v69';
+let TREE0=[],ESTADOS={};const VERSION_APP='v70';
 async function senalSync(tree){
   const s=getSes();if(!s||!s.usuario)return;
   const todos=await idbAll();const mios=visibles(todos);const pend=todos.filter(e=>!e._sync).length;
@@ -4765,39 +4765,56 @@ async function invExcelC(S){
 // ---- Excel de cruce con el Kardex ----
 const INV_MAXK=60000,INV_MAXN=500,INV_MAXC=2500;
 function invLibro(c){
-  const T=invTotales(c),N=T.length,bod=invBodega(c.tienda),full=!!c.central;
+  const T=invTotales(c),N=T.length,bod=invBodega(c.tienda),full=!!c.central,FIC=7+INV_MAXC,NC=Math.max(N,1)+1;
   const t=(r,v,s)=>`<c r="${r}" t="inlineStr"${s?` s="${s}"`:''}><is><t xml:space="preserve">${xmlEsc(v)}</t></is></c>`;
   const n=(r,v,s)=>`<c r="${r}"${s?` s="${s}"`:''}><v>${v}</v></c>`;
   const f=(r,x,s,str)=>`<c r="${r}"${s?` s="${s}"`:''}${str?' t="str"':''}><f>${xmlEsc(x)}</f></c>`;
   const row=(i,cs)=>`<row r="${i}">${cs.join('')}</row>`;
   const hoja=(rows,{cols='',freeze=0,extra=''}={})=>`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">${freeze?`<sheetViews><sheetView workbookViewId="0"><pane ySplit="${freeze}" topLeftCell="A${freeze+1}" state="frozen"/></sheetView></sheetViews>`:''}${cols}<sheetData>${rows.join('')}</sheetData>${extra}</worksheet>`;
   const anchos=a=>`<cols>${a.map((w,i)=>`<col min="${i+1}" max="${i+1}" width="${Math.abs(w)}" customWidth="1"${w<0?' hidden="1"':''}/>`).join('')}</cols>`;
-  // CONTEO
-  const conteo=[row(1,['Codigo leido','Cantidad','Zonas','Primera lectura',...(full?['Pistoleado por','Alerta']:[])].map((v,i)=>t(colL(i)+1,v,1)))].concat(T.map((r,i)=>{const k=i+2;return row(k,[t('A'+k,r.c,2),n('B'+k,r.q),t('C'+k,[...r.z].join(', ')),t('D'+k,fmtLocal(r.t)),...(full?[t('E'+k,[...r.p].join(', ')),t('F'+k,r.p.size>1?'Leído por '+r.p.size+' personas: revisar':'')]:[])])}));
+  // CONTEO (en el inventario central lleva 3 columnas ocultas que enlazan cada código con la hoja INVENTARIO)
+  const IK=`INVENTARIO!$K$8:$K$${FIC}`,IB=`INVENTARIO!$B$8:$B$${FIC}`;
+  const conteo=[row(1,['Codigo leido','Cantidad','Zonas','Primera lectura',...(full?['Pistoleado por','Alerta']:[])].map((v,i)=>t(colL(i)+1,v,1)).concat(full?[n('H1',0)]:[]))].concat(T.map((r,i)=>{const k=i+2,A=`A${k}`;return row(k,[t('A'+k,r.c,2),n('B'+k,r.q),t('C'+k,[...r.z].join(', ')),t('D'+k,fmtLocal(r.t)),...(full?[t('E'+k,[...r.p].join(', ')),t('F'+k,r.p.size>1?'Leído por '+r.p.size+' personas: revisar':''),
+    f('G'+k,`IFERROR(MATCH(${A},${IK},0),IFERROR(IF(LEFT(${A},1)="0",MATCH(MID(${A},2,40),${IK},0),NA()),IFERROR(IF(LEN(${A})=12,MATCH("0"&${A},${IK},0),NA()),IFERROR(IF(LEN(${A})=13,MATCH(${A}&"*",${IK},0),NA()),IFERROR(IF(LEN(${A})>13,MATCH(LEFT(${A},13),${IK},0),NA()),IFERROR(MATCH(TRIM(${A}),${IB},0),""))))))`),
+    f('H'+k,`N(H${k-1})+IF(G${k}="",1,0)`),
+    f('I'+k,`IF(G${k}<>"","",IFERROR(MATCH(${A},kEan,0),IFERROR(MATCH(TRIM(${A}),kCod,0),IFERROR(IF(LEFT(${A},1)="0",MATCH(MID(${A},2,40),kEan,0),NA()),IFERROR(IF(LEN(${A})=12,MATCH("0"&${A},kEan,0),NA()),"")))))`)]:[])])}));
   // DIFERENCIAS
-  const ini=8,fin=ini+Math.max(N,1)-1,rg=x=>`$${x}$${ini}:$${x}$${fin}`;
+  const nrow=full?INV_MAXC+Math.max(N,1):Math.max(N,1),ini=8,fin=ini+nrow-1,rg=x=>`$${x}$${ini}:$${x}$${fin}`,okf='LEFT($A$3,5)="LISTO"',T1=`INVENTARIO!$L$${FIC}`,T2=`CONTEO!$H$${NC}`;
   const dif=[
     row(1,[t('A1',`TOMA DE INVENTARIO · ${c.tienda} · ${fmtLocal(c.inicio)} · ${c.por}`,3)]),
     row(2,[t('A2','Bodega en el Kardex:',1),t('B2',bod,4)]),
     row(3,[f('A3','IF(COUNTA(KARDEX!$A$1:$AF$2)=0,"PASO 1: copia todo el Kardex del dia y pegalo en la hoja KARDEX, celda A1",IF(ISERROR(AUX!$C$1+AUX!$C$2+AUX!$C$3+AUX!$C$4),"REVISA: la fila 1 de KARDEX debe tener los titulos Codigo, Descripcion, Saldo y Bodega",IF(COUNTIF(kBod,$B$2)=0,"REVISA: el Kardex no tiene filas de la bodega escrita en B2","LISTO: Kardex cargado")))',3,1)]),
-    row(4,[t('A4','Códigos contados:',1),n('B4',N),t('C4','OK:'),f('D4',`COUNTIF(${rg('G')},"OK")`),t('E4','Faltantes:'),f('F4',`COUNTIF(${rg('G')},"FALTANTE")`),t('G4','Sobrantes:'),f('H4',`COUNTIF(${rg('G')},"SOBRANTE")+COUNTIF(${rg('G')},"NO ESTA EN KARDEX")`)]),
+    row(4,full?[t('A4','Productos con diferencia:',1),f('B4',`IF(${okf},${T1}+${T2},"")`),t('C4','Faltantes:'),f('D4',`COUNTIF(${rg('G')},"FALTANTE")`),t('E4','Sobrantes:'),f('F4',`COUNTIF(${rg('G')},"SOBRANTE")+COUNTIF(${rg('G')},"NO ESTA EN KARDEX")`)]
+      :[t('A4','Códigos contados:',1),n('B4',N),t('C4','OK:'),f('D4',`COUNTIF(${rg('G')},"OK")`),t('E4','Faltantes:'),f('F4',`COUNTIF(${rg('G')},"FALTANTE")`),t('G4','Sobrantes:'),f('H4',`COUNTIF(${rg('G')},"SOBRANTE")+COUNTIF(${rg('G')},"NO ESTA EN KARDEX")`)]),
     row(5,[t('A5','Unidades contadas:',1),f('B5','SUM(CONTEO!$B:$B)'),t('C5','Unidades faltantes:'),f('D5',`-SUMIF(${rg('F')},"<0")`),t('E5','Unidades sobrantes:'),f('F5',`SUMIF(${rg('F')},">0")`)]),
-    row(6,[t('A6','Productos de 1 sola unidad por verificar:',1),f('B6','IF(LEFT($A$3,5)="LISTO",MAX(AUX!$A:$A),"")')]),
+    row(6,[t('A6',full?'Esta hoja se arma sola desde INVENTARIO: si corriges allí el Conteo, el producto sale de aquí.':'Productos de 1 sola unidad por verificar:',1),...(full?[]:[f('B6','IF(LEFT($A$3,5)="LISTO",MAX(AUX!$A:$A),"")')])]),
     row(7,['Código leído','Código Kardex','Descripción','Saldo sistema','Contado','Diferencia','Resultado','Observación',...(full?['Línea · pistoleado por']:[])].map((v,i)=>t(colL(i)+7,v,1)))
-  ].concat(T.map((r,i)=>{const k=ini+i,ok='LEFT($A$3,5)="LISTO"',nd=`AND(J${k}="",K${k}="")`;return row(k,[
+  ];
+  if(full){for(let j=1;j<=nrow;j++){const k=ini+j-1,K=`K${k}`,J=`J${k}`,inv=cl=>`INDEX(INVENTARIO!$${cl}:$${cl},${J})`,cn=cl=>`INDEX(CONTEO!$${cl}:$${cl},${J})`;
+    dif.push(row(k,[
+      f('A'+k,`IF(${K}="","",IF(${K}=1,${inv('K')},${cn('A')}))`,0,1),
+      f('B'+k,`IF(${K}="","",IF(${K}=1,${inv('B')},IF(${cn('I')}="","-",INDEX(kCod,${cn('I')}))))`,0,1),
+      f('C'+k,`IF(${K}="","",IF(${K}=1,${inv('C')},IF(${cn('I')}="","-",INDEX(kDesc,${cn('I')}))))`,0,1),
+      f('D'+k,`IF(${K}="","",IF(${K}=1,${inv('D')},0))`),
+      f('E'+k,`IF(${K}="","",IF(${K}=1,${inv('E')},${cn('B')}))`),
+      f('F'+k,`IF(${K}="","",E${k}-D${k})`),
+      f('G'+k,`IF(${K}="","",IF(AND(${K}=2,${cn('I')}=""),"NO ESTA EN KARDEX",IF(F${k}=0,"OK",IF(F${k}<0,"FALTANTE","SOBRANTE"))))`,0,1),
+      f('H'+k,`IF(${K}=1,${inv('I')}&"","")`,0,1),
+      f('I'+k,`IF(${K}="","",IF(${K}=1,${inv('A')}&IF(${inv('H')}<>""," · "&${inv('H')},""),${cn('C')}&" · "&${cn('E')}))`,0,1),
+      f('J'+k,`IF(${K}="","",IF(${K}=1,7+MATCH(${j-1},INVENTARIO!$L$7:$L$${FIC},1),1+MATCH(${j-1}-${T1},CONTEO!$H$1:$H$${NC},1)))`),
+      f('K'+k,`IF(NOT(${okf}),"",IF(${j}<=${T1},1,IF(${j}<=${T1}+${T2},2,"")))`)]))}}
+  else T.forEach((r,i)=>{const k=ini+i,ok=okf,nd=`AND(J${k}="",K${k}="")`;dif.push(row(k,[
     t('A'+k,r.c,2),
     f('B'+k,`IF(NOT(${ok}),"",IF(J${k}<>"",INDEX(kCod,J${k}),IF(K${k}<>"",INDEX(kCod,K${k}),"-")))`,0,1),
     f('C'+k,`IF(NOT(${ok}),"",IF(J${k}<>"",INDEX(kDesc,J${k}),IF(K${k}<>"",INDEX(kDesc,K${k}),"-")))`,0,1),
-    f('D'+k,`IF(NOT(${ok}),"",IF(J${k}<>"",SUMIFS(kSaldo,kBod,$B$2,kDesc,M${k}),IF(K${k}<>"",SUMIFS(kSaldo,kBod,$B$2,kCod,L${k}),0)))`),
+    f('D'+k,`IF(NOT(${ok}),"",IF(J${k}<>"",SUMIFS(kSaldo,kBod,$B$2,kEan,L${k}),IF(K${k}<>"",SUMIFS(kSaldo,kBod,$B$2,kCod,INDEX(kCod,K${k})),0)))`),
     f('E'+k,`CONTEO!B${i+2}`),
     f('F'+k,`IF(NOT(${ok}),"",E${k}-D${k})`),
     f('G'+k,`IF(NOT(${ok}),"",IF(${nd},"NO ESTA EN KARDEX",IF(F${k}=0,"OK",IF(F${k}<0,"FALTANTE","SOBRANTE"))))`,0,1),
-    f('H'+k,`IF(NOT(${ok}),"",IF(J${k}="","",IF(COUNTIFS(kBod,$B$2,kDesc,M${k},kSaldo,"<>0")>1,"Varios codigos con saldo y el mismo EAN: se sumaron","")))`,0,1),
-    ...(full?[t('I'+k,[[...r.z].join(', '),[...r.p].join(', ')].filter(Boolean).join(' · '))]:[]),
-    f('J'+k,`IFERROR(MATCH(M${k},kDesc,0),"")`),
-    f('K'+k,`IF(J${k}<>"","",IFERROR(MATCH(L${k},kCod,0),""))`),
-    f('L'+k,`IF(OR(ISNUMBER(MATCH(IF(LEN(A${k})=13,A${k}&"*",A${k}&" *"),kDesc,0)),ISNUMBER(MATCH(A${k},kCod,0)),LEFT(A${k},1)<>"0"),A${k},MID(A${k},2,40))`,0,1),
-    f('M'+k,`IF(LEN(L${k})=13,L${k}&"*",L${k}&" *")`,0,1)])}));
+    f('H'+k,`IF(NOT(${ok}),"",IF(J${k}="","",IF(COUNTIFS(kBod,$B$2,kEan,L${k},kSaldo,"<>0")>1,"Varios codigos con saldo y el mismo EAN: se sumaron","")))`,0,1),
+    f('J'+k,`IFERROR(MATCH(A${k},kEan,0),IFERROR(IF(LEN(A${k})=12,MATCH("0"&A${k},kEan,0),NA()),IFERROR(IF(LEFT(A${k},1)="0",MATCH(MID(A${k},2,40),kEan,0),NA()),IFERROR(IF(LEN(A${k})>13,MATCH(LEFT(A${k},13),kEan,0),NA()),""))))`),
+    f('K'+k,`IF(J${k}<>"","",IFERROR(MATCH(A${k},kCod,0),""))`),
+    f('L'+k,`IF(J${k}<>"",INDEX(kEan,J${k}),A${k})`,0,1)]))});
   const cf=(txt,id,pr)=>`<cfRule type="cellIs" dxfId="${id}" priority="${pr}" operator="equal"><formula>"${txt}"</formula></cfRule>`;
   const difX=`<autoFilter ref="A7:H${fin}"/><mergeCells count="2"><mergeCell ref="A1:H1"/><mergeCell ref="A3:H3"/></mergeCells><conditionalFormatting sqref="G${ini}:G${fin}">${cf('FALTANTE',0,1)}${cf('SOBRANTE',1,2)}${cf('NO ESTA EN KARDEX',1,3)}${cf('OK',2,4)}</conditionalFormatting>`;
   // VERIFICAR UNIDADES: productos con una sola unidad que no se pistolearon (los que más fácil se pierden)
@@ -4805,12 +4822,12 @@ function invLibro(c){
     row(2,[f('A2',`IF(LEFT(DIFERENCIAS!$A$3,5)<>"LISTO",DIFERENCIAS!$A$3,IF(MAX(AUX!$A:$A)>${INV_MAXN},"ATENCION: hay mas de ${INV_MAXN}; solo se listan los primeros",MAX(AUX!$A:$A)&" productos. No entran en la conciliacion; marca SI o NO."))`,0,1)]),
     row(4,['Código Kardex','Código de barras','Descripción','Saldo sistema','¿Está? (SI/NO)','Observación'].map((v,i)=>t(colL(i)+4,v,1)))];
   for(let i=1;i<=INV_MAXN;i++){const k=i+4,g=`$H${k}=""`;np.push(row(k,[
-    f('A'+k,`IF(${g},"",INDEX(kCod,$H${k}))`,0,1),f('B'+k,`IF(${g},"",LEFT(TRIM(C${k}),FIND(" ",TRIM(C${k})&" ")-1))`,0,1),
+    f('A'+k,`IF(${g},"",INDEX(kCod,$H${k}))`,0,1),f('B'+k,`IF(${g},"",INDEX(kEan,$H${k}))`,0,1),
     f('C'+k,`IF(${g},"",INDEX(kDesc,$H${k}))`,0,1),f('D'+k,`IF(${g},"",INDEX(kSaldo,$H${k}))`),
     f('H'+k,`IFERROR(MATCH(${i},AUX!$A$1:$A$${INV_MAXK+1},0),"")`)]))}
   // AUX: numera las filas del Kardex de la tienda con saldo que no se contaron
   // Sin fórmulas compartidas ni referencias directas a otras hojas: Excel «repara» y borra la fórmula compartida que apunta a otra hoja
-  const celda=col=>`INDEX(kTodo,#,$C$${col})`,tok=`LEFT(TRIM(${celda(2)}),FIND(" ",TRIM(${celda(2)})&" ")-1)`,L='kLeidos';
+  const celda=col=>`INDEX(kTodo,#,$C$${col})`,tok='E#',L='kLeidos';
   const fa=xmlEsc(`N(A@)+IFERROR(IF(${celda(4)}=kTienda,IF(N(${celda(3)})=1,IF(OR(ISNUMBER(MATCH(${tok},${L},0)),ISNUMBER(MATCH("0"&${tok},${L},0)),ISNUMBER(MATCH(TRIM(${celda(1)}),${L},0)),ISNUMBER(MATCH(LEFT(${tok},13),${L},0))),0,1),0),0),0)`).split('#');
   const heads=['Codigo','Descripcion','Saldo','Bodega'],aux=[];
   const fb=xmlEsc(`N(B@)+IFERROR(IF(AND(${celda(4)}=kTienda,N(${celda(3)})<>0),1,0),0)`).split('#');
@@ -4819,33 +4836,39 @@ function invLibro(c){
     if(k<=4)cs.push(f('C'+k,`MATCH("${heads[k-1]}",KARDEX!$A$1:$AF$1,0)`));
     if(full&&k===1)cs.push(f('D1',`B${INV_MAXK+1}`));
     if(full&&k===5)cs.push(f('C5',`IFERROR(MATCH("Marca",KARDEX!$A$1:$AF$1,0),"")`));
+    // E = código de barras del Kardex sin espacios (algunos vienen partidos: «786213 4630989 …»), F/G/H = pasos del cálculo
+    const Fk=`F${k}`,Gk=`G${k}`,Hk=`H${k}`;
+    cs.push(f('E'+k,`IF(${Fk}="","",IF(IFERROR(TEXT(--${Gk},REPT("0",LEN(${Gk})))=${Gk},FALSE),IF(LEN(${Gk})<12,IF(AND(LEN(${Hk})=13,IFERROR(TEXT(--${Hk},REPT("0",13))=${Hk},FALSE)),${Hk},${Gk}),${Gk}),IF(AND(LEN(${Gk})>13,IFERROR(TEXT(--LEFT(${Gk},13),REPT("0",13))=LEFT(${Gk},13),FALSE)),LEFT(${Gk},13),${Gk})))`,0,1),
+      f('F'+k,`IFERROR(TRIM(INDEX(kTodo,${k},$C$2)),"")`,0,1),
+      f('G'+k,`LEFT(${Fk},FIND(" ",${Fk}&" ")-1)`,0,1),
+      f('H'+k,`LEFT(SUBSTITUTE(LEFT(${Fk},24)," ",""),13)`,0,1));
     aux.push(row(k,cs))}
   // INVENTARIO: todos los productos del Kardex de la tienda; lo que nadie pistoleó queda en cero (FALTA)
   const CA=`CONTEO!$A$2:$A$${Math.max(N,1)+1}`,CB=`CONTEO!$B$2:$B$${Math.max(N,1)+1}`,cnt=x=>`SUMPRODUCT((${CA}=${x})*${CB})`,finC=7+INV_MAXC,lins=(c.lineas||[]).slice(0,32);
   const invS=!full?[]:[
     row(1,[t('A1',`INVENTARIO COMPLETO · ${c.tienda} · ${fmtLocal(c.inicio)}`,3)]),
-    row(2,[t('A2','Lista los productos con saldo en el Kardex de esta tienda. Lo que nadie pistoleó queda como FALTA (un sobrante sin saldo sale en la hoja DIFERENCIAS). En «Novedad» escribe faltante, mal estado (con PDC), cruce, etc.',1)]),
+    row(2,[t('A2','Lista los productos con saldo en el Kardex de esta tienda; lo que nadie pistoleó queda como FALTA. Puedes corregir aquí el Conteo y escribir la Novedad (faltante, mal estado con PDC, cruce…): la hoja DIFERENCIAS se actualiza sola.',1)]),
     row(3,[f('A3',`IF(LEFT(DIFERENCIAS!$A$3,5)<>"LISTO",DIFERENCIAS!$A$3,IF(AUX!$D$1>${INV_MAXC},"ATENCION: la tienda tiene "&AUX!$D$1&" productos; solo se listan los primeros ${INV_MAXC}","LISTO: "&AUX!$D$1&" productos del Kardex"))`,3,1)]),
     row(4,[t('A4','Cuadra:',1),f('B4',`COUNTIF($G$8:$G$${finC},"CUADRA")`),t('C4','Sobra:',1),f('D4',`COUNTIF($G$8:$G$${finC},"SOBRA")`),t('E4','Falta:',1),f('F4',`COUNTIF($G$8:$G$${finC},"FALTA")`)]),
     row(5,[t('A5','Saldo del sistema:',1),f('B5',`SUM($D$8:$D$${finC})`),t('C5','Contado:',1),f('D5',`SUM($E$8:$E$${finC})`),t('E5','Unidades en falta:',1),f('F5',`-SUMIF($F$8:$F$${finC},"<0")`),t('G5','Unidades sobrantes:',1),f('H5',`SUMIF($F$8:$F$${finC},">0")`)]),
-    row(7,['Marca','Código','Descripción','Saldo','Conteo','Diferencia','Resultado','Responsable','Novedad'].map((v,i)=>t(colL(i)+7,v,1)).concat([t('M7','Línea',1),t('N7','Responsable',1)]))];
+    row(7,[...['Marca','Código','Descripción','Saldo','Conteo','Diferencia','Resultado','Responsable','Novedad'].map((v,i)=>t(colL(i)+7,v,1)),n('L7',0),t('M7','Línea',1),t('N7','Responsable',1)])];
   if(full)for(let i=1;i<=INV_MAXC;i++){const k=i+7,e=`J${k}=""`,cs=[
     f('A'+k,`IF(${e},"",IFERROR(INDEX(kMarca,J${k})&"",""))`,0,1),f('B'+k,`IF(${e},"",INDEX(kCod,J${k}))`,0,1),f('C'+k,`IF(${e},"",INDEX(kDesc,J${k}))`,0,1),f('D'+k,`IF(${e},"",INDEX(kSaldo,J${k}))`),
     f('E'+k,`IF(${e},"",${cnt('K'+k)}+IF(LEN(K${k})=12,${cnt('"0"&K'+k)},0)+IF(AND(LEN(K${k})=13,LEFT(K${k},1)="0"),${cnt('MID(K'+k+',2,40)')},0)+IF(LEN(K${k})>13,${cnt('LEFT(K'+k+',13)')},0)+IF(K${k}=TRIM(B${k}),0,${cnt('TRIM(B'+k+')')}))`),
     f('F'+k,`IF(${e},"",E${k}-D${k})`),f('G'+k,`IF(${e},"",IF(F${k}=0,"CUADRA",IF(F${k}<0,"FALTA","SOBRA")))`,0,1),f('H'+k,`IF(${e},"",IFERROR(VLOOKUP(TRIM(A${k}),kLin,2,0)&"",""))`,0,1),
-    f('J'+k,`IF(LEFT(DIFERENCIAS!$A$3,5)<>"LISTO","",IF(${i}>AUX!$D$1,"",MATCH(${i-1},AUX!$B$1:$B$${INV_MAXK+1},1)+1))`),f('K'+k,`IF(${e},"",LEFT(TRIM(C${k}),FIND(" ",TRIM(C${k})&" ")-1))`,0,1)];
+    f('J'+k,`IF(LEFT(DIFERENCIAS!$A$3,5)<>"LISTO","",IF(${i}>AUX!$D$1,"",MATCH(${i-1},AUX!$B$1:$B$${INV_MAXK+1},1)+1))`),f('K'+k,`IF(${e},"",INDEX(kEan,J${k}))`,0,1),f('L'+k,`N(L${k-1})+IF(AND(J${k}<>"",G${k}<>"CUADRA"),1,0)`)];
     if(i<=lins.length)cs.push(t('M'+k,String(lins[i-1].marca).trim()),t('N'+k,lins[i-1].nom||''));
     invS.push(row(k,cs))}
   const invX=`<autoFilter ref="A7:I${finC}"/><mergeCells count="3"><mergeCell ref="A1:I1"/><mergeCell ref="A2:I2"/><mergeCell ref="A3:I3"/></mergeCells><conditionalFormatting sqref="G8:G${finC}">${cf('FALTA',0,1)}${cf('SOBRA',1,2)}${cf('CUADRA',2,3)}</conditionalFormatting>`;
   const NOMS=['KARDEX',...(full?['INVENTARIO']:[]),'DIFERENCIAS','VERIFICAR UNIDADES','CONTEO','AUX'];
-  const HOJAS=[hoja([]),...(full?[hoja(invS,{cols:anchos([16,16,62,10,10,11,12,26,40,3,-8,-8,3,22]),freeze:7,extra:invX})]:[]),hoja(dif,{cols:anchos([22,14,62,13,10,11,20,40,full?34:3,-8,-8,-8,-8]),freeze:7,extra:difX}),hoja(np,{cols:anchos([16,18,70,13,16,30,3,-8]),freeze:4}),hoja(conteo,{cols:anchos(full?[22,10,30,22,28,28]:[22,10,30,22]),freeze:1}),hoja(aux)];
+  const HOJAS=[hoja([]),...(full?[hoja(invS,{cols:anchos([16,16,62,10,10,11,12,26,40,3,-8,-8,3,22]),freeze:7,extra:invX})]:[]),hoja(dif,{cols:anchos([22,14,62,13,10,11,20,40,full?34:3,-8,-8,-8,-8]),freeze:7,extra:difX}),hoja(np,{cols:anchos([16,18,70,13,16,30,3,-8]),freeze:4}),hoja(conteo,{cols:anchos(full?[22,10,30,22,28,28,-8,-8,-8]:[22,10,30,22]),freeze:1}),hoja(aux)];
   const rk=col=>`INDEX(KARDEX!$A$1:$AF$${INV_MAXK+1},0,AUX!$C$${col})`;
   const X='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>',R='http://schemas.openxmlformats.org/officeDocument/2006/relationships',S='http://schemas.openxmlformats.org/spreadsheetml/2006/main';
   const fill=c=>`<fill><patternFill patternType="solid"><fgColor rgb="${c}"/><bgColor rgb="${c}"/></patternFill></fill>`;
   return[
     {name:'[Content_Types].xml',data:X+`<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>${HOJAS.map((h,i)=>`<Override PartName="/xl/worksheets/sheet${i+1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join('')}</Types>`},
     {name:'_rels/.rels',data:X+`<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="${R}/officeDocument" Target="xl/workbook.xml"/></Relationships>`},
-    {name:'xl/workbook.xml',data:X+`<workbook xmlns="${S}" xmlns:r="${R}"><bookViews><workbookView activeTab="0"/></bookViews><sheets>${NOMS.map((h,i)=>`<sheet name="${h}" sheetId="${i+1}"${h==='AUX'?' state="hidden"':''} r:id="rId${i+1}"/>`).join('')}</sheets><definedNames><definedName name="kBod">${rk(4)}</definedName><definedName name="kCod">${rk(1)}</definedName><definedName name="kDesc">${rk(2)}</definedName><definedName name="kSaldo">${rk(3)}</definedName><definedName name="kTienda">DIFERENCIAS!$B$2</definedName><definedName name="kLeidos">CONTEO!$A$2:$A$${Math.max(N,1)+1}</definedName><definedName name="kTodo">KARDEX!$A$1:$AF$${INV_MAXK+1}</definedName>${full?`<definedName name="kMarca">INDEX(KARDEX!$A$1:$AF$${INV_MAXK+1},0,AUX!$C$5)</definedName><definedName name="kLin">INVENTARIO!$M$8:$N$${7+INV_MAXC}</definedName>`:''}</definedNames><calcPr calcId="191029" fullCalcOnLoad="1"/></workbook>`},
+    {name:'xl/workbook.xml',data:X+`<workbook xmlns="${S}" xmlns:r="${R}"><bookViews><workbookView activeTab="0"/></bookViews><sheets>${NOMS.map((h,i)=>`<sheet name="${h}" sheetId="${i+1}"${h==='AUX'?' state="hidden"':''} r:id="rId${i+1}"/>`).join('')}</sheets><definedNames><definedName name="kBod">${rk(4)}</definedName><definedName name="kCod">${rk(1)}</definedName><definedName name="kDesc">${rk(2)}</definedName><definedName name="kSaldo">${rk(3)}</definedName><definedName name="kTienda">DIFERENCIAS!$B$2</definedName><definedName name="kLeidos">CONTEO!$A$2:$A$${Math.max(N,1)+1}</definedName><definedName name="kEan">AUX!$E$1:$E$${INV_MAXK+1}</definedName><definedName name="kTodo">KARDEX!$A$1:$AF$${INV_MAXK+1}</definedName>${full?`<definedName name="kMarca">INDEX(KARDEX!$A$1:$AF$${INV_MAXK+1},0,AUX!$C$5)</definedName><definedName name="kLin">INVENTARIO!$M$8:$N$${7+INV_MAXC}</definedName>`:''}</definedNames><calcPr calcId="191029" fullCalcOnLoad="1"/></workbook>`},
     {name:'xl/_rels/workbook.xml.rels',data:X+`<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${HOJAS.map((h,i)=>`<Relationship Id="rId${i+1}" Type="${R}/worksheet" Target="worksheets/sheet${i+1}.xml"/>`).join('')}<Relationship Id="rId9" Type="${R}/styles" Target="styles.xml"/></Relationships>`},
     {name:'xl/styles.xml',data:X+`<styleSheet xmlns="${S}"><fonts count="3"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="13"/><name val="Calibri"/></font></fonts><fills count="4"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill>${fill('FFD9F99D')}${fill('FFFEF08A')}</fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="5"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1"/><xf numFmtId="49" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="0" fontId="2" fillId="0" borderId="0" xfId="0" applyFont="1"/><xf numFmtId="49" fontId="1" fillId="3" borderId="0" xfId="0" applyFont="1" applyFill="1" applyNumberFormat="1"/></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles><dxfs count="3">${['FFFECACA','FFFEF08A','FFD9F99D'].map(c=>`<dxf>${fill(c)}</dxf>`).join('')}</dxfs></styleSheet>`},
     ...HOJAS.map((h,i)=>({name:`xl/worksheets/sheet${i+1}.xml`,data:h}))];
