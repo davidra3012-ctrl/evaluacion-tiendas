@@ -213,8 +213,8 @@ function fmtF(d){if(!d)return'';const [y,m,dd]=String(d).split('-').map(Number);
 function fmtT(t){if(!t)return'';return new Date(t).toLocaleString('es-EC',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'})}
 function telWA(c){let d=String(c||'').replace(/\D/g,'');if(!d)return'';if(d.startsWith('593'))return d;if(d.startsWith('0'))d=d.slice(1);return '593'+d}
 function wa(persona,texto){const n=telWA(persona.celular);const u=(n?'https://wa.me/'+n:'https://wa.me/')+'?text='+encodeURIComponent(texto);window.open(u,'_blank')}
-function msgEnlace(p){return `Hola ${p.nombre.split(' ')[0]} 🎁 Este es tu enlace PERSONAL del amigo secreto Warenhaus. Entra, escribe qué te gustaría recibir y, cuando se haga el sorteo, vuelve a entrar para girar la ruleta. No lo compartas: es solo tuyo.\n${enlace(p.token)}`}
-function msgRecordar(p,fase){return fase==='sorteado'?`Hola ${p.nombre.split(' ')[0]} 🎡 Ya se hizo el sorteo del amigo secreto. Entra a tu enlace personal y gira la ruleta para saber a quién le toca regalar:\n${enlace(p.token)}`:`Hola ${p.nombre.split(' ')[0]} 🎁 Aún falta que escribas qué te gustaría recibir en el amigo secreto. Entra a tu enlace personal y escríbelo:\n${enlace(p.token)}`}
+function msgEnlace(p){return `Hola ${p.nombre.split(' ')[0]} 🎁 Este es tu enlace PERSONAL del amigo secreto Warenhaus. Entra, escribe qué te gustaría recibir y gira la ruleta para saber a quién le toca regalarle. No lo compartas: es solo tuyo.\n${enlace(p.token)}`}
+function msgRecordar(p,fase){return fase==='sorteado'?`Hola ${p.nombre.split(' ')[0]} 🎡 Ya se hizo el sorteo del amigo secreto. Entra a tu enlace personal y gira la ruleta para saber a quién le toca regalar:\n${enlace(p.token)}`:`Hola ${p.nombre.split(' ')[0]} 🎁 Aún no has entrado al amigo secreto. Abre tu enlace personal, escribe qué te gustaría recibir y gira la ruleta:\n${enlace(p.token)}`}
 async function copiar(t){try{await navigator.clipboard.writeText(t);toast('Enlace copiado')}catch(e){window.prompt('Copia el enlace:',t)}}
 function csv(nombre,filas){
   const q=v=>'"'+String(v==null?'':v).replace(/"/g,'""')+'"';
@@ -265,13 +265,14 @@ function vistaAmigo(){
   for(const e of evs){
     const info=[e.valor_regalo?`💰 Valor del regalo: <b>${esc(e.valor_regalo)}</b>`:'',e.fecha_cena?`🍽 Cena: <b>${esc(fmtF(e.fecha_cena))}</b>${e.lugar?' · '+esc(e.lugar):''}`:''].filter(Boolean).join('<br>');
     h+=`<div class="card" id="ev-${e.id}"><div class="row" style="justify-content:space-between"><h2>${esc(e.nombre)}</h2><span class="chip ${e.estado==='sorteado'?'ok':'warn'}">${e.estado==='sorteado'?'Sorteo realizado':'Esperando el sorteo'}</span></div>${info?`<p class="sm" style="margin:2px 0 8px">${info}</p>`:''}`;
+    const caja=`<label>¿Qué te gustaría recibir?</label><textarea id="d-${e.id}" maxlength="600" placeholder="Cuéntale a tu amigo secreto qué te gustaría recibir: gustos, colores, tallas, cosas que te encantan…">${esc(e.deseo||'')}</textarea>
+      <div class="row" style="margin-top:8px"><button class="btn" data-act="deseo" data-ev="${e.id}">${e.deseo?'Guardar cambios':'Guardar mi deseo'}</button>${e.deseo?'<span class="chip ok">✔ Deseo guardado</span>':'<span class="chip bad">Falta escribirlo</span>'}</div>`;
     if(e.estado==='abierto'){
-      h+=`<label>¿Qué te gustaría recibir?</label><textarea id="d-${e.id}" maxlength="600" placeholder="Cuéntale a tu amigo secreto qué te gustaría recibir: gustos, colores, tallas, cosas que te encantan…">${esc(e.deseo||'')}</textarea>
-      <div class="row" style="margin-top:8px"><button class="btn" data-act="deseo" data-ev="${e.id}">${e.deseo?'Guardar cambios':'Guardar mi deseo'}</button>${e.deseo?'<span class="chip ok">✔ Deseo guardado</span>':'<span class="chip bad">Falta escribirlo</span>'}</div>
-      <p class="mut sm" style="margin:8px 0 0">Esto lo leerá la persona a la que le toque regalarte. Puedes cambiarlo hasta que se haga el sorteo. Cuando se realice, vuelve a entrar a este enlace para girar la ruleta.</p>`;
+      h+=caja+`<p class="mut sm" style="margin:8px 0 0">Esto lo leerá la persona a la que le toque regalarte. Puedes cambiarlo cuando quieras. Cuando se haga el sorteo, vuelve a entrar a este enlace para girar la ruleta.</p>`;
     }else if(!e.visto){
-      h+=`<div id="rul-${e.id}"><p>🎉 ¡Ya se hizo el sorteo! Gira la ruleta para saber a quién le toca regalarle.</p><button class="btn big" data-act="girar" data-ev="${e.id}">🎡 Girar la ruleta</button></div>`;
-    }else h+=revelado(e);
+      if(!e.deseo)h+=`<p>🎉 ¡Ya se hizo el sorteo! Primero cuéntale a tu amigo secreto qué te gustaría recibir; al guardarlo podrás girar la ruleta.</p>`+caja;
+      else h+=`<div id="rul-${e.id}"><p>🎉 ¡Ya se hizo el sorteo! Gira la ruleta para saber a quién le toca regalarle.</p><button class="btn big" data-act="girar" data-ev="${e.id}">🎡 Girar la ruleta</button></div><details style="margin-top:12px"><summary class="mut sm">Cambiar lo que escribí</summary>${caja}</details>`;
+    }else h+=revelado(e)+`<details style="margin-top:12px"><summary class="mut sm">Cambiar lo que escribí para mi amigo secreto</summary>${caja}</details>`;
     h+='</div>';
   }
   $('#app').innerHTML=h;
@@ -281,7 +282,7 @@ function vistaAmigo(){
 function revelado(e){
   const r=e.receptor;if(!r)return'';
   return `<div class="reveal"><div class="mut">🤫 Tu amigo secreto es</div><div class="nom">${esc(r.nombre)}</div><div class="mut">${esc(r.grupo||'')}</div>
-  <div class="deseo"><b>Lo que le gustaría recibir:</b><br>${esc(r.deseo||'(no escribió nada)')}</div>
+  <div class="deseo"><b>Lo que le gustaría recibir:</b><br>${r.deseo?esc(r.deseo):'<span class="mut">Todavía no lo escribe. Vuelve a entrar a tu enlace en unos días y aparecerá aquí.</span>'}</div>
   <p class="sm mut" style="margin:0">Este resultado es definitivo y solo lo ves tú. ${e.valor_regalo?'Valor del regalo: <b>'+esc(e.valor_regalo)+'</b>. ':''}${e.fecha_cena?'Se entrega en la cena del <b>'+esc(fmtF(e.fecha_cena))+'</b>.':''}</p></div>`;
 }
 async function guardarDeseo(ev){
@@ -470,7 +471,7 @@ function subSorteo(){
       h+=`<p class="sm">Sorteo realizado el ${esc(fmtT(e.sorteado_en))}. El resultado está guardado y cada persona lo ve con su enlace. Míralo completo en <b>Registro</b>.</p><button class="btn sec xs" data-reini="${e.id}">Reiniciar sorteo (con motivo)</button>`;
     }else{
       h+=`<p class="sm" style="margin:0 0 6px"><b>${pa.length}</b> participantes · deseos escritos: <b>${pa.length-sin.length}</b>${sin.length?` · <span style="color:var(--bad)">faltan ${sin.length}</span>`:' ✔'}</p>`;
-      if(sin.length)h+=`<div class="sm" style="color:var(--bad);margin-bottom:6px">Sin deseo: ${sin.slice(0,25).map(o=>esc(o.p.nombre)).join(', ')}${sin.length>25?'…':''}</div><label class="row" style="font-weight:400"><input type="checkbox" data-sd="${e.id}" style="width:auto" ${S.sinDeseo[e.id]?'checked':''}> Sortear aunque falten deseos (no recomendado)</label>`;
+      if(sin.length)h+=`<div class="sm" style="margin-bottom:6px">Sin deseo todavía: ${sin.slice(0,25).map(o=>esc(o.p.nombre)).join(', ')}${sin.length>25?'…':''}. No hace falta esperarlos: cada persona escribe su deseo y gira la ruleta en una sola visita, y quien le toque regalarle verá su deseo cuando lo escriba.</div>`;
       h+=`<div class="row" style="margin-top:8px"><button class="btn" data-pre="${e.id}" ${pa.length<3?'disabled':''}>🎲 Sortear (vista previa)</button></div>`;
       const pr=S.pre[e.id];
       if(pr){
@@ -497,7 +498,7 @@ function subSorteo(){
   document.querySelectorAll('[data-save]').forEach(b=>b.onclick=async()=>{
     const ev=b.dataset.save,pr=S.pre[ev];
     const c=await confirmar('Guardar el sorteo',`Se guardará el sorteo de <b>${esc(nomEv(ev))}</b> con <b>${pr.res.pares.length}</b> participantes. La lista se cierra y <b>no se puede repetir</b> (solo reiniciar con motivo).`,'Sí, guardar');if(!c)return;
-    try{await hacer('super_guardar_sorteo',{p_token:TOKEN,p_evento:ev,p_pares:pr.res.pares,p_permitir_sin_deseo:!!S.sinDeseo[ev]},'✔ Sorteo guardado');delete S.pre[ev];await cargarPanel();S.sub='registro';render()}catch(e){}
+    try{await hacer('super_guardar_sorteo',{p_token:TOKEN,p_evento:ev,p_pares:pr.res.pares,p_permitir_sin_deseo:true},'✔ Sorteo guardado');delete S.pre[ev];await cargarPanel();S.sub='registro';render()}catch(e){}
   });
   document.querySelectorAll('[data-reini]').forEach(b=>b.onclick=async()=>{
     const ev=b.dataset.reini;const ya=sp.participaciones.filter(x=>x.evento===ev&&x.visto).length;
