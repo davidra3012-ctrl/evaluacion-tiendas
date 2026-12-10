@@ -222,7 +222,7 @@ nav.tabs button{font-size:12px;line-height:1.25;padding:8px 2px}
 <body>
 <div id="bRespaldo" class="hidden no-print" style="position:fixed;left:12px;right:12px;bottom:14px;z-index:60;background:#1f2a1f;color:#fff;border-radius:14px;padding:12px 14px;font-size:14px;box-shadow:0 6px 20px rgba(0,0,0,.25);cursor:pointer;max-width:620px;margin:auto"></div>
 <header class="top">
-  <div><div class="brand">Gestión Tiendas</div><div class="sub"><span id="hdrSub">Evaluación de Administradores de Tienda</span> · <b>v70</b></div></div>
+  <div><div class="brand">Gestión Tiendas</div><div class="sub"><span id="hdrSub">Evaluación de Administradores de Tienda</span> · <b>v71</b></div></div>
   <div class="sp"></div>
   <button id="btnCel" title="Abrir en celular">📱 Celular</button>
 </header>
@@ -258,7 +258,7 @@ nav.tabs button{font-size:12px;line-height:1.25;padding:8px 2px}
   <button class="tile" data-ir="inc" id="tileInc"><span class="ti">📋</span><b>Incidencias</b><span>Seguimiento del personal (capacitación, feedback, one-to-one, roleplay, llamados) e incidencias de la tienda.</span></button>
   <button class="tile" data-ir="hor" id="tileHor"><span class="ti">🗓️</span><b>Horarios</b><span>Horario mensual del personal, 40 horas semanales, días libres y alertas de apertura y cierre. En prueba.</span></button>
   <button class="tile" data-ir="pare" id="tilePare"><span class="ti">⏱️</span><b>Pare técnico</b><span>Metas de venta por corte de cada vendedor, cierre, deuda acumulada y reporte de cumplimiento.</span></button>
-  <button class="tile" data-ir="amigo" id="tileAmigo"><span class="ti">🎁</span><b>Amigo secreto</b><span>Dinámica de fin de año: tu enlace, el avance de tu equipo y el sorteo por ciudad (Quito y Guayaquil).</span></button>
+  <button class="tile" data-ir="amigo" id="tileAmigo"><span class="ti">🎁</span><b>Amigo secreto</b><span>Tu enlace personal, el avance de tu equipo y el sorteo por ciudad (Quito y Guayaquil).</span></button>
   </div>
 </section>
 <section id="view-hor" class="hidden"><div id="horBody"></div></section>
@@ -3855,7 +3855,7 @@ async function aplicarBorrados(tree,repo){const it=tree.find(x=>x.path===BORR_PA
   try{const g=await gh('/git/blobs/'+it.sha,null,repo);if(!g.ok)return;const o=JSON.parse(utf8b64((await g.json()).content)),ids=o.ids||[];BORRADOS=new Set(ids);BORR_T=o.t||{};await kvSet('borrados',ids);await kvSet('borradosT',BORR_T);await kvSet('borradosSha',it.sha);
     for(const e of await idbAll())if(estaBorrado(e))await idbDel(e.id)}catch(e){}}
 // ---------------- Señal de sincronización de cada usuario ----------------
-let TREE0=[],ESTADOS={};const VERSION_APP='v70';
+let TREE0=[],ESTADOS={};const VERSION_APP='v71';
 async function senalSync(tree){
   const s=getSes();if(!s||!s.usuario)return;
   const todos=await idbAll();const mios=visibles(todos);const pend=todos.filter(e=>!e._sync).length;
