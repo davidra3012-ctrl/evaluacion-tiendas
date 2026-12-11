@@ -222,7 +222,7 @@ nav.tabs button{font-size:12px;line-height:1.25;padding:8px 2px}
 <body>
 <div id="bRespaldo" class="hidden no-print" style="position:fixed;left:12px;right:12px;bottom:14px;z-index:60;background:#1f2a1f;color:#fff;border-radius:14px;padding:12px 14px;font-size:14px;box-shadow:0 6px 20px rgba(0,0,0,.25);cursor:pointer;max-width:620px;margin:auto"></div>
 <header class="top">
-  <div><div class="brand">Gestión Tiendas</div><div class="sub"><span id="hdrSub">Evaluación de Administradores de Tienda</span> · <b>v74</b></div></div>
+  <div><div class="brand">Gestión Tiendas</div><div class="sub"><span id="hdrSub">Evaluación de Administradores de Tienda</span> · <b>v75</b></div></div>
   <div class="sp"></div>
   <button id="btnCel" title="Abrir en celular">📱 Celular</button>
 </header>
@@ -3869,7 +3869,7 @@ async function aplicarBorrados(tree,repo){const it=tree.find(x=>x.path===BORR_PA
   try{const g=await gh('/git/blobs/'+it.sha,null,repo);if(!g.ok)return;const o=JSON.parse(utf8b64((await g.json()).content)),ids=o.ids||[];BORRADOS=new Set(ids);BORR_T=o.t||{};await kvSet('borrados',ids);await kvSet('borradosT',BORR_T);await kvSet('borradosSha',it.sha);
     for(const e of await idbAll())if(estaBorrado(e))await idbDel(e.id)}catch(e){}}
 // ---------------- Señal de sincronización de cada usuario ----------------
-let TREE0=[],ESTADOS={};const VERSION_APP='v74';
+let TREE0=[],ESTADOS={};const VERSION_APP='v75';
 async function senalSync(tree){
   const s=getSes();if(!s||!s.usuario)return;
   const todos=await idbAll();const mios=visibles(todos);const pend=todos.filter(e=>!e._sync).length;
@@ -4694,18 +4694,19 @@ async function invXlsxCat(file){
   const celdas=row=>{const o={};for(const m of row.matchAll(/<c r="([A-Z]+)\d+"([^>]*?)(?:\/>|>([\s\S]*?)<\/c>)/g)){const body=m[3];if(body===undefined)continue;const tm=/ t="(\w+)"/.exec(m[2]),t=tm?tm[1]:'';let v;
     if(t==='inlineStr'){v='';for(const q of body.matchAll(/<t[^>]*>([\s\S]*?)<\/t>/g))v+=q[1];v=invXmlDes(v)}else{const vm=/<v>([\s\S]*?)<\/v>/.exec(body);if(!vm)continue;v=t==='s'?ss[+vm[1]]:invXmlDes(vm[1])}o[m[1]]=v}return o};
   const hojas=Object.keys(E).filter(k=>/^xl\/worksheets\/sheet\d+\.xml$/.test(k)).sort((a,b)=>parseInt(a.match(/\d+/g).pop())-parseInt(b.match(/\d+/g).pop()));
+  const H_COD=['codigo','cod','cod.','sku','item','codigo articulo','codigo item','cod articulo','codigo producto'],H_DES=['descripcion','detalle','nombre','producto','nombre articulo','descripcion articulo','nombre producto'];let hdr0='';
   for(const nm of hojas){
     const rd=stream(E[nm]).getReader(),dec=new TextDecoder();let b2='',cols=null,filas=0;const out=[];let fin=false;
     while(!fin){const r=await rd.read();if(r.value)b2+=dec.decode(r.value,{stream:true});let i;
       while((i=b2.indexOf('</row>'))>=0){const row=b2.slice(0,i);b2=b2.slice(i+6);const rs=row.lastIndexOf('<row');if(rs<0)continue;const cs=celdas(row.slice(rs));
-        if(!cols){const f={};for(const k of Object.keys(cs)){const h=String(cs[k]).normalize('NFD').replace(/[̀-ͯ]/g,'').trim().toLowerCase();if(h==='codigo'||h==='descripcion'||h==='marca')f[h]=k}
-          if(f.codigo&&f.descripcion)cols=f;else if(++filas>30){fin=true;try{await rd.cancel()}catch(e){}break}continue}
+        if(!cols){const f={};for(const k of Object.keys(cs)){const h=String(cs[k]).normalize('NFD').replace(/[̀-ͯ]/g,'').trim().toLowerCase();const g=H_COD.includes(h)?'codigo':H_DES.includes(h)?'descripcion':h==='marca'?'marca':'';if(g&&!f[g])f[g]=k}
+          if(f.codigo&&f.descripcion)cols=f;else{if(!hdr0&&Object.keys(cs).length)hdr0=Object.values(cs).slice(0,30).join(', ');if(++filas>30){fin=true;try{await rd.cancel()}catch(e){}break}}continue}
         if(cs[cols.codigo]&&cs[cols.descripcion])out.push([cs[cols.codigo],cs[cols.descripcion],cols.marca?cs[cols.marca]:''])}
       if(r.done)break}
     if(cols&&out.length){const V=new Set(),L=[];
       for(const[c,d,m]of out){const cod=String(c).trim();if(!cod||V.has(cod))continue;V.add(cod);const[e,nom]=invEanDe(d);L.push([e,cod,nom.replace(/\s+/g,' ').slice(0,70),String(m||'').trim().slice(0,30)])}
       return L}}
-  throw new Error('No encontré las columnas «Codigo» y «Descripcion» en el Excel')}
+  throw new Error('No encontré las columnas del código y de la descripción del producto.'+(hdr0?' Columnas que tiene el archivo: '+hdr0:''))}
 function invCatArmar(L){const e=new Map(),c=new Map(),a=[];const norm=x=>String(x||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toUpperCase();
   for(const[ea,co,n,m]of L){const it={e:ea,c:co,n,m,h:norm(ea+' '+co+' '+n+' '+m)};a.push(it);if(ea&&!e.has(ea))e.set(ea,it);c.set(co.toUpperCase(),it)}return{e,c,a}}
 async function invCatCargar(S){try{const r=await idbGet('IVK-'+S.id);if(r&&!estaBorrado(r)&&r.l&&r.l.length)return invCatArmar(r.l)}catch(e){}return null}
@@ -4826,10 +4827,11 @@ async function invPintarSes(){
   if(INVSOLO()||!invRol()||INV.central){W.innerHTML='';return}
   const t=INV.t;if(!t){W.innerHTML='';return}
   const S=(await invSesiones(t))[0],abierta=S&&S.estado!=='cerrada';
+  if(abierta&&!S.zonas){S.zonas=true;await invGuardarSes(S)}
   if(!abierta){
-    W.innerHTML=`<div class="card"><h2>📋 Inventario de la semana</h2><p class="desc">Cuenta por <b>zonas</b> (cada asesor crea y cierra las suyas) o reparte líneas (marcas) entre los asesores de ${esc(t)}. Todo llega a un solo Excel.</p><button class="btn" style="width:100%" id="isNueva">➕ Nuevo inventario de la semana</button>${S?`<div style="margin-top:10px;border-top:1px solid #eee;padding-top:8px"><div class="desc">Último: ${fmtLocal(S.creada)} (cerrado)</div><button class="btn sec" id="isXlsOld">📥 Descargar su Excel</button></div>`:''}</div>`;
+    W.innerHTML=`<div class="card"><h2>📋 Inventario de la semana</h2><p class="desc">Se cuenta por <b>zonas</b>: cada asesor de ${esc(t)} crea, pistolea y cierra las suyas desde su celular, y todo llega a un solo Excel.</p><button class="btn" style="width:100%" id="isNueva">➕ Nuevo inventario de la semana</button>${S?`<div style="margin-top:10px;border-top:1px solid #eee;padding-top:8px"><div class="desc">Último: ${fmtLocal(S.creada)} (cerrado)</div><button class="btn sec" id="isXlsOld">📥 Descargar su Excel</button></div>`:''}</div>`;
     $('isNueva').onclick=async()=>{if(!await invAsegurarLlave())return;const d=new Date();
-      await invGuardarSes({id:`IVS-${limpio(t).replace(/\s/g,'')}-${d.getFullYear()}${pad(d.getMonth()+1)}${pad(d.getDate())}-${Math.random().toString(36).slice(2,5)}`,tipo:'invses',tienda:t,creada:d.toISOString(),entrega:invJueves().toISOString(),estado:'abierta',lineas:[],por:(getSes()||{}).nombre||'Administrador'});invPintarSes()};
+      await invGuardarSes({id:`IVS-${limpio(t).replace(/\s/g,'')}-${d.getFullYear()}${pad(d.getMonth()+1)}${pad(d.getDate())}-${Math.random().toString(36).slice(2,5)}`,tipo:'invses',tienda:t,creada:d.toISOString(),entrega:invJueves().toISOString(),estado:'abierta',lineas:[],zonas:true,por:(getSes()||{}).nombre||'Administrador'});invPintarSes()};
     if(S)$('isXlsOld').onclick=()=>invExcelC(S);return}
   const KT=await idbGet('IVK-'+S.id),C=await invConteos(S.id),ZR=[],P=[...buscarPersonas('',t,'colaborador'),...buscarPersonas('',t,'responsable')];
   C.forEach(r=>Object.entries(r.zs||{}).forEach(([k,v])=>ZR.push({k,por:r.por,u:(r.l||[]).reduce((a,x)=>a+(x.z===k?x.q:0),0),c:!!v.cerrada})));ZR.sort((a,b)=>parseInt(a.k.replace(/\D/g,''))-parseInt(b.k.replace(/\D/g,'')));
@@ -4840,16 +4842,12 @@ async function invPintarSes(){
     <label class="f">Fecha de entrega</label><input class="t" type="datetime-local" id="isEnt" value="${invLocalIn(S.entrega)}">
     <datalist id="isMarcas">${INV_MARCAS.map(m=>`<option value="${esc(m)}">`).join('')}</datalist>
     <div style="border:1px solid #d9e2c4;background:#f7fbe9;border-radius:10px;padding:10px;margin:10px 0 4px"><b>📦 Lista de productos para validar</b>
-    <div class="desc" style="margin:2px 0 6px">${KT&&!estaBorrado(KT)&&KT.l&&KT.l.length?`✅ ${KT.l.length} productos cargados. Al pistolear, la app muestra el nombre y avisa si el código no existe.`:'Sin cargar: la app no puede avisar cuando un código no existe.'}</div>
+    <div class="desc" style="margin:2px 0 6px">${KT&&!estaBorrado(KT)&&KT.l&&KT.l.length?`✅ ${KT.l.length} productos cargados. Al pistolear, la app muestra el nombre y avisa si el código no existe.<br><small>Esto es lo único que se guardó de cada producto, por ejemplo: ${esc((KT.l.find(x=>x[0])||KT.l[0]).filter(Boolean).join(' · '))}</small>`:'Sin cargar: la app no puede avisar cuando un código no existe.'}</div>
     <input type="file" id="isCatF" accept=".xlsx" style="display:none"><div class="row2"><button class="btn sec" id="isCatB">📂 Cargar Kardex</button><button class="btn sec" id="isCatQ">🗑️ Quitar lista</button></div>
     <p class="desc" style="margin:6px 0 0;font-size:12px">Elige el Excel del Kardex. Se lee en este equipo y SOLO se guarda código de barras, código interno, marca y nombre. No se leen costos, precios, saldos ni bodegas. Se cifra y se borra sola al cerrar el inventario.</p><div id="isCatMsg" class="desc"></div></div>
-    <div style="border:1px solid #fed7aa;background:#fff7ed;border-radius:10px;padding:10px;margin:10px 0 4px"><b>🗺️ Contar por zonas</b>
-    <div class="desc" style="margin:2px 0 6px">${S.zonas?'ACTIVADO: cada persona toca «Nueva zona», la app le da el número, lo escribe en un sticker, pistolea todo lo de esa zona, toca «Cerrar zona» y anota en el sticker las unidades.':'La app asigna el número de zona, el asesor lo escribe a mano en un sticker, pistolea la zona, la cierra y anota las unidades. Así se avanza por toda la exhibición.'}</div>
-    <button class="btn ${S.zonas?'sec':''}" style="width:100%" id="isModoZ">${S.zonas?'Volver a líneas por marca':'🗺️ Activar conteo por zonas'}</button>
-    ${S.zonas?`<button class="btn" style="width:100%;margin-top:6px" id="isZgo">▶️ Contar zonas yo (administradora)</button>${ZR.length?`<div style="margin-top:8px">${ZR.map(z=>`<div style="display:flex;justify-content:space-between;gap:8px;border-top:1px solid #eee;padding:6px 0;font-size:14px"><span><b>${esc(z.k)}</b> · ${esc(z.por)}</span><span>${z.u} u ${z.c?'✔':'(abierta)'}</span></div>`).join('')}</div>`:'<p class="desc" style="margin:6px 0 0">Todavía no hay zonas creadas.</p>'}`:''}</div>
-    ${S.zonas?'':`<label class="f" style="margin-top:10px">Líneas y asesores</label>
-    ${(S.lineas||[]).map((l,i)=>`<div style="display:flex;flex-wrap:wrap;gap:6px;border-top:1px solid #eee;padding:8px 0"><input class="t" data-lm="${i}" list="isMarcas" value="${esc(l.marca||'')}" placeholder="Línea o marca" style="flex:1 1 130px"><select class="t" data-lp="${i}" style="flex:1 1 150px"><option value="">— Asesor —</option>${P.map(p=>`<option value="${esc(p.id)}"${p.id===l.pid?' selected':''}>${esc(nomPer(p))}</option>`).join('')}</select><div class="desc" style="flex:1 1 100%;margin:0">${unid(l.marca)} unidades · ${cods(l.marca)} códigos</div><button class="btn sec" data-lqr="${i}">📱 QR</button><button class="btn sec" data-lgo="${i}">▶️ Pistolear</button><button class="btn danger" data-ldel="${i}">🗑️</button></div>`).join('')}
-    <button class="btn sec" style="width:100%;margin-top:6px" id="isAdd">➕ Agregar línea</button>`}
+    <div style="border:1px solid #fed7aa;background:#fff7ed;border-radius:10px;padding:10px;margin:10px 0 4px"><b>🗺️ Zonas</b>
+    <div class="desc" style="margin:2px 0 6px">Cada persona toca «Nueva zona»: la app le da el número, lo escribe en un sticker, pistolea todo lo de esa zona, toca «Cerrar zona» y anota en el sticker las unidades.</div>
+    <button class="btn" style="width:100%" id="isZgo">▶️ Contar zonas yo (administradora)</button>${ZR.length?`<div style="margin-top:8px">${ZR.map(z=>`<div style="display:flex;justify-content:space-between;gap:8px;border-top:1px solid #eee;padding:6px 0;font-size:14px"><span><b>${esc(z.k)}</b> · ${esc(z.por)}</span><span>${z.u} u ${z.c?'✔':'(abierta)'}</span></div>`).join('')}</div>`:'<p class="desc" style="margin:6px 0 0">Todavía no hay zonas creadas.</p>'}</div>
     <button class="btn sec" style="width:100%;margin-top:6px" id="isQRt">📱 QR de la tienda (cada asesor toca su nombre)</button>
     <div class="row2" style="margin-top:10px"><button class="btn sec" id="isAct">🔄 Actualizar</button><button class="btn" id="isXls">📤 Enviar Excel</button></div><div id="isXlsCaja"></div>
     <button class="btn danger" style="width:100%;margin-top:8px" id="isCerrar">🔒 Cerrar este inventario</button>
@@ -4860,10 +4858,8 @@ async function invPintarSes(){
   W.querySelectorAll('[data-lqr]').forEach(b=>b.onclick=()=>invQR(S,S.lineas[+b.dataset.lqr]));
   W.querySelectorAll('[data-lgo]').forEach(b=>b.onclick=()=>{const l=S.lineas[+b.dataset.lgo];if(!l.marca){toast('Escribe primero la línea');return}invAbrirC(S,l.pid,(getSes()||{}).nombre||l.nom||'Administrador',l.marca)});
   W.querySelectorAll('[data-ldel]').forEach(b=>b.onclick=async()=>{if(!confirm('¿Quitar esta línea?'))return;S.lineas.splice(+b.dataset.ldel,1);await invGuardarSes(S);invPintarSes()});
-  if($('isAdd'))$('isAdd').onclick=async()=>{S.lineas.push({id:Math.random().toString(36).slice(2,7),marca:'',pid:'',nom:''});await invGuardarSes(S);invPintarSes()};
   $('isQRt').onclick=()=>invQR(S,null);
-  $('isModoZ').onclick=async()=>{S.zonas=!S.zonas;await invGuardarSes(S);invPintarSes()};
-  if($('isZgo'))$('isZgo').onclick=()=>invAbrirC(S,'',(getSes()||{}).nombre||'Administrador','');
+  $('isZgo').onclick=()=>invAbrirC(S,'',(getSes()||{}).nombre||'Administrador','');
   $('isCatB').onclick=()=>$('isCatF').click();
   $('isCatF').onchange=async()=>{const f=$('isCatF').files[0];if(!f)return;const M=$('isCatMsg');M.textContent='⏳ Leyendo el Kardex… puede tardar unos segundos';
     try{if(!await invAsegurarLlave()){M.textContent='';return}const L=await invXlsxCat(f);if(!L.length)throw new Error('No encontré productos');await invCatGuardar(S,L);toast('✅ Lista cargada: '+L.length+' productos',4000);invPintarSes()}catch(e){M.textContent='✖ '+(e&&e.message||'No se pudo leer el archivo')}};
