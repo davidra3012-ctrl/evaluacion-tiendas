@@ -222,7 +222,7 @@ nav.tabs button{font-size:12px;line-height:1.25;padding:8px 2px}
 <body>
 <div id="bRespaldo" class="hidden no-print" style="position:fixed;left:12px;right:12px;bottom:14px;z-index:60;background:#1f2a1f;color:#fff;border-radius:14px;padding:12px 14px;font-size:14px;box-shadow:0 6px 20px rgba(0,0,0,.25);cursor:pointer;max-width:620px;margin:auto"></div>
 <header class="top">
-  <div><div class="brand">Gestión Tiendas</div><div class="sub"><span id="hdrSub">Evaluación de Administradores de Tienda</span> · <b>v75</b></div></div>
+  <div><div class="brand">Gestión Tiendas</div><div class="sub"><span id="hdrSub">Evaluación de Administradores de Tienda</span> · <b>v76</b></div></div>
   <div class="sp"></div>
   <button id="btnCel" title="Abrir en celular">📱 Celular</button>
 </header>
@@ -3869,7 +3869,7 @@ async function aplicarBorrados(tree,repo){const it=tree.find(x=>x.path===BORR_PA
   try{const g=await gh('/git/blobs/'+it.sha,null,repo);if(!g.ok)return;const o=JSON.parse(utf8b64((await g.json()).content)),ids=o.ids||[];BORRADOS=new Set(ids);BORR_T=o.t||{};await kvSet('borrados',ids);await kvSet('borradosT',BORR_T);await kvSet('borradosSha',it.sha);
     for(const e of await idbAll())if(estaBorrado(e))await idbDel(e.id)}catch(e){}}
 // ---------------- Señal de sincronización de cada usuario ----------------
-let TREE0=[],ESTADOS={};const VERSION_APP='v75';
+let TREE0=[],ESTADOS={};const VERSION_APP='v76';
 async function senalSync(tree){
   const s=getSes();if(!s||!s.usuario)return;
   const todos=await idbAll();const mios=visibles(todos);const pend=todos.filter(e=>!e._sync).length;
@@ -4709,9 +4709,11 @@ async function invXlsxCat(file){
   throw new Error('No encontré las columnas del código y de la descripción del producto.'+(hdr0?' Columnas que tiene el archivo: '+hdr0:''))}
 function invCatArmar(L){const e=new Map(),c=new Map(),a=[];const norm=x=>String(x||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toUpperCase();
   for(const[ea,co,n,m]of L){const it={e:ea,c:co,n,m,h:norm(ea+' '+co+' '+n+' '+m)};a.push(it);if(ea&&!e.has(ea))e.set(ea,it);c.set(co.toUpperCase(),it)}return{e,c,a}}
-async function invCatCargar(S){try{const r=await idbGet('IVK-'+S.id);if(r&&!estaBorrado(r)&&r.l&&r.l.length)return invCatArmar(r.l)}catch(e){}return null}
-async function invCatGuardar(S,L){const o={id:'IVK-'+S.id,tipo:'invcat',tienda:S.tienda,sesion:S.id,n:L.length,l:L,upd:Date.now(),creada:new Date().toISOString(),_sync:false};await idbPut(o);invProgramarSync(1500)}
-async function invCatQuitar(S){const r=await idbGet('IVK-'+S.id);if(r)await borrarRegistro(r)}
+const INV_CATID='IVK-LISTA',INV_CATMS=7*864e5;
+async function invCatVigente(){try{const r=await idbGet(INV_CATID);if(r&&!estaBorrado(r)&&r.l&&r.l.length&&Date.now()-(r.upd||0)<INV_CATMS)return r}catch(e){}return null}
+async function invCatCargar(S){const r=await invCatVigente();return r?invCatArmar(r.l):null}
+async function invCatGuardar(L){const o={id:INV_CATID,tipo:'invcat',tienda:'',n:L.length,l:L,upd:Date.now(),creada:new Date().toISOString(),por:(getSes()||{}).nombre||'',_sync:false};await idbPut(o);invProgramarSync(1500)}
+async function invCatQuitar(){const r=await idbGet(INV_CATID);if(r)await borrarRegistro(r)}
 // ---- Zonas: la app asigna el número; el asesor lo escribe a mano en un sticker, pistolea, cierra y anota las unidades ----
 const invUZ=(c,n)=>c.l.reduce((a,x)=>a+(x.z===n?x.q:0),0);
 async function invSigZona(){
@@ -4822,18 +4824,31 @@ function invQR(S,l){
   $('iqTit').textContent=l?`QR de ${l.nom||'asesor'}`:`QR de ${S.tienda}`;
   $('iqTxt').textContent=l?`Línea ${l.marca}. El asesor escanea este código con la cámara de su celular y se abre la app lista para pistolear.`:'El asesor escanea este código y, al abrir la app, toca su nombre en la lista.';
   $('iqQR').innerHTML=window.qrSVG(APP_BASE+'#invasesor='+b64url(JSON.stringify(q)),250);$('mInvQR').classList.add('show')}
+function invCatCajaHTML(KT,KOLD){return `<div style="border:1px solid #d9e2c4;background:#f7fbe9;border-radius:10px;padding:10px;margin:10px 0 4px"><b>📦 Lista de productos para validar</b>
+    <div class="desc" style="margin:2px 0 6px">${KT?`✅ Lista lista (${KT.l.length} productos, cargada el ${fmtLocal(new Date(KT.upd).toISOString())}${KT.por?' por '+esc(KT.por):''}). Al pistolear, la app muestra el nombre y avisa si el código no existe. Se borra sola a los 7 días.`:(KOLD&&!estaBorrado(KOLD)?'⚠️ La lista ya venció (más de 7 días). ':'Todavía no hay lista. ')+'Sin lista, la app no puede avisar cuando un código no existe.'}</div>
+    ${esSuper()?`<input type="file" id="isCatF" accept=".xlsx" style="display:none"><div class="row2"><button class="btn sec" id="isCatB">📂 ${KT?'Actualizar':'Cargar'} Kardex</button><button class="btn sec" id="isCatQ">🗑️ Quitar lista</button></div>
+    <p class="desc" style="margin:6px 0 0;font-size:12px">La carga la hace solo el administrador general, una vez para todas las tiendas. Elige el Kardex tal cual: se lee en este equipo y SOLO se guarda código de barras, código interno, marca y nombre. No se leen costos, precios, saldos ni bodegas, y el archivo no se sube.</p>`:'<p class="desc" style="margin:6px 0 0;font-size:12px">La lista la carga el administrador general; las administradoras no tienen que subir ni editar el Kardex.</p>'}<div id="isCatMsg" class="desc"></div></div>`}
+function invCatEnlazar(KOLD,S){
+  if($('isCatB'))$('isCatB').onclick=()=>$('isCatF').click();
+  if($('isCatF'))$('isCatF').onchange=async()=>{const f=$('isCatF').files[0];if(!f)return;const M=$('isCatMsg');M.textContent='⏳ Leyendo el Kardex… puede tardar unos segundos';
+    try{if(!await invAsegurarLlave()){M.textContent='';return}const L=await invXlsxCat(f);if(!L.length)throw new Error('No encontré productos');await invCatGuardar(L);toast('✅ Lista cargada: '+L.length+' productos',4000);invPintarSes()}catch(e){M.textContent='✖ '+(e&&e.message||'No se pudo leer el archivo')}};
+  if($('isCatQ'))$('isCatQ').onclick=async()=>{if(!KOLD){toast('No hay lista cargada');return}if(!confirm('¿Quitar la lista de productos? Ya no se validará lo que se pistolea en ninguna tienda.'))return;await invCatQuitar();invPintarSes()};
+  if($('isAct'))$('isAct').onclick=async()=>{$('isAct').textContent='⏳';try{await sincronizar(false)}catch(e){}invPintarSes()};
+  if($('isXls'))$('isXls').onclick=()=>invExcelC(S);
+}
 async function invPintarSes(){
   const W=$('invSes');if(!W)return;
   if(INVSOLO()||!invRol()||INV.central){W.innerHTML='';return}
   const t=INV.t;if(!t){W.innerHTML='';return}
-  const S=(await invSesiones(t))[0],abierta=S&&S.estado!=='cerrada';
+  const S=(await invSesiones(t))[0],abierta=S&&S.estado!=='cerrada',KT=await invCatVigente(),KOLD=await idbGet(INV_CATID);
   if(abierta&&!S.zonas){S.zonas=true;await invGuardarSes(S)}
   if(!abierta){
     W.innerHTML=`<div class="card"><h2>📋 Inventario de la semana</h2><p class="desc">Se cuenta por <b>zonas</b>: cada asesor de ${esc(t)} crea, pistolea y cierra las suyas desde su celular, y todo llega a un solo Excel.</p><button class="btn" style="width:100%" id="isNueva">➕ Nuevo inventario de la semana</button>${S?`<div style="margin-top:10px;border-top:1px solid #eee;padding-top:8px"><div class="desc">Último: ${fmtLocal(S.creada)} (cerrado)</div><button class="btn sec" id="isXlsOld">📥 Descargar su Excel</button></div>`:''}</div>`;
+    W.insertAdjacentHTML('beforeend','<div class="card">'+invCatCajaHTML(KT,KOLD)+'</div>');invCatEnlazar(KOLD,S);
     $('isNueva').onclick=async()=>{if(!await invAsegurarLlave())return;const d=new Date();
       await invGuardarSes({id:`IVS-${limpio(t).replace(/\s/g,'')}-${d.getFullYear()}${pad(d.getMonth()+1)}${pad(d.getDate())}-${Math.random().toString(36).slice(2,5)}`,tipo:'invses',tienda:t,creada:d.toISOString(),entrega:invJueves().toISOString(),estado:'abierta',lineas:[],zonas:true,por:(getSes()||{}).nombre||'Administrador'});invPintarSes()};
     if(S)$('isXlsOld').onclick=()=>invExcelC(S);return}
-  const KT=await idbGet('IVK-'+S.id),C=await invConteos(S.id),ZR=[],P=[...buscarPersonas('',t,'colaborador'),...buscarPersonas('',t,'responsable')];
+  const C=await invConteos(S.id),ZR=[],P=[...buscarPersonas('',t,'colaborador'),...buscarPersonas('',t,'responsable')];
   C.forEach(r=>Object.entries(r.zs||{}).forEach(([k,v])=>ZR.push({k,por:r.por,u:(r.l||[]).reduce((a,x)=>a+(x.z===k?x.q:0),0),c:!!v.cerrada})));ZR.sort((a,b)=>parseInt(a.k.replace(/\D/g,''))-parseInt(b.k.replace(/\D/g,'')));
   const unid=m=>C.reduce((a,r)=>a+(r.l||[]).filter(x=>x.z===m).reduce((b,x)=>b+x.q,0),0),cods=m=>new Set(C.flatMap(r=>(r.l||[]).filter(x=>x.z===m).map(x=>x.c))).size;
   const quien=new Map();C.forEach(r=>(r.l||[]).forEach(x=>{if(!quien.has(x.c))quien.set(x.c,new Set());quien.get(x.c).add(r.por)}));const dup=[...quien.values()].filter(s=>s.size>1).length;
@@ -4841,10 +4856,7 @@ async function invPintarSes(){
   W.innerHTML=`<div class="card"><h2>📋 Inventario de la semana</h2><div class="desc" style="margin:0 0 8px">${esc(t)} · ${tot} unidades pistoleadas${dup?` · <b style="color:#d9731a">${dup} código(s) leídos por más de una persona</b>`:''}</div>
     <label class="f">Fecha de entrega</label><input class="t" type="datetime-local" id="isEnt" value="${invLocalIn(S.entrega)}">
     <datalist id="isMarcas">${INV_MARCAS.map(m=>`<option value="${esc(m)}">`).join('')}</datalist>
-    <div style="border:1px solid #d9e2c4;background:#f7fbe9;border-radius:10px;padding:10px;margin:10px 0 4px"><b>📦 Lista de productos para validar</b>
-    <div class="desc" style="margin:2px 0 6px">${KT&&!estaBorrado(KT)&&KT.l&&KT.l.length?`✅ ${KT.l.length} productos cargados. Al pistolear, la app muestra el nombre y avisa si el código no existe.<br><small>Esto es lo único que se guardó de cada producto, por ejemplo: ${esc((KT.l.find(x=>x[0])||KT.l[0]).filter(Boolean).join(' · '))}</small>`:'Sin cargar: la app no puede avisar cuando un código no existe.'}</div>
-    <input type="file" id="isCatF" accept=".xlsx" style="display:none"><div class="row2"><button class="btn sec" id="isCatB">📂 Cargar Kardex</button><button class="btn sec" id="isCatQ">🗑️ Quitar lista</button></div>
-    <p class="desc" style="margin:6px 0 0;font-size:12px">Elige el Excel del Kardex. Se lee en este equipo y SOLO se guarda código de barras, código interno, marca y nombre. No se leen costos, precios, saldos ni bodegas. Se cifra y se borra sola al cerrar el inventario.</p><div id="isCatMsg" class="desc"></div></div>
+    ${invCatCajaHTML(KT,KOLD)}
     <div style="border:1px solid #fed7aa;background:#fff7ed;border-radius:10px;padding:10px;margin:10px 0 4px"><b>🗺️ Zonas</b>
     <div class="desc" style="margin:2px 0 6px">Cada persona toca «Nueva zona»: la app le da el número, lo escribe en un sticker, pistolea todo lo de esa zona, toca «Cerrar zona» y anota en el sticker las unidades.</div>
     <button class="btn" style="width:100%" id="isZgo">▶️ Contar zonas yo (administradora)</button>${ZR.length?`<div style="margin-top:8px">${ZR.map(z=>`<div style="display:flex;justify-content:space-between;gap:8px;border-top:1px solid #eee;padding:6px 0;font-size:14px"><span><b>${esc(z.k)}</b> · ${esc(z.por)}</span><span>${z.u} u ${z.c?'✔':'(abierta)'}</span></div>`).join('')}</div>`:'<p class="desc" style="margin:6px 0 0">Todavía no hay zonas creadas.</p>'}</div>
@@ -4860,13 +4872,8 @@ async function invPintarSes(){
   W.querySelectorAll('[data-ldel]').forEach(b=>b.onclick=async()=>{if(!confirm('¿Quitar esta línea?'))return;S.lineas.splice(+b.dataset.ldel,1);await invGuardarSes(S);invPintarSes()});
   $('isQRt').onclick=()=>invQR(S,null);
   $('isZgo').onclick=()=>invAbrirC(S,'',(getSes()||{}).nombre||'Administrador','');
-  $('isCatB').onclick=()=>$('isCatF').click();
-  $('isCatF').onchange=async()=>{const f=$('isCatF').files[0];if(!f)return;const M=$('isCatMsg');M.textContent='⏳ Leyendo el Kardex… puede tardar unos segundos';
-    try{if(!await invAsegurarLlave()){M.textContent='';return}const L=await invXlsxCat(f);if(!L.length)throw new Error('No encontré productos');await invCatGuardar(S,L);toast('✅ Lista cargada: '+L.length+' productos',4000);invPintarSes()}catch(e){M.textContent='✖ '+(e&&e.message||'No se pudo leer el archivo')}};
-  $('isCatQ').onclick=async()=>{if(!KT){toast('No hay lista cargada');return}if(!confirm('¿Quitar la lista de productos? Ya no se validará lo que se pistolea.'))return;await invCatQuitar(S);invPintarSes()};
-  $('isAct').onclick=async()=>{$('isAct').textContent='⏳';try{await sincronizar(false)}catch(e){}invPintarSes()};
-  $('isXls').onclick=()=>invExcelC(S);
-  $('isCerrar').onclick=async()=>{if(!confirm('¿Cerrar este inventario? Los asesores ya no podrán pistolear. Podrás seguir enviando su Excel. La lista de productos se borrará.'))return;S.estado='cerrada';await invGuardarSes(S);if(KT)await invCatQuitar(S);invPintarSes()}}
+  invCatEnlazar(KOLD,S);
+  $('isCerrar').onclick=async()=>{if(!confirm('¿Cerrar este inventario? Los asesores ya no podrán pistolear. Podrás seguir enviando su Excel.'))return;S.estado='cerrada';await invGuardarSes(S);invPintarSes()}}
 async function invExcelC(S){
   const C=await invConteos(S.id);if(!C.some(r=>r.l&&r.l.length)){toast('Todavía no hay lecturas. Pide a los asesores que pistoleen y toca «Actualizar».',5000);return}
   const l=[];C.forEach(r=>(r.l||[]).forEach(x=>l.push(Object.assign({},x,{p:r.por}))));
