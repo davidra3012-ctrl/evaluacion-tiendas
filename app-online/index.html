@@ -222,7 +222,7 @@ nav.tabs button{font-size:12px;line-height:1.25;padding:8px 2px}
 <body>
 <div id="bRespaldo" class="hidden no-print" style="position:fixed;left:12px;right:12px;bottom:14px;z-index:60;background:#1f2a1f;color:#fff;border-radius:14px;padding:12px 14px;font-size:14px;box-shadow:0 6px 20px rgba(0,0,0,.25);cursor:pointer;max-width:620px;margin:auto"></div>
 <header class="top">
-  <div><div class="brand">Gestión Tiendas</div><div class="sub"><span id="hdrSub">Evaluación de Administradores de Tienda</span> · <b>v71</b></div></div>
+  <div><div class="brand">Gestión Tiendas</div><div class="sub"><span id="hdrSub">Evaluación de Administradores de Tienda</span> · <b>v72</b></div></div>
   <div class="sp"></div>
   <button id="btnCel" title="Abrir en celular">📱 Celular</button>
 </header>
@@ -3855,7 +3855,7 @@ async function aplicarBorrados(tree,repo){const it=tree.find(x=>x.path===BORR_PA
   try{const g=await gh('/git/blobs/'+it.sha,null,repo);if(!g.ok)return;const o=JSON.parse(utf8b64((await g.json()).content)),ids=o.ids||[];BORRADOS=new Set(ids);BORR_T=o.t||{};await kvSet('borrados',ids);await kvSet('borradosT',BORR_T);await kvSet('borradosSha',it.sha);
     for(const e of await idbAll())if(estaBorrado(e))await idbDel(e.id)}catch(e){}}
 // ---------------- Señal de sincronización de cada usuario ----------------
-let TREE0=[],ESTADOS={};const VERSION_APP='v71';
+let TREE0=[],ESTADOS={};const VERSION_APP='v72';
 async function senalSync(tree){
   const s=getSes();if(!s||!s.usuario)return;
   const todos=await idbAll();const mios=visibles(todos);const pend=todos.filter(e=>!e._sync).length;
@@ -4837,11 +4837,11 @@ function invLibro(c){
     if(full&&k===1)cs.push(f('D1',`B${INV_MAXK+1}`));
     if(full&&k===5)cs.push(f('C5',`IFERROR(MATCH("Marca",KARDEX!$A$1:$AF$1,0),"")`));
     // E = código de barras del Kardex sin espacios (algunos vienen partidos: «786213 4630989 …»), F/G/H = pasos del cálculo
-    const Fk=`F${k}`,Gk=`G${k}`,Hk=`H${k}`;
-    cs.push(f('E'+k,`IF(${Fk}="","",IF(IFERROR(TEXT(--${Gk},REPT("0",LEN(${Gk})))=${Gk},FALSE),IF(LEN(${Gk})<12,IF(AND(LEN(${Hk})=13,IFERROR(TEXT(--${Hk},REPT("0",13))=${Hk},FALSE)),${Hk},${Gk}),${Gk}),IF(AND(LEN(${Gk})>13,IFERROR(TEXT(--LEFT(${Gk},13),REPT("0",13))=LEFT(${Gk},13),FALSE)),LEFT(${Gk},13),${Gk})))`,0,1),
+    const Fk=`F${k}`,Gk=`G${k}`,Hk=`H${k}`,Ik=`I${k}`;
+    cs.push(f('E'+k,`IF(${Fk}="","",IF(IFERROR(TEXT(--${Gk},REPT("0",LEN(${Gk})))=${Gk},FALSE),IF(LEN(${Gk})<12,IF(AND(LEN(${Hk})=13,IFERROR(TEXT(--${Hk},REPT("0",13))=${Hk},FALSE)),${Hk},IF(IFERROR(TEXT(--${Ik},REPT("0",12))=${Ik},FALSE),${Ik},${Gk})),${Gk}),IF(AND(LEN(${Gk})>13,IFERROR(TEXT(--LEFT(${Gk},13),REPT("0",13))=LEFT(${Gk},13),FALSE)),LEFT(${Gk},13),${Gk})))`,0,1),
       f('F'+k,`IFERROR(TRIM(INDEX(kTodo,${k},$C$2)),"")`,0,1),
       f('G'+k,`LEFT(${Fk},FIND(" ",${Fk}&" ")-1)`,0,1),
-      f('H'+k,`LEFT(SUBSTITUTE(LEFT(${Fk},24)," ",""),13)`,0,1));
+      f('H'+k,`LEFT(SUBSTITUTE(LEFT(${Fk},24)," ",""),13)`,0,1),f('I'+k,`LEFT(SUBSTITUTE(LEFT(${Fk},24)," ",""),12)`,0,1));
     aux.push(row(k,cs))}
   // INVENTARIO: todos los productos del Kardex de la tienda; lo que nadie pistoleó queda en cero (FALTA)
   const CA=`CONTEO!$A$2:$A$${Math.max(N,1)+1}`,CB=`CONTEO!$B$2:$B$${Math.max(N,1)+1}`,cnt=x=>`SUMPRODUCT((${CA}=${x})*${CB})`,finC=7+INV_MAXC,lins=(c.lineas||[]).slice(0,32);
