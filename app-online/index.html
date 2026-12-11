@@ -222,7 +222,7 @@ nav.tabs button{font-size:12px;line-height:1.25;padding:8px 2px}
 <body>
 <div id="bRespaldo" class="hidden no-print" style="position:fixed;left:12px;right:12px;bottom:14px;z-index:60;background:#1f2a1f;color:#fff;border-radius:14px;padding:12px 14px;font-size:14px;box-shadow:0 6px 20px rgba(0,0,0,.25);cursor:pointer;max-width:620px;margin:auto"></div>
 <header class="top">
-  <div><div class="brand">Gestión Tiendas</div><div class="sub"><span id="hdrSub">Evaluación de Administradores de Tienda</span> · <b>v73</b></div></div>
+  <div><div class="brand">Gestión Tiendas</div><div class="sub"><span id="hdrSub">Evaluación de Administradores de Tienda</span> · <b>v74</b></div></div>
   <div class="sp"></div>
   <button id="btnCel" title="Abrir en celular">📱 Celular</button>
 </header>
@@ -3869,7 +3869,7 @@ async function aplicarBorrados(tree,repo){const it=tree.find(x=>x.path===BORR_PA
   try{const g=await gh('/git/blobs/'+it.sha,null,repo);if(!g.ok)return;const o=JSON.parse(utf8b64((await g.json()).content)),ids=o.ids||[];BORRADOS=new Set(ids);BORR_T=o.t||{};await kvSet('borrados',ids);await kvSet('borradosT',BORR_T);await kvSet('borradosSha',it.sha);
     for(const e of await idbAll())if(estaBorrado(e))await idbDel(e.id)}catch(e){}}
 // ---------------- Señal de sincronización de cada usuario ----------------
-let TREE0=[],ESTADOS={};const VERSION_APP='v73';
+let TREE0=[],ESTADOS={};const VERSION_APP='v74';
 async function senalSync(tree){
   const s=getSes();if(!s||!s.usuario)return;
   const todos=await idbAll();const mios=visibles(todos);const pend=todos.filter(e=>!e._sync).length;
@@ -4625,7 +4625,7 @@ function pintarInv(){
     <button class="btn sec" style="width:100%;margin-top:8px" id="invLupa">🔍 Buscar producto por nombre${INV.cat?'':' (sin lista cargada)'}</button>
     <div id="invUlt" style="margin-top:12px"></div></div>
    <div class="card"><div id="invRes"></div><input class="t" id="invFil" placeholder="Buscar un código en este conteo"><div id="invLista"></div></div>
-   <button class="btn" style="width:100%;font-size:17px;padding:16px;margin-bottom:10px" id="invFin">${INV.central?'✅ Terminé mi línea':'✅ Terminar conteo'}</button>
+   <button class="btn" style="width:100%;font-size:17px;padding:16px;margin-bottom:10px" id="invFin">${INV.central?(INV.ses&&INV.ses.zonas?'✅ Terminé todas mis zonas':'✅ Terminé mi línea'):'✅ Terminar conteo'}</button>
    <button class="btn danger" style="width:100%;margin-bottom:14px" id="invAnular">🗑️ Descartar este conteo</button>${INV.central?'<button class="btn sec" style="width:100%;margin-bottom:14px" id="icVolver2">← Volver</button>':''}`;
   if(INV.central&&$('icVolver2'))$('icVolver2').onclick=invVolverC;
   const inp=$('invCod');
@@ -4636,11 +4636,12 @@ function pintarInv(){
   $('invLupa').onclick=()=>invBuscar(null);
   $('invFil').oninput=invLista;
   $('invFin').onclick=async()=>{const T=invTotales(c);if(!T.length){toast('Todavía no has contado nada');return}
+    if(INV.central&&INV.ses&&INV.ses.zonas&&Object.values(c.zs||{}).some(x=>!x.cerrada)){toast('Tienes una zona abierta: ciérrala primero con «Cerrar zona»',4000);return}
     if(INV.central){if(!confirm(`¿Terminaste tus líneas?\n${T.length} códigos · ${T.reduce((a,r)=>a+r.q,0)} unidades`))return;c.fin=new Date().toISOString();await invGuardar();pintarInv();window.scrollTo(0,0);toast('Listo. Tu administradora ya puede verlo.',4000);return}
     if(!confirm(`¿Terminar el conteo de ${INV.t}?\n${T.length} códigos · ${T.reduce((a,r)=>a+r.q,0)} unidades`))return;
     c.zona=$('invZona').value.trim();c.fin=new Date().toISOString();INV.h.unshift(c);INV.h=INV.h.slice(0,10);INV.a=null;await invGuardar();pintarInv();window.scrollTo(0,0);toast('Conteo guardado. Pulsa «Enviar Excel».',4000)};
   $('invAnular').onclick=async()=>{if(c.l.length&&!confirm(INV.central?'¿Borrar TODO lo que pistoleaste en este celular? No se puede recuperar.':'¿Descartar TODO este conteo? No se puede recuperar.'))return;if(INV.central){c.l=[];delete c.fin;await invGuardar();pintarInv();return}INV.a=null;await invGuardar();pintarInv()};
-  invUltimo();invLista();setTimeout(()=>inp.focus(),50);
+  invZP();invUltimo();invLista();setTimeout(()=>inp.focus(),50);
 }
 const INV_MET={p:'Pistola',c:'Cámara',e:'Escrito a mano',l:'Lupa',q:'Cantidad a mano'};
 function invDigVer(v){if(!/^\d+$/.test(v)||![8,12,13].includes(v.length))return null;const d=[...v].map(Number),b=d.slice(0,-1);let t=0;b.forEach((x,i)=>t+=x*((b.length-i)%2?3:1));return (10-t%10)%10===d[d.length-1]}
@@ -4648,10 +4649,10 @@ function invCatClaves(v){const k=[v];if(/^\d+$/.test(v)){if(v.length===12)k.push
 function invCatBuscar(v){const C=INV.cat;if(!C)return null;for(const k of invCatClaves(v)){const h=C.e.get(k)||C.c.get(k);if(h)return h}return null}
 function invLeer(v,m,op){
   const c=INV.a;if(!c)return;v=String(v||'').trim().toUpperCase();if(!v)return;op=op||{};
-  const zs=/^ZN-(\d{1,3})$/.exec(v);if(zs)return invZonaScan(+zs[1]);
   if(v.length<4||v.length>20||/^CJ-|^HTTP/.test(v)){pitido(false);$('invUlt').innerHTML=`<div class="mensaje error">✖ Lectura no válida: ${esc(v.slice(0,40))}. Vuelve a pistolear.</div>`;return '✖ Lectura no válida'}
   if(INV.cat&&!op.ok&&!invCatBuscar(v)){pitido(false);invNoEnc(v,m||'p');return '⚠ No está en el Kardex: '+v}
-  const z=$('invZona');c.zona=z?z.value.trim():c.zona;
+  if(INV.central&&INV.ses&&INV.ses.zonas){const I=c.zona&&(c.zs||{})[c.zona];if(!I||I.cerrada){pitido(false);toast('Primero toca ➕ Nueva zona',3500);return '✖ Sin zona abierta'}}
+  else{const z=$('invZona');c.zona=z?z.value.trim():c.zona}
   const e={c:v,q:1,z:c.zona,t:new Date().toISOString(),m:m||'p'};if(op.nf)e.nf=1;if(op.x)e.x=op.x;
   c.l.push(e);invGuardar();pitido(true);invUltimo();invLista();
   return `✔ ${v} · van ${c.l.reduce((a,y)=>a+(y.c===v?y.q:0),0)}`;
@@ -4710,21 +4711,29 @@ function invCatArmar(L){const e=new Map(),c=new Map(),a=[];const norm=x=>String(
 async function invCatCargar(S){try{const r=await idbGet('IVK-'+S.id);if(r&&!estaBorrado(r)&&r.l&&r.l.length)return invCatArmar(r.l)}catch(e){}return null}
 async function invCatGuardar(S,L){const o={id:'IVK-'+S.id,tipo:'invcat',tienda:S.tienda,sesion:S.id,n:L.length,l:L,upd:Date.now(),creada:new Date().toISOString(),_sync:false};await idbPut(o);invProgramarSync(1500)}
 async function invCatQuitar(S){const r=await idbGet('IVK-'+S.id);if(r)await borrarRegistro(r)}
-// ---- Zonas: etiqueta con código de barras que cambia la zona al escanearla ----
-function invZonaScan(n){
-  if(!INV.central||!INV.ses){pitido(false);toast('Las etiquetas de zona se usan en el inventario por zonas',4000);return '✖ Zona'}
-  const rx=new RegExp('^ZONA '+n+'(\\D|$)','i'),l=(INV.ses.lineas||[]).find(x=>x.marca&&rx.test(x.marca));
-  if(!l){pitido(false);toast('La ZONA '+n+' no existe en este inventario',4000);return '✖ Zona'}
-  const sel=$('invZona');if(sel){if(sel.tagName==='SELECT'&&![...sel.options].some(o=>o.value===l.marca))sel.add(new Option(l.marca,l.marca));sel.value=l.marca}
-  INV.a.zona=l.marca;invGuardar();pitido(true);toast('📍 Ahora estás en '+l.marca,3000);return '📍 '+l.marca}
-function c128svg(txt){const cod=[104];[...txt].forEach(ch=>cod.push(ch.charCodeAt(0)-32));let ck=104;cod.slice(1).forEach((v,i)=>ck+=v*(i+1));cod.push(ck%103,106);let x=0,r='';
-  cod.forEach(cd=>{[...C128[cd]].forEach((w,i)=>{w=+w;if(i%2===0)r+=`<rect x="${x}" y="0" width="${w}" height="60"/>`;x+=w})});
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${x+20} 60" preserveAspectRatio="none" style="width:90%;height:70px"><rect width="${x+20}" height="60" fill="#fff"/><g transform="translate(10,0)" fill="#000">${r}</g></svg>`}
-function invStickers(S){
-  const Z=[];(S.lineas||[]).forEach(l=>{const m=/^ZONA (\d+)/i.exec(l.marca||'');if(m&&!Z.some(z=>z.n===+m[1]))Z.push({n:+m[1],t:l.marca})});Z.sort((a,b)=>a.n-b.n);
-  if(!Z.length){toast('Primero crea las zonas (ZONA 1, ZONA 2…)',4000);return}
-  const h=`<!doctype html><meta charset="utf-8"><title>Stickers de zonas</title><style>body{font-family:Arial,sans-serif;margin:8mm}.g{display:grid;grid-template-columns:1fr 1fr;gap:6mm}.s{border:3px solid #f97316;border-radius:12px;padding:6mm;text-align:center;break-inside:avoid}.s b{font-size:44px;display:block}.s small{display:block;color:#555}.s div{font-size:13px;letter-spacing:2px}@media print{.no{display:none}}</style><button class="no" onclick="print()" style="font-size:18px;padding:10px 16px;margin-bottom:10px">🖨️ Imprimir</button><div class="g">${Z.map(z=>`<div class="s"><small>${esc(S.tienda)}</small><b>${esc(z.t)}</b>${c128svg('ZN-'+z.n)}<div>ZN-${z.n}</div><small>Pistolea esta etiqueta para marcar que estás contando esta zona</small></div>`).join('')}</div>`;
-  const u=URL.createObjectURL(new Blob([h],{type:'text/html'}));if(!window.open(u,'_blank'))toast('El celular bloqueó la ventana. Permite ventanas emergentes e inténtalo otra vez.',5000)}
+// ---- Zonas: la app asigna el número; el asesor lo escribe a mano en un sticker, pistolea, cierra y anota las unidades ----
+const invUZ=(c,n)=>c.l.reduce((a,x)=>a+(x.z===n?x.q:0),0);
+async function invSigZona(){
+  try{await Promise.race([sincronizar(true),new Promise(r=>setTimeout(r,4000))])}catch(e){}
+  let mx=0;const S=INV.ses,tomar=r=>Object.keys(r.zs||{}).forEach(k=>{const m=/(\d+)$/.exec(k);if(m)mx=Math.max(mx,+m[1])});
+  (await invConteos(S.id)).forEach(tomar);tomar(INV.a);return mx+1}
+function invZonaHTML(c){c.zs=c.zs||{};return `<input type="hidden" id="invZona" value="${esc(c.zona||'')}"><div id="invZP"></div>`}
+function invZP(){
+  const c=INV.a,P=$('invZP');if(!P||!INV.ses||!INV.ses.zonas)return;c.zs=c.zs||{};const z=c.zona,I=z&&c.zs[z];
+  const caja=(bg,t)=>`<div style="background:${bg};border-radius:12px;padding:12px;text-align:center;margin-bottom:8px">${t}</div>`;
+  let h='';
+  if(!I)h=caja('#fff7ed','<div style="font-size:15px"><b>Todavía no tienes zona.</b></div><div class="desc">Toca «Nueva zona»: la app te da el número. Escríbelo en un sticker y pégalo en la zona antes de pistolear.</div>')+'<button class="btn" style="width:100%;font-size:17px;padding:14px" id="izNueva">➕ Nueva zona</button>';
+  else if(I.cerrada){const u=invUZ(c,z);h=caja('#f0fdd9',`<div style="font-size:14px">${esc(z)} cerrada</div><div style="font-size:40px;font-weight:800;line-height:1.1">${u}</div><div style="font-size:14px">unidades</div><div style="margin-top:8px;font-size:15px;border-top:1px dashed #84cc16;padding-top:8px">✍️ En el sticker escribe:<br><b style="font-size:20px">${esc(z)} · ${u} unidades</b></div>`)+'<button class="btn" style="width:100%;font-size:17px;padding:14px;margin-bottom:6px" id="izNueva">➕ Siguiente zona</button><button class="btn sec" style="width:100%" id="izReab">✏️ Seguir contando esta zona</button>'}
+  else h=caja('#fff7ed',`<div style="font-size:13px">Estás contando</div><div style="font-size:26px;font-weight:800">${esc(z)}</div><div style="font-size:15px">${invUZ(c,z)} unidades hasta ahora</div>`)+'<button class="btn" style="width:100%;font-size:17px;padding:14px" id="izCerrar">✅ Cerrar zona</button>';
+  const otras=Object.keys(c.zs).filter(k=>k!==z).sort((a,b)=>parseInt(a.replace(/\D/g,''))-parseInt(b.replace(/\D/g,'')));
+  if(otras.length)h+=`<div style="margin-top:10px"><div class="desc" style="margin:0 0 4px">Tus zonas anteriores:</div>${otras.map(k=>`<div style="display:flex;justify-content:space-between;gap:8px;border-top:1px solid #eee;padding:6px 0;font-size:14px"><span>${esc(k)} · <b>${invUZ(c,k)}</b> u ${c.zs[k].cerrada?'✔':'(abierta)'}</span><button class="btn sec" data-izr="${esc(k)}" style="padding:4px 10px">✏️ Abrir</button></div>`).join('')}</div>`;
+  P.innerHTML=h;const hid=$('invZona');if(hid)hid.value=c.zona||'';
+  if($('izNueva'))$('izNueva').onclick=async()=>{const cur=c.zona&&c.zs[c.zona];if(cur&&!cur.cerrada&&invUZ(c,c.zona)>0){toast('Primero cierra '+c.zona,3000);return}
+    if(cur&&!cur.cerrada){invZP();return}const n=await invSigZona(),nom='ZONA '+n;c.zs[nom]={t:new Date().toISOString()};c.zona=nom;await invGuardar();invZP();toast('📍 Escribe «'+nom+'» en un sticker y pégalo en la zona',5000);window.scrollTo(0,0)};
+  if($('izCerrar'))$('izCerrar').onclick=async()=>{const u=invUZ(c,z);if(!u&&!confirm('No pistoleaste nada en '+z+'. ¿Cerrarla vacía?'))return;I.cerrada=1;I.fin=new Date().toISOString();I.u=u;await invGuardar();invZP();pitido(true);window.scrollTo(0,0)};
+  if($('izReab'))$('izReab').onclick=async()=>{delete I.cerrada;await invGuardar();invZP()};
+  P.querySelectorAll('[data-izr]').forEach(b=>b.onclick=async()=>{const cur=c.zona&&c.zs[c.zona];if(cur&&!cur.cerrada&&invUZ(c,c.zona)>0){toast('Primero cierra '+c.zona,3000);return}const k=b.dataset.izr;delete c.zs[k].cerrada;c.zona=k;await invGuardar();invZP()});
+}
 function invUltimo(){
   const c=INV.a,U=$('invUlt');if(!U)return;const x=c.l[c.l.length-1];if(!x){U.innerHTML='';return}
   const tot=c.l.reduce((a,y)=>a+(y.c===x.c?y.q:0),0);
@@ -4772,7 +4781,7 @@ async function invGuardarSes(S){S.upd=Date.now();S._sync=false;S._html=true;S.fe
 async function invGuardarC(){const c=INV.a;if(!c)return;c.upd=Date.now();c._sync=false;c._html=true;c.fechaHora=c.inicio;await idbPut(c);invProgramarSync(2500)}
 async function invSyncTick(){try{if(INV.central&&INV.a){const r=await idbGet(INV.a.id);if(r&&!r._sync)sincronizar(true)}else sincronizar(true)}catch(e){}}
 const invLineasDe=(S,pid)=>(S.lineas||[]).filter(l=>l.marca&&(pid===undefined||l.pid===pid));
-function invZonaC(c){const S=INV.ses,L=invLineasDe(S,c.pid||undefined).map(l=>l.marca);if(!L.length)return `<label class="f">Línea</label><input class="t" id="invZona" value="${esc(c.zona||'')}" placeholder="Escribe la línea">`;
+function invZonaC(c){const S=INV.ses;if(S.zonas)return invZonaHTML(c);const L=invLineasDe(S,c.pid||undefined).map(l=>l.marca);if(!L.length)return `<label class="f">Línea</label><input class="t" id="invZona" value="${esc(c.zona||'')}" placeholder="Escribe la línea">`;
   if(!c.zona||!L.includes(c.zona))c.zona=L[0];
   return `<label class="f">Línea que estás contando</label><select class="t" id="invZona">${L.map(z=>`<option${z===c.zona?' selected':''}>${esc(z)}</option>`).join('')}</select>`}
 async function invAbrirC(S,pid,nombre,zona){
@@ -4793,12 +4802,14 @@ async function invAsesor(){
   }else if(!S){h+=`<p class="desc" style="margin-top:10px">Tu administradora todavía no abrió el inventario de esta semana. Toca «Actualizar» en unos minutos.</p></div>`}
   else{const mis=invLineasDe(S,me.p),rec=await idbGet(`IVC-${S.id}-${String(me.p).replace(/[^\w]/g,'').slice(-8)}-${invDev()}`);
     h+=`<div class="desc" style="margin:2px 0 8px">Entrega: <b>${fmtLocal(S.entrega)}</b></div>`;
-    if(!mis.length)h+='<p class="desc">Todavía no tienes una línea asignada. Pídele a tu administradora que te asigne una y toca «Actualizar».</p></div>';
+    if(S.zonas){const ZS=Object.entries((rec&&rec.zs)||{});h+=`<p class="desc" style="margin:0 0 6px">Se cuenta por <b>zonas</b>. Toca «Contar zonas», crea una zona, escribe su número en un sticker, pistolea todo lo de esa zona y ciérrala.</p>${ZS.map(([k,v])=>`<div class="desc" style="margin:0;padding:3px 0">${esc(k)} · <b>${rec.l.filter(x=>x.z===k).reduce((a,x)=>a+x.q,0)}</b> u ${v.cerrada?'✔':'(abierta)'}</div>`).join('')}<button class="btn" style="width:100%;margin-top:8px" id="invZgo">▶️ Contar zonas</button></div>`}
+    else if(!mis.length)h+='<p class="desc">Todavía no tienes una línea asignada. Pídele a tu administradora que te asigne una y toca «Actualizar».</p></div>';
     else h+=`<p class="desc" style="margin:0 0 6px">Tus líneas de esta semana:</p>${mis.map((l,i)=>{const u=rec?rec.l.filter(x=>x.z===l.marca).reduce((a,x)=>a+x.q,0):0;return `<div class="lrow"><div class="i" style="flex:1"><b>${esc(l.marca)}</b><div class="desc" style="margin:0">${u} unidades pistoleadas${rec&&rec.fin?' · terminado':''}</div></div><button class="btn" data-ia="${i}">▶️ Pistolear</button></div>`}).join('')}</div>`}
   h+=`<button class="btn sec" style="width:100%;margin-bottom:8px" id="invAct">🔄 Actualizar</button><button class="btn sec" style="width:100%;font-size:12px;opacity:.7" id="invSalir">Salir del modo inventario</button>`;
   M.innerHTML=h;
   if($('invYo'))$('invYo').onchange=()=>{const id=$('invYo').value;if(!id)return;const p=activos('personas').find(x=>x.id===id);me.p=id;me.n=p?nomPer(p):'';setInvSolo(me);invAsesor()};
   M.querySelectorAll('[data-ia]').forEach(b=>b.onclick=()=>{const mis=invLineasDe(S,me.p);invAbrirC(S,me.p,me.n,mis[+b.dataset.ia].marca)});
+  if($('invZgo'))$('invZgo').onclick=()=>invAbrirC(S,me.p,me.n,'');
   $('invAct').onclick=async()=>{$('invAct').textContent='⏳ Actualizando…';try{await sincronizar(false)}catch(e){}invAsesor()};
   $('invSalir').onclick=()=>{if(!confirm('¿Salir del modo inventario en este celular?'))return;if(me.tenia){setInvSolo(null);location.reload()}else cerrarSesion(true)}}
 // ---- Vista de la administradora ----
@@ -4816,11 +4827,12 @@ async function invPintarSes(){
   const t=INV.t;if(!t){W.innerHTML='';return}
   const S=(await invSesiones(t))[0],abierta=S&&S.estado!=='cerrada';
   if(!abierta){
-    W.innerHTML=`<div class="card"><h2>📋 Inventario de la semana</h2><p class="desc">Divide la tienda en <b>zonas</b> (ZONA 1, ZONA 2…) o en líneas y reparte cada una a un asesor. Cada uno pistolea la suya desde su celular y todo llega a un solo Excel.</p><button class="btn" style="width:100%" id="isNueva">➕ Nuevo inventario de la semana</button>${S?`<div style="margin-top:10px;border-top:1px solid #eee;padding-top:8px"><div class="desc">Último: ${fmtLocal(S.creada)} (cerrado)</div><button class="btn sec" id="isXlsOld">📥 Descargar su Excel</button></div>`:''}</div>`;
+    W.innerHTML=`<div class="card"><h2>📋 Inventario de la semana</h2><p class="desc">Cuenta por <b>zonas</b> (cada asesor crea y cierra las suyas) o reparte líneas (marcas) entre los asesores de ${esc(t)}. Todo llega a un solo Excel.</p><button class="btn" style="width:100%" id="isNueva">➕ Nuevo inventario de la semana</button>${S?`<div style="margin-top:10px;border-top:1px solid #eee;padding-top:8px"><div class="desc">Último: ${fmtLocal(S.creada)} (cerrado)</div><button class="btn sec" id="isXlsOld">📥 Descargar su Excel</button></div>`:''}</div>`;
     $('isNueva').onclick=async()=>{if(!await invAsegurarLlave())return;const d=new Date();
       await invGuardarSes({id:`IVS-${limpio(t).replace(/\s/g,'')}-${d.getFullYear()}${pad(d.getMonth()+1)}${pad(d.getDate())}-${Math.random().toString(36).slice(2,5)}`,tipo:'invses',tienda:t,creada:d.toISOString(),entrega:invJueves().toISOString(),estado:'abierta',lineas:[],por:(getSes()||{}).nombre||'Administrador'});invPintarSes()};
     if(S)$('isXlsOld').onclick=()=>invExcelC(S);return}
-  const KT=await idbGet('IVK-'+S.id),C=await invConteos(S.id),P=[...buscarPersonas('',t,'colaborador'),...buscarPersonas('',t,'responsable')];
+  const KT=await idbGet('IVK-'+S.id),C=await invConteos(S.id),ZR=[],P=[...buscarPersonas('',t,'colaborador'),...buscarPersonas('',t,'responsable')];
+  C.forEach(r=>Object.entries(r.zs||{}).forEach(([k,v])=>ZR.push({k,por:r.por,u:(r.l||[]).reduce((a,x)=>a+(x.z===k?x.q:0),0),c:!!v.cerrada})));ZR.sort((a,b)=>parseInt(a.k.replace(/\D/g,''))-parseInt(b.k.replace(/\D/g,'')));
   const unid=m=>C.reduce((a,r)=>a+(r.l||[]).filter(x=>x.z===m).reduce((b,x)=>b+x.q,0),0),cods=m=>new Set(C.flatMap(r=>(r.l||[]).filter(x=>x.z===m).map(x=>x.c))).size;
   const quien=new Map();C.forEach(r=>(r.l||[]).forEach(x=>{if(!quien.has(x.c))quien.set(x.c,new Set());quien.get(x.c).add(r.por)}));const dup=[...quien.values()].filter(s=>s.size>1).length;
   const tot=C.reduce((a,r)=>a+(r.l||[]).reduce((b,x)=>b+x.q,0),0);
@@ -4831,10 +4843,13 @@ async function invPintarSes(){
     <div class="desc" style="margin:2px 0 6px">${KT&&!estaBorrado(KT)&&KT.l&&KT.l.length?`✅ ${KT.l.length} productos cargados. Al pistolear, la app muestra el nombre y avisa si el código no existe.`:'Sin cargar: la app no puede avisar cuando un código no existe.'}</div>
     <input type="file" id="isCatF" accept=".xlsx" style="display:none"><div class="row2"><button class="btn sec" id="isCatB">📂 Cargar Kardex</button><button class="btn sec" id="isCatQ">🗑️ Quitar lista</button></div>
     <p class="desc" style="margin:6px 0 0;font-size:12px">Elige el Excel del Kardex. Se lee en este equipo y SOLO se guarda código de barras, código interno, marca y nombre. No se leen costos, precios, saldos ni bodegas. Se cifra y se borra sola al cerrar el inventario.</p><div id="isCatMsg" class="desc"></div></div>
-    <label class="f" style="margin-top:10px">Zonas (o líneas) y asesores</label>
-    ${(S.lineas||[]).map((l,i)=>`<div style="display:flex;flex-wrap:wrap;gap:6px;border-top:1px solid #eee;padding:8px 0"><input class="t" data-lm="${i}" list="isMarcas" value="${esc(l.marca||'')}" placeholder="Zona o línea (ej. ZONA 1)" style="flex:1 1 130px"><select class="t" data-lp="${i}" style="flex:1 1 150px"><option value="">— Asesor —</option>${P.map(p=>`<option value="${esc(p.id)}"${p.id===l.pid?' selected':''}>${esc(nomPer(p))}</option>`).join('')}</select><div class="desc" style="flex:1 1 100%;margin:0">${unid(l.marca)} unidades · ${cods(l.marca)} códigos</div><button class="btn sec" data-lqr="${i}">📱 QR</button><button class="btn sec" data-lgo="${i}">▶️ Pistolear</button><button class="btn danger" data-ldel="${i}">🗑️</button></div>`).join('')}
-    <div class="row2" style="margin-top:6px"><button class="btn sec" id="isZonas">🗺️ Crear zonas</button><button class="btn sec" id="isStick">🏷️ Stickers de zonas</button></div>
-    <button class="btn sec" style="width:100%;margin-top:6px" id="isAdd">➕ Agregar zona o línea</button>
+    <div style="border:1px solid #fed7aa;background:#fff7ed;border-radius:10px;padding:10px;margin:10px 0 4px"><b>🗺️ Contar por zonas</b>
+    <div class="desc" style="margin:2px 0 6px">${S.zonas?'ACTIVADO: cada persona toca «Nueva zona», la app le da el número, lo escribe en un sticker, pistolea todo lo de esa zona, toca «Cerrar zona» y anota en el sticker las unidades.':'La app asigna el número de zona, el asesor lo escribe a mano en un sticker, pistolea la zona, la cierra y anota las unidades. Así se avanza por toda la exhibición.'}</div>
+    <button class="btn ${S.zonas?'sec':''}" style="width:100%" id="isModoZ">${S.zonas?'Volver a líneas por marca':'🗺️ Activar conteo por zonas'}</button>
+    ${S.zonas?`<button class="btn" style="width:100%;margin-top:6px" id="isZgo">▶️ Contar zonas yo (administradora)</button>${ZR.length?`<div style="margin-top:8px">${ZR.map(z=>`<div style="display:flex;justify-content:space-between;gap:8px;border-top:1px solid #eee;padding:6px 0;font-size:14px"><span><b>${esc(z.k)}</b> · ${esc(z.por)}</span><span>${z.u} u ${z.c?'✔':'(abierta)'}</span></div>`).join('')}</div>`:'<p class="desc" style="margin:6px 0 0">Todavía no hay zonas creadas.</p>'}`:''}</div>
+    ${S.zonas?'':`<label class="f" style="margin-top:10px">Líneas y asesores</label>
+    ${(S.lineas||[]).map((l,i)=>`<div style="display:flex;flex-wrap:wrap;gap:6px;border-top:1px solid #eee;padding:8px 0"><input class="t" data-lm="${i}" list="isMarcas" value="${esc(l.marca||'')}" placeholder="Línea o marca" style="flex:1 1 130px"><select class="t" data-lp="${i}" style="flex:1 1 150px"><option value="">— Asesor —</option>${P.map(p=>`<option value="${esc(p.id)}"${p.id===l.pid?' selected':''}>${esc(nomPer(p))}</option>`).join('')}</select><div class="desc" style="flex:1 1 100%;margin:0">${unid(l.marca)} unidades · ${cods(l.marca)} códigos</div><button class="btn sec" data-lqr="${i}">📱 QR</button><button class="btn sec" data-lgo="${i}">▶️ Pistolear</button><button class="btn danger" data-ldel="${i}">🗑️</button></div>`).join('')}
+    <button class="btn sec" style="width:100%;margin-top:6px" id="isAdd">➕ Agregar línea</button>`}
     <button class="btn sec" style="width:100%;margin-top:6px" id="isQRt">📱 QR de la tienda (cada asesor toca su nombre)</button>
     <div class="row2" style="margin-top:10px"><button class="btn sec" id="isAct">🔄 Actualizar</button><button class="btn" id="isXls">📤 Enviar Excel</button></div><div id="isXlsCaja"></div>
     <button class="btn danger" style="width:100%;margin-top:8px" id="isCerrar">🔒 Cerrar este inventario</button>
@@ -4845,11 +4860,10 @@ async function invPintarSes(){
   W.querySelectorAll('[data-lqr]').forEach(b=>b.onclick=()=>invQR(S,S.lineas[+b.dataset.lqr]));
   W.querySelectorAll('[data-lgo]').forEach(b=>b.onclick=()=>{const l=S.lineas[+b.dataset.lgo];if(!l.marca){toast('Escribe primero la línea');return}invAbrirC(S,l.pid,(getSes()||{}).nombre||l.nom||'Administrador',l.marca)});
   W.querySelectorAll('[data-ldel]').forEach(b=>b.onclick=async()=>{if(!confirm('¿Quitar esta línea?'))return;S.lineas.splice(+b.dataset.ldel,1);await invGuardarSes(S);invPintarSes()});
-  $('isAdd').onclick=async()=>{S.lineas.push({id:Math.random().toString(36).slice(2,7),marca:'',pid:'',nom:''});await invGuardarSes(S);invPintarSes()};
+  if($('isAdd'))$('isAdd').onclick=async()=>{S.lineas.push({id:Math.random().toString(36).slice(2,7),marca:'',pid:'',nom:''});await invGuardarSes(S);invPintarSes()};
   $('isQRt').onclick=()=>invQR(S,null);
-  $('isZonas').onclick=async()=>{const r=prompt('¿Cuántas zonas tiene la tienda?\n(Se crean ZONA 1, ZONA 2… y luego eliges el asesor de cada una)','6');if(r===null)return;const n=parseInt(r,10);if(!(n>=1&&n<=40)){toast('Escribe un número del 1 al 40');return}
-    for(let i=1;i<=n;i++)if(!S.lineas.some(l=>String(l.marca).toUpperCase()==='ZONA '+i))S.lineas.push({id:Math.random().toString(36).slice(2,7),marca:'ZONA '+i,pid:'',nom:''});await invGuardarSes(S);invPintarSes()};
-  $('isStick').onclick=()=>invStickers(S);
+  $('isModoZ').onclick=async()=>{S.zonas=!S.zonas;await invGuardarSes(S);invPintarSes()};
+  if($('isZgo'))$('isZgo').onclick=()=>invAbrirC(S,'',(getSes()||{}).nombre||'Administrador','');
   $('isCatB').onclick=()=>$('isCatF').click();
   $('isCatF').onchange=async()=>{const f=$('isCatF').files[0];if(!f)return;const M=$('isCatMsg');M.textContent='⏳ Leyendo el Kardex… puede tardar unos segundos';
     try{if(!await invAsegurarLlave()){M.textContent='';return}const L=await invXlsxCat(f);if(!L.length)throw new Error('No encontré productos');await invCatGuardar(S,L);toast('✅ Lista cargada: '+L.length+' productos',4000);invPintarSes()}catch(e){M.textContent='✖ '+(e&&e.message||'No se pudo leer el archivo')}};
@@ -4862,7 +4876,8 @@ async function invExcelC(S){
   const l=[];C.forEach(r=>(r.l||[]).forEach(x=>l.push(Object.assign({},x,{p:r.por}))));
   // «fin» estable (última lectura) para que el Excel armado se reutilice al tocar otra vez
   const fin=new Date(Math.max(...C.map(r=>r.upd||0),S.upd||0)).toISOString();
-  const c={id:S.id,tienda:S.tienda,inicio:S.creada,fin,por:'Varios asesores',central:true,l,lineas:(S.lineas||[]).filter(x=>x.marca)};
+  const zonas=[];C.forEach(r=>Object.entries(r.zs||{}).forEach(([k,v])=>zonas.push({k,por:r.por,u:(r.l||[]).reduce((a,x)=>a+(x.z===k?x.q:0),0),c:!!v.cerrada,f:v.fin||''})));zonas.sort((a,b)=>parseInt(a.k.replace(/\D/g,''))-parseInt(b.k.replace(/\D/g,''))||a.por.localeCompare(b.por));
+  const c={id:S.id,tienda:S.tienda,inicio:S.creada,fin,por:'Varios asesores',central:true,l,lineas:(S.lineas||[]).filter(x=>x.marca),zonas};
   // mismo envío que el conteo individual: WhatsApp (Android: archivo «abrir en PC», iPhone: Excel adjunto)
   return invExcel(c,$('isXlsCaja'))}
 
@@ -4967,8 +4982,9 @@ function invLibro(c){
     const CG=`CONTEO!$G$2:$G$${Math.max(N,1)+1}`;cs.push(f('O'+k,`IF(${e},"",IFERROR(INDEX(CONTEO!$C$2:$C$${Math.max(N,1)+1},MATCH(${i},${CG},0))&"",""))`,0,1),f('P'+k,`IF(${e},"",IFERROR(INDEX(CONTEO!$J$2:$J$${Math.max(N,1)+1},MATCH(${i},${CG},0))&"",""))`,0,1));
     invS.push(row(k,cs))}
   const invX=`<autoFilter ref="A7:I${finC}"/><mergeCells count="3"><mergeCell ref="A1:I1"/><mergeCell ref="A2:I2"/><mergeCell ref="A3:I3"/></mergeCells><conditionalFormatting sqref="G8:G${finC}">${cf('FALTA',0,1)}${cf('SOBRA',1,2)}${cf('CUADRA',2,3)}</conditionalFormatting>`;
-  const NOMS=['KARDEX',...(full?['INVENTARIO']:[]),'DIFERENCIAS','VERIFICAR UNIDADES','CONTEO','AUX'];
-  const HOJAS=[hoja([]),...(full?[hoja(invS,{cols:anchos([16,16,62,10,10,11,12,26,40,3,-8,-8,3,22,40,44]),freeze:7,extra:invX})]:[]),hoja(dif,{cols:anchos([22,14,62,13,10,11,20,40,full?70:3,-8,-8,-8,-8]),freeze:7,extra:difX}),hoja(np,{cols:anchos([16,18,70,13,16,30,3,-8]),freeze:4}),hoja(conteo,{cols:anchos(full?[22,10,40,22,28,28,-8,-8,-8,46]:[22,10,40,22,46]),freeze:1}),hoja(aux)];
+  const zon=full&&(c.zonas||[]).length?hoja([row(1,[t('A1','ZONAS: cada zona con su número, quién la contó y cuántas unidades. Escribe en la columna F lo anotado en el sticker para ver la diferencia.',3)]),row(3,['Zona','Contó','Unidades (app)','Estado','Hora de cierre','Unidades en el sticker','Diferencia'].map((v,i)=>t(colL(i)+3,v,1))),...c.zonas.map((z,i)=>{const k=i+4;return row(k,[t('A'+k,z.k),t('B'+k,z.por),n('C'+k,z.u),t('D'+k,z.c?'Cerrada':'ABIERTA'),t('E'+k,z.f?fmtLocal(z.f):''),f('G'+k,`IF(F${k}="","",F${k}-C${k})`)])})],{cols:anchos([14,28,16,12,20,22,12]),freeze:3}):null;
+  const NOMS=['KARDEX',...(full?['INVENTARIO']:[]),'DIFERENCIAS','VERIFICAR UNIDADES','CONTEO',...(zon?['ZONAS']:[]),'AUX'];
+  const HOJAS=[hoja([]),...(full?[hoja(invS,{cols:anchos([16,16,62,10,10,11,12,26,40,3,-8,-8,3,22,40,44]),freeze:7,extra:invX})]:[]),hoja(dif,{cols:anchos([22,14,62,13,10,11,20,40,full?70:3,-8,-8,-8,-8]),freeze:7,extra:difX}),hoja(np,{cols:anchos([16,18,70,13,16,30,3,-8]),freeze:4}),hoja(conteo,{cols:anchos(full?[22,10,40,22,28,28,-8,-8,-8,46]:[22,10,40,22,46]),freeze:1}),...(zon?[zon]:[]),hoja(aux)];
   const rk=col=>`INDEX(KARDEX!$A$1:$AF$${INV_MAXK+1},0,AUX!$C$${col})`;
   const X='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>',R='http://schemas.openxmlformats.org/officeDocument/2006/relationships',S='http://schemas.openxmlformats.org/spreadsheetml/2006/main';
   const fill=c=>`<fill><patternFill patternType="solid"><fgColor rgb="${c}"/><bgColor rgb="${c}"/></patternFill></fill>`;
