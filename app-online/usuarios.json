@@ -1,6 +1,6 @@
 {
  "version": 1,
- "actualizado": "2026-12-12T18:13:58.749Z",
+ "actualizado": "2026-12-12T18:18:24.418Z",
  "usuarios": [
   {
    "usuario": "davidrodriguez",
@@ -168,14 +168,13 @@
    "tiendas": [
     "Llano Grande"
    ],
-   "upd": 1797099237721,
+   "upd": 1797099504418,
    "cred": {
-    "salt": "GSaA7CGVmqVnMIJo4vHUTw==",
-    "iv": "8xo+snkL12KzNHrI",
+    "salt": "+WcvqUP22pLV2kHK+O3/fQ==",
+    "iv": "jDaJHeT6EXlaAoxz",
     "iter": 310000,
-    "ct": "DekxYiMAIEmB9NAPR3qzHteJKPo0awtG0aqXsc2oGaQVGLK8PLG9WeI7UPU0j4YKhEkxnU1oIROJQ6h9qk72hMEfLAgog9ynKmrT8oDgiFSqdrwJ3rnPcDtsewEDJ4bwfdjEL9SfX5iEYmdgUg=="
-   },
-   "cambiar": true
+    "ct": "kKp/SuEVeKgftTcbhnJ508mVd3+Rlk5DbXzM2KCGAfyLzHjrUHlP87S05wAZDr5HL76dKASA+gSaA5BTk+C+t1dRA7CO8h2wPxNG5/+bB2mkuhghGg01Tkn1apuruaRZ+asL6SvfRzTCnyxobg=="
+   }
   }
  ]
 }
