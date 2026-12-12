@@ -222,7 +222,7 @@ nav.tabs button{font-size:12px;line-height:1.25;padding:8px 2px}
 <body>
 <div id="bRespaldo" class="hidden no-print" style="position:fixed;left:12px;right:12px;bottom:14px;z-index:60;background:#1f2a1f;color:#fff;border-radius:14px;padding:12px 14px;font-size:14px;box-shadow:0 6px 20px rgba(0,0,0,.25);cursor:pointer;max-width:620px;margin:auto"></div>
 <header class="top">
-  <div><div class="brand">Gestión Tiendas</div><div class="sub"><span id="hdrSub">Evaluación de Administradores de Tienda</span> · <b>v77</b></div></div>
+  <div><div class="brand">Gestión Tiendas</div><div class="sub"><span id="hdrSub">Evaluación de Administradores de Tienda</span> · <b>v78</b></div></div>
   <div class="sp"></div>
   <button id="btnCel" title="Abrir en celular">📱 Celular</button>
 </header>
@@ -3869,7 +3869,7 @@ async function aplicarBorrados(tree,repo){const it=tree.find(x=>x.path===BORR_PA
   try{const g=await gh('/git/blobs/'+it.sha,null,repo);if(!g.ok)return;const o=JSON.parse(utf8b64((await g.json()).content)),ids=o.ids||[];BORRADOS=new Set(ids);BORR_T=o.t||{};await kvSet('borrados',ids);await kvSet('borradosT',BORR_T);await kvSet('borradosSha',it.sha);
     for(const e of await idbAll())if(estaBorrado(e))await idbDel(e.id)}catch(e){}}
 // ---------------- Señal de sincronización de cada usuario ----------------
-let TREE0=[],ESTADOS={};const VERSION_APP='v77';
+let TREE0=[],ESTADOS={};const VERSION_APP='v78';
 async function senalSync(tree){
   const s=getSes();if(!s||!s.usuario)return;
   const todos=await idbAll();const mios=visibles(todos);const pend=todos.filter(e=>!e._sync).length;
@@ -4709,6 +4709,16 @@ async function invXlsxCat(file){
   throw new Error('No encontré las columnas del código y de la descripción del producto.'+(hdr0?' Columnas que tiene el archivo: '+hdr0:''))}
 function invCatArmar(L){const e=new Map(),c=new Map(),a=[];const norm=x=>String(x||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toUpperCase();
   for(const[ea,co,n,m]of L){const it={e:ea,c:co,n,m,h:norm(ea+' '+co+' '+n+' '+m)};a.push(it);if(ea&&!e.has(ea))e.set(ea,it);c.set(co.toUpperCase(),it)}return{e,c,a}}
+const INV_LREPO='inventario-listas';
+function invListaTok(){try{return localStorage.getItem('ev_listatok')||''}catch(e){return ''}}
+async function invListaTraer(){
+  let tk=invListaTok();
+  if(!tk){tk=(prompt('Pega aquí la clave de la lista de inventario (solo una vez en este equipo).\nEstá en el archivo inventario_acceso.txt de la carpeta _sistema del motor.')||'').trim();if(!tk)throw new Error('Falta la clave');try{localStorage.setItem('ev_listatok',tk)}catch(e){}}
+  const r=await fetch('https://api.github.com/repos/'+NUBE.owner+'/'+INV_LREPO+'/contents/lista.json',{cache:'no-store',headers:{'Authorization':'Bearer '+tk,'Accept':'application/vnd.github.raw+json','X-GitHub-Api-Version':'2022-11-28'}});
+  if(r.status===401||r.status===403){try{localStorage.removeItem('ev_listatok')}catch(e){}throw new Error('La clave no sirve. Vuelve a intentar y pégala de nuevo.')}
+  if(r.status===404)throw new Error('Todavía no hay lista publicada. Ejecuta el motor de reposición y vuelve a intentar.');
+  if(!r.ok)throw new Error('No se pudo traer la lista ('+r.status+')');
+  const j=await r.json(),P=(j.p||[]).filter(x=>x&&x[1]);if(!P.length)throw new Error('La lista llegó vacía');return{L:P,gen:j.gen||''}}
 const INV_CATID='IVK-LISTA';
 async function invCatVigente(){try{const r=await idbGet(INV_CATID);if(r&&!estaBorrado(r)&&r.l&&r.l.length&&true)return r}catch(e){}return null}
 async function invCatCargar(S){const r=await invCatVigente();return r?invCatArmar(r.l):null}
@@ -4827,10 +4837,11 @@ function invQR(S,l){
   $('iqQR').innerHTML=window.qrSVG(APP_BASE+'#invasesor='+b64url(JSON.stringify(q)),250);$('mInvQR').classList.add('show')}
 function invCatCajaHTML(KT,KOLD){return `<div style="border:1px solid #d9e2c4;background:#f7fbe9;border-radius:10px;padding:10px;margin:10px 0 4px"><b>📦 Lista de productos para validar</b>
     <div class="desc" style="margin:2px 0 6px">${KT?`✅ Lista lista (${KT.l.length} productos, cargada el ${fmtLocal(new Date(KT.upd).toISOString())}${KT.por?' por '+esc(KT.por):''}). Al pistolear, la app muestra el nombre y avisa si el código no existe. Se borra al cerrar el inventario.`:('Todavía no hay lista. ')+'Sin lista, la app no puede avisar cuando un código no existe.'}</div>
-    ${esSuper()?`<input type="file" id="isCatF" accept=".xlsx" style="display:none"><div class="row2"><button class="btn sec" id="isCatB">📂 ${KT?'Actualizar':'Cargar'} Kardex</button><button class="btn sec" id="isCatQ">🗑️ Quitar lista</button></div>
-    <p class="desc" style="margin:6px 0 0;font-size:12px">La carga la hace solo el administrador general, una vez para todas las tiendas. Elige el Kardex tal cual: se lee en este equipo y SOLO se guarda código de barras, código interno, marca y nombre. No se leen costos, precios, saldos ni bodegas, y el archivo no se sube.</p>`:'<p class="desc" style="margin:6px 0 0;font-size:12px">La lista la carga el administrador general; las administradoras no tienen que subir ni editar el Kardex.</p>'}<div id="isCatMsg" class="desc"></div></div>`}
+    ${esSuper()?`<input type="file" id="isCatF" accept=".xlsx" style="display:none"><div class="row2"><button class="btn" id="isCatA">🔄 ${KT?'Actualizar':'Traer'} lista</button><button class="btn sec" id="isCatQ">🗑️ Quitar lista</button></div>
+    <p class="desc" style="margin:6px 0 0;font-size:12px">La lista la deja el motor de reposición cada vez que lo ejecutas: solo código de barras, nombre corto, código interno y marca (nada de costos, precios ni cantidades). Aquí solo la traes con un toque. <a href="#" id="isCatB" style="color:#666">Usar un archivo Kardex en su lugar</a></p>`:'<p class="desc" style="margin:6px 0 0;font-size:12px">La lista la carga el administrador general; las administradoras no tienen que subir ni editar el Kardex.</p>'}<div id="isCatMsg" class="desc"></div></div>`}
 function invCatEnlazar(KOLD,S){
-  if($('isCatB'))$('isCatB').onclick=()=>$('isCatF').click();
+  if($('isCatB'))$('isCatB').onclick=e=>{e.preventDefault();$('isCatF').click()};
+  if($('isCatA'))$('isCatA').onclick=async()=>{const M=$('isCatMsg');M.textContent='⏳ Trayendo la lista…';try{if(!await invAsegurarLlave()){M.textContent='';return}const r=await invListaTraer();await invCatGuardar(r.L);toast('✅ Lista cargada: '+r.L.length+' productos',4000);invPintarSes()}catch(e){M.textContent='✖ '+(e&&e.message||'No se pudo traer la lista')}};
   if($('isCatF'))$('isCatF').onchange=async()=>{const f=$('isCatF').files[0];if(!f)return;const M=$('isCatMsg');M.textContent='⏳ Leyendo el Kardex… puede tardar unos segundos';
     try{if(!await invAsegurarLlave()){M.textContent='';return}const L=await invXlsxCat(f);if(!L.length)throw new Error('No encontré productos');await invCatGuardar(L);toast('✅ Lista cargada: '+L.length+' productos',4000);invPintarSes()}catch(e){M.textContent='✖ '+(e&&e.message||'No se pudo leer el archivo')}};
   if($('isCatQ'))$('isCatQ').onclick=async()=>{if(!KOLD){toast('No hay lista cargada');return}if(!confirm('¿Quitar la lista de productos? Ya no se validará lo que se pistolea en ninguna tienda.'))return;await invCatQuitar();invPintarSes()};
