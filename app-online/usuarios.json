@@ -1,6 +1,6 @@
 {
  "version": 1,
- "actualizado": "2026-12-08T16:00:15.527Z",
+ "actualizado": "2026-12-12T18:13:58.749Z",
  "usuarios": [
   {
    "usuario": "davidrodriguez",
@@ -159,6 +159,23 @@
     "iter": 310000,
     "ct": "YRfdbP0cgb5fMNoh1mT5Kjpoku8wDzAoWiIKHoEAzUkTmvUd8ZP9jCCuZykc84FfncHOTDGi+HxuCFRCb7J5XKP8BG5pCIz2c55VCAekUdf9BrLN1OOm0DdGPYpqsoE030TJzQNs9yEuCXoyrw=="
    }
+  },
+  {
+   "usuario": "robertparra",
+   "personaId": "p-mwqml1y9vwao",
+   "nombre": "Robert Anderson Parra Cegarra",
+   "rol": "responsable",
+   "tiendas": [
+    "Llano Grande"
+   ],
+   "upd": 1797099237721,
+   "cred": {
+    "salt": "GSaA7CGVmqVnMIJo4vHUTw==",
+    "iv": "8xo+snkL12KzNHrI",
+    "iter": 310000,
+    "ct": "DekxYiMAIEmB9NAPR3qzHteJKPo0awtG0aqXsc2oGaQVGLK8PLG9WeI7UPU0j4YKhEkxnU1oIROJQ6h9qk72hMEfLAgog9ynKmrT8oDgiFSqdrwJ3rnPcDtsewEDJ4bwfdjEL9SfX5iEYmdgUg=="
+   },
+   "cambiar": true
   }
  ]
 }
