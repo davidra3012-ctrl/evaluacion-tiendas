@@ -222,7 +222,7 @@ nav.tabs button{font-size:12px;line-height:1.25;padding:8px 2px}
 <body>
 <div id="bRespaldo" class="hidden no-print" style="position:fixed;left:12px;right:12px;bottom:14px;z-index:60;background:#1f2a1f;color:#fff;border-radius:14px;padding:12px 14px;font-size:14px;box-shadow:0 6px 20px rgba(0,0,0,.25);cursor:pointer;max-width:620px;margin:auto"></div>
 <header class="top">
-  <div><div class="brand">Gestión Tiendas</div><div class="sub"><span id="hdrSub">Evaluación de Administradores de Tienda</span> · <b>v81</b></div></div>
+  <div><div class="brand">Gestión Tiendas</div><div class="sub"><span id="hdrSub">Evaluación de Administradores de Tienda</span> · <b>v82</b></div></div>
   <div class="sp"></div>
   <button id="btnCel" title="Abrir en celular">📱 Celular</button>
 </header>
@@ -2207,10 +2207,11 @@ ID de evaluación: ${ev.id}
 Saludos,
 ${ev.evaluador}`;
 }
+const CC_TTHH='rrhh@mabel.com.ec';
 function mailtoEval(ev){
   if(ev.tipo==='colaborador')return `mailto:${encodeURIComponent(correoDe(ev)).replace(/%40/g,'@')}?subject=${encodeURIComponent(`Evaluación de colaborador ${ev.nombres} ${ev.apellidos} - ${ev.tienda} - ${ev.calificacionFinal}%`)}&body=${encodeURIComponent(textoCorreoColab(ev))}`;
   const asunto=`Evaluación de tienda ${ev.tienda} - ${fmtFecha(ev.fechaHora)} - ${ev.calificacionFinal}%`;
-  const cc=ccDirectores();
+  const cc=[...new Set([...ccDirectores(),CC_TTHH].map(x=>String(x).trim().toLowerCase()).filter(Boolean))];// copia a Talento Humano
   return `mailto:${encodeURIComponent(correoDe(ev)).replace(/%40/g,'@')}?${cc.length?'cc='+cc.map(x=>encodeURIComponent(x).replace(/%40/g,'@')).join(',')+'&':''}subject=${encodeURIComponent(asunto)}&body=${encodeURIComponent(textoCorreo(ev))}`;
 }
 function rangoComp(x){const a=new Date(x.fecha);return [a,new Date(a.getTime()+30*60000)]}
@@ -2245,7 +2246,7 @@ function renderDocActs(){
     b.onclick=async()=>{if(!confirm('¿Eliminar esta evaluación de forma definitiva?\n\nSe borra de la app y de la nube para todos. No se puede deshacer.'))return;if(await borrarRegistro(ev))show('hist')};$('docActs').appendChild(b)}},0);
   $('docActs').innerHTML=`<h2>Enviar y agendar</h2>
    <a class="btn" style="display:block;text-align:center;text-decoration:none;margin:6px 0" href="${mailtoEval(ev)}">✉️ Enviar por correo a la tienda</a>
-   <p class="desc">Para: <b>${esc(c||'sin correo')}</b>${ev.tipo!=='colaborador'&&ccDirectores().length?' · CC: '+esc(ccDirectores().join(', ')):''}. Se abre tu app de correo con todo escrito; solo toca Enviar. Para adjuntar el documento usa «📤 Compartir».</p>
+   <p class="desc">Para: <b>${esc(c||'sin correo')}</b>${ev.tipo!=='colaborador'?' · CC: '+esc([...new Set([...ccDirectores(),CC_TTHH])].join(', ')):''}. Se abre tu app de correo con todo escrito; solo toca Enviar. Para adjuntar el documento usa «📤 Compartir».</p>
    ${(ev.compromisos||[]).map(x=>`<div class="comp"><div class="top"><b>Compromiso ${x.n}</b>${BADGE[estadoComp(x)]}</div>
      <div style="font-size:15px">${esc(x.texto)}</div><div class="desc" style="margin:4px 0 0">${esc(x.responsable||'')} · Resultados: <b>${fmtLocal(x.fecha)}</b></div>${compBotones(ev,x)}</div>`).join('')||'<p class="desc">Esta evaluación no tiene compromisos.</p>'}`;
 }
@@ -3869,7 +3870,7 @@ async function aplicarBorrados(tree,repo){const it=tree.find(x=>x.path===BORR_PA
   try{const g=await gh('/git/blobs/'+it.sha,null,repo);if(!g.ok)return;const o=JSON.parse(utf8b64((await g.json()).content)),ids=o.ids||[];BORRADOS=new Set(ids);BORR_T=o.t||{};await kvSet('borrados',ids);await kvSet('borradosT',BORR_T);await kvSet('borradosSha',it.sha);
     for(const e of await idbAll())if(estaBorrado(e))await idbDel(e.id)}catch(e){}}
 // ---------------- Señal de sincronización de cada usuario ----------------
-let TREE0=[],ESTADOS={};const VERSION_APP='v81';
+let TREE0=[],ESTADOS={};const VERSION_APP='v82';
 async function senalSync(tree){
   const s=getSes();if(!s||!s.usuario)return;
   const todos=await idbAll();const mios=visibles(todos);const pend=todos.filter(e=>!e._sync).length;
