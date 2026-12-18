@@ -222,7 +222,7 @@ nav.tabs button{font-size:12px;line-height:1.25;padding:8px 2px}
 <body>
 <div id="bRespaldo" class="hidden no-print" style="position:fixed;left:12px;right:12px;bottom:14px;z-index:60;background:#1f2a1f;color:#fff;border-radius:14px;padding:12px 14px;font-size:14px;box-shadow:0 6px 20px rgba(0,0,0,.25);cursor:pointer;max-width:620px;margin:auto"></div>
 <header class="top">
-  <div><div class="brand">Gestión Tiendas</div><div class="sub"><span id="hdrSub">Evaluación de Administradores de Tienda</span> · <b>v83</b></div></div>
+  <div><div class="brand">Gestión Tiendas</div><div class="sub"><span id="hdrSub">Evaluación de Administradores de Tienda</span> · <b>v84</b></div></div>
   <div class="sp"></div>
   <button id="btnCel" title="Abrir en celular">📱 Celular</button>
 </header>
@@ -3878,7 +3878,7 @@ async function aplicarBorrados(tree,repo){const it=tree.find(x=>x.path===BORR_PA
   try{const g=await gh('/git/blobs/'+it.sha,null,repo);if(!g.ok)return;const o=JSON.parse(utf8b64((await g.json()).content)),ids=o.ids||[];BORRADOS=new Set(ids);BORR_T=o.t||{};await kvSet('borrados',ids);await kvSet('borradosT',BORR_T);await kvSet('borradosSha',it.sha);
     for(const e of await idbAll())if(estaBorrado(e))await idbDel(e.id)}catch(e){}}
 // ---------------- Señal de sincronización de cada usuario ----------------
-let TREE0=[],ESTADOS={};const VERSION_APP='v83';
+let TREE0=[],ESTADOS={};const VERSION_APP='v84';
 async function senalSync(tree){
   const s=getSes();if(!s||!s.usuario)return;
   const todos=await idbAll();const mios=visibles(todos);const pend=todos.filter(e=>!e._sync).length;
@@ -4660,6 +4660,8 @@ function invDigVer(v){if(!/^\d+$/.test(v)||![8,12,13].includes(v.length))return 
 function invCatClaves(v){const k=[v];if(/^\d+$/.test(v)){if(v.length===12)k.push('0'+v);if(v.length===13&&v[0]==='0')k.push(v.slice(1));if(v.length>13)k.push(v.slice(0,13));if(v.length>=8&&v.length<13)k.push(v.padStart(13,'0'))}return k}
 function invCatBuscar(v){const C=INV.cat;if(!C)return null;for(const k of invCatClaves(v)){const h=C.e.get(k)||C.c.get(k);if(h)return h}return null}
 // Zonas fijas: cada mueble tiene una etiqueta con código de barras ZN + código de tienda + número (ej. ZNCOL07)
+// Tiendas críticas: las únicas que pueden abrir el inventario DIARIO (códigos de tienda de invTCod)
+const INV_CRIT=['COL','LLG'];
 function invTCod(n){const k=String(n||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]/g,'');
   const T={'9deoctubre':'9OC','colon':'COL','feriacci':'FCI','llanogrande':'LLG','quicentrosur':'QCS','sanluis':'SLU','scala':'SCA','tiendaambato':'AMB','tiendamabel':'MAB'};
   for(const x in T)if(k.includes(x))return T[x];return k.slice(0,3).toUpperCase()}
@@ -4856,10 +4858,10 @@ function invVolverC(){INV.central=false;INV.a=null;INV.ses=null;INV.cat=null;abr
 async function invAsesor(){
   const me=INVSOLO();if(!me)return;INV.central=false;INV.a=null;INV.t=me.s;const M=$('invMain');$('invSes').innerHTML='';
   const S=(await invSesiones(me.s)).find(x=>x.estado!=='cerrada');
-  let h=`<div class="card"><h2>Hola${me.n?', '+esc(String(me.n).split(' ').slice(-1)[0]):''} 👋</h2><div class="desc" style="margin:0">${esc(me.s)} · Toma de inventario</div>`;
+  let h=`<div class="card"><h2>Hola${me.n?', '+esc(String(me.n).split(' ').slice(-1)[0]):''} 👋</h2><div class="desc" style="margin:0">${esc(me.s)} · Toma de inventario${S&&S.modo==='diario'?' diario':''}</div>`;
   if(!me.p){const P=[...buscarPersonas('',me.s,'colaborador'),...buscarPersonas('',me.s,'responsable')];
     h+=`<label class="f">¿Quién eres?</label><select class="t" id="invYo"><option value="">— Toca tu nombre —</option>${P.map(p=>`<option value="${esc(p.id)}">${esc(nomPer(p))}</option>`).join('')}</select>${P.length?'':'<p class="desc">Todavía no se descargó la lista de personal. Toca «Actualizar».</p>'}</div>`;
-  }else if(!S){h+=`<p class="desc" style="margin-top:10px">Tu administradora todavía no abrió el inventario de esta semana. Toca «Actualizar» en unos minutos.</p></div>`}
+  }else if(!S){h+=`<p class="desc" style="margin-top:10px">Tu administradora todavía no abrió el inventario. Toca «Actualizar» en unos minutos.</p></div>`}
   else{const mis=invLineasDe(S,me.p),rec=await idbGet(`IVC-${S.id}-${String(me.p).replace(/[^\w]/g,'').slice(-8)}-${invDev()}`);
     h+=`<div class="desc" style="margin:2px 0 8px">Entrega: <b>${fmtLocal(S.entrega)}</b></div>`;
     if(S.zonas){const ZS=Object.entries((rec&&rec.zs)||{});h+=`<p class="desc" style="margin:0 0 6px">Se cuenta por <b>zonas</b>. Toca «Contar zonas», crea una zona, escribe su número en un sticker, pistolea todo lo de esa zona y ciérrala.</p>${ZS.map(([k,v])=>`<div class="desc" style="margin:0;padding:3px 0">${esc(k)} · <b>${rec.l.filter(x=>x.z===k).reduce((a,x)=>a+x.q,0)}</b> u ${v.cerrada?'✔':'(abierta)'}</div>`).join('')}<button class="btn" style="width:100%;margin-top:8px" id="invZgo">▶️ Contar zonas</button></div>`}
@@ -4901,17 +4903,18 @@ async function invPintarSes(){
   const S=(await invSesiones(t))[0],abierta=S&&S.estado!=='cerrada',KT=await invCatVigente(),KOLD=await idbGet(INV_CATID);
   if(abierta&&!S.zonas){S.zonas=true;await invGuardarSes(S)}
   if(!abierta){
-    W.innerHTML=`<div class="card"><h2>📋 Inventario de la semana</h2><p class="desc">Se cuenta por <b>zonas</b>: cada asesor de ${esc(t)} crea, pistolea y cierra las suyas desde su celular, y todo llega a un solo Excel.</p><button class="btn" style="width:100%" id="isNueva">➕ Nuevo inventario de la semana</button>${S?`<div style="margin-top:10px;border-top:1px solid #eee;padding-top:8px"><div class="desc">Último: ${fmtLocal(S.creada)} (cerrado)</div><button class="btn sec" id="isXlsOld">📥 Descargar su Excel</button></div>`:''}</div>`;
+    W.innerHTML=`<div class="card"><h2>📋 Inventario</h2><p class="desc">Semanal para todas las tiendas${INV_CRIT.includes(invTCod(t))?'; diario también, porque esta es una tienda crítica':'. El diario es solo para las tiendas críticas'}. Se cuenta por <b>zonas</b>: cada asesor de ${esc(t)} crea, pistolea y cierra las suyas desde su celular, y todo llega a un solo Excel.</p><button class="btn" style="width:100%" id="isNueva">➕ Nuevo inventario semanal</button>${INV_CRIT.includes(invTCod(t))?'<button class="btn sec" style="width:100%;margin-top:8px" id="isNuevaD">☀️ Nuevo inventario diario (tienda crítica)</button>':''}${S?`<div style="margin-top:10px;border-top:1px solid #eee;padding-top:8px"><div class="desc">Último: ${fmtLocal(S.creada)} (cerrado)</div><button class="btn sec" id="isXlsOld">📥 Descargar su Excel</button></div>`:''}</div>`;
     W.insertAdjacentHTML('beforeend','<div class="card">'+invCatCajaHTML(KT,KOLD)+'</div>');invCatEnlazar(KOLD,S);
-    $('isNueva').onclick=async()=>{if(!await invAsegurarLlave())return;const d=new Date();
-      await invGuardarSes({id:`IVS-${limpio(t).replace(/\s/g,'')}-${d.getFullYear()}${pad(d.getMonth()+1)}${pad(d.getDate())}-${Math.random().toString(36).slice(2,5)}`,tipo:'invses',tienda:t,creada:d.toISOString(),entrega:invJueves().toISOString(),estado:'abierta',lineas:[],zonas:true,por:(getSes()||{}).nombre||'Administrador'});invPintarSes()};
+    const crear=diario=>async()=>{if(!await invAsegurarLlave())return;const d=new Date(),e=new Date();e.setHours(22,0,0,0);
+      await invGuardarSes({id:`IVS-${limpio(t).replace(/\s/g,'')}-${d.getFullYear()}${pad(d.getMonth()+1)}${pad(d.getDate())}-${Math.random().toString(36).slice(2,5)}`,tipo:'invses',tienda:t,creada:d.toISOString(),entrega:(diario?e:invJueves()).toISOString(),estado:'abierta',lineas:[],zonas:true,modo:diario?'diario':'semanal',por:(getSes()||{}).nombre||'Administrador'});invPintarSes()};
+    $('isNueva').onclick=crear(false);if($('isNuevaD'))$('isNuevaD').onclick=crear(true);
     if(S)$('isXlsOld').onclick=()=>invExcelC(S);return}
   const C=await invConteos(S.id),ZR=[],P=[...buscarPersonas('',t,'colaborador'),...buscarPersonas('',t,'responsable')];
   C.forEach(r=>Object.entries(r.zs||{}).forEach(([k,v])=>ZR.push({k,por:r.por,u:(r.l||[]).reduce((a,x)=>a+(x.z===k?x.q:0),0),c:!!v.cerrada})));ZR.sort((a,b)=>a.k.localeCompare(b.k,'es',{numeric:true}));
   const unid=m=>C.reduce((a,r)=>a+(r.l||[]).filter(x=>x.z===m).reduce((b,x)=>b+x.q,0),0),cods=m=>new Set(C.flatMap(r=>(r.l||[]).filter(x=>x.z===m).map(x=>x.c))).size;
   const quien=new Map();C.forEach(r=>(r.l||[]).forEach(x=>{if(!quien.has(x.c))quien.set(x.c,new Set());quien.get(x.c).add(r.por)}));const dup=[...quien.values()].filter(s=>s.size>1).length;
   const tot=C.reduce((a,r)=>a+(r.l||[]).reduce((b,x)=>b+x.q,0),0);
-  W.innerHTML=`<div class="card"><h2>📋 Inventario de la semana</h2><div class="desc" style="margin:0 0 8px">${esc(t)} · ${tot} unidades pistoleadas${dup?` · <b style="color:#d9731a">${dup} código(s) leídos por más de una persona</b>`:''}</div>
+  W.innerHTML=`<div class="card"><h2>📋 Inventario ${S.modo==='diario'?'diario':'semanal'}</h2><div class="desc" style="margin:0 0 8px">${esc(t)} · ${tot} unidades pistoleadas${dup?` · <b style="color:#d9731a">${dup} código(s) leídos por más de una persona</b>`:''}</div>
     <label class="f">Fecha de entrega</label><input class="t" type="datetime-local" id="isEnt" value="${invLocalIn(S.entrega)}">
     <datalist id="isMarcas">${INV_MARCAS.map(m=>`<option value="${esc(m)}">`).join('')}</datalist>
     ${invCatCajaHTML(KT,KOLD)}
