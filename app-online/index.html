@@ -222,7 +222,7 @@ nav.tabs button{font-size:12px;line-height:1.25;padding:8px 2px}
 <body>
 <div id="bRespaldo" class="hidden no-print" style="position:fixed;left:12px;right:12px;bottom:14px;z-index:60;background:#1f2a1f;color:#fff;border-radius:14px;padding:12px 14px;font-size:14px;box-shadow:0 6px 20px rgba(0,0,0,.25);cursor:pointer;max-width:620px;margin:auto"></div>
 <header class="top">
-  <div><div class="brand">Gestión Tiendas</div><div class="sub"><span id="hdrSub">Evaluación de Administradores de Tienda</span> · <b>v82</b></div></div>
+  <div><div class="brand">Gestión Tiendas</div><div class="sub"><span id="hdrSub">Evaluación de Administradores de Tienda</span> · <b>v83</b></div></div>
   <div class="sp"></div>
   <button id="btnCel" title="Abrir en celular">📱 Celular</button>
 </header>
@@ -574,6 +574,14 @@ nav.tabs button{font-size:12px;line-height:1.25;padding:8px 2px}
   <div id="iqQR"></div>
   <p style="font-size:12px;color:#d64545">Que lo escanee solo el asesor, con la cámara de su celular. No lo envíes por grupos.</p>
   <button class="btn" style="width:100%" onclick="document.getElementById('mInvQR').classList.remove('show');document.getElementById('iqQR').innerHTML=''">Cerrar</button>
+</div></div>
+<div class="modal" id="mInvSE"><div class="box" style="text-align:left">
+  <h3 style="margin-top:0">🏷️ Producto sin etiqueta</h3>
+  <p style="font-size:13px;color:#555">Escribe qué producto es y cuántas unidades hay. Quedará marcado en el Excel para que lo etiqueten.</p>
+  <input class="t" id="seNom" maxlength="40" placeholder="Ej.: plancha roja Oster">
+  <input class="t" id="seQ" type="number" inputmode="numeric" min="1" value="1" style="margin-top:8px">
+  <button class="btn" style="width:100%;margin-top:10px" id="seOk">➕ Contar</button>
+  <button class="btn sec" style="width:100%;margin-top:8px" id="seNo">Cancelar</button>
 </div></div>
 <div class="modal" id="mInvNF"><div class="box">
   <h3 style="margin-top:0;color:#d64545">⚠️ Código no encontrado</h3>
@@ -3870,7 +3878,7 @@ async function aplicarBorrados(tree,repo){const it=tree.find(x=>x.path===BORR_PA
   try{const g=await gh('/git/blobs/'+it.sha,null,repo);if(!g.ok)return;const o=JSON.parse(utf8b64((await g.json()).content)),ids=o.ids||[];BORRADOS=new Set(ids);BORR_T=o.t||{};await kvSet('borrados',ids);await kvSet('borradosT',BORR_T);await kvSet('borradosSha',it.sha);
     for(const e of await idbAll())if(estaBorrado(e))await idbDel(e.id)}catch(e){}}
 // ---------------- Señal de sincronización de cada usuario ----------------
-let TREE0=[],ESTADOS={};const VERSION_APP='v82';
+let TREE0=[],ESTADOS={};const VERSION_APP='v83';
 async function senalSync(tree){
   const s=getSes();if(!s||!s.usuario)return;
   const todos=await idbAll();const mios=visibles(todos);const pend=todos.filter(e=>!e._sync).length;
@@ -4594,7 +4602,7 @@ const invRol=()=>['admin','local','responsable'].includes(ROL());
 const invKey=t=>'inv_'+t;
 const invGuardar=()=>INV.central?invGuardarC():kvSet(invKey(INV.t),{a:INV.a,h:INV.h});
 const invBodega=t=>String(t).normalize('NFD').replace(/[̀-ͯ]/g,'');
-function invTotales(c){const m=new Map();c.l.forEach(x=>{let r=m.get(x.c);if(!r){r={c:x.c,q:0,z:new Set(),p:new Set(),t:x.t,zq:new Map(),mq:new Map(),xs:new Set()};m.set(x.c,r)}r.q+=x.q;if(x.z){r.z.add(x.z);r.zq.set(x.z,(r.zq.get(x.z)||0)+x.q)}if(x.p)r.p.add(x.p);if(x.nf)r.nf=1;const mm=x.m||(x.manual?'q':'p');r.mq.set(mm,(r.mq.get(mm)||0)+x.q);if(x.x)r.xs.add(x.x)});return[...m.values()].filter(r=>r.q>0)}
+function invTotales(c){const m=new Map();c.l.forEach(x=>{let r=m.get(x.c);if(!r){r={c:x.c,q:0,z:new Set(),p:new Set(),t:x.t,zq:new Map(),mq:new Map(),xs:new Set()};m.set(x.c,r)}r.q+=x.q;if(x.z){r.z.add(x.z);r.zq.set(x.z,(r.zq.get(x.z)||0)+x.q)}if(x.p)r.p.add(x.p);if(x.nf)r.nf=1;if(x.se)r.se=x.se;const mm=x.m||(x.manual?'q':'p');r.mq.set(mm,(r.mq.get(mm)||0)+x.q);if(x.x)r.xs.add(x.x)});return[...m.values()].filter(r=>r.q>0)}
 async function abrirInv(){
   if(INVSOLO()){$('invHead').classList.add('hidden');return invAsesor()}
   $('invHead').classList.remove('hidden');INV.central=false;INV.ses=null;INV.cat=null;
@@ -4624,6 +4632,7 @@ function pintarInv(){
     <label class="f">Pistolea aquí</label><input class="t" id="invCod" autocomplete="off" autocapitalize="characters" inputmode="none" enterkeyhint="done" placeholder="Esperando la pistola…" style="font-size:20px;border:2px solid #84cc16">
     <div class="row2" style="margin-top:8px"><button class="btn sec" id="invTecla">⌨️ Escribir a mano</button><button class="btn sec" id="invCam">📷 Usar cámara</button></div>
     <button class="btn sec" style="width:100%;margin-top:8px" id="invLupa">🔍 Buscar producto por nombre${INV.cat?'':' (sin lista cargada)'}</button>
+    <button class="btn sec" style="width:100%;margin-top:8px" id="invSE">🏷️ Producto sin etiqueta</button>
     <div id="invUlt" style="margin-top:12px"></div></div>
    <div class="card"><div id="invRes"></div><input class="t" id="invFil" placeholder="Buscar un código en este conteo"><div id="invLista"></div></div>
    <button class="btn" style="width:100%;font-size:17px;padding:16px;margin-bottom:10px" id="invFin">${INV.central?(INV.ses&&INV.ses.zonas?'✅ Terminé todas mis zonas':'✅ Terminé mi línea'):'✅ Terminar conteo'}</button>
@@ -4635,6 +4644,8 @@ function pintarInv(){
   $('invTecla').onclick=()=>{const m=inp.inputMode==='none';inp.inputMode=m?'text':'none';inp.placeholder=m?'Escribe el código y pulsa Enter':'Esperando la pistola…';$('invTecla').textContent=m?'🔫 Volver a la pistola':'⌨️ Escribir a mano';inp.blur();setTimeout(()=>inp.focus(),50)};
   $('invCam').onclick=()=>escanearCamara('Escanea un producto',v=>{invLeer(v,'c');const U=$('invUlt');if(U)U.scrollIntoView({block:'nearest'})},{confirmar:true});
   $('invLupa').onclick=()=>invBuscar(null);
+  $('invSE').onclick=()=>{$('seNom').value='';$('seQ').value='1';$('mInvSE').classList.add('show');setTimeout(()=>$('seNom').focus(),80)};
+  $('seOk').onclick=invSinEtiq;$('seNo').onclick=()=>{$('mInvSE').classList.remove('show');const i=$('invCod');if(i)setTimeout(()=>i.focus(),50)};
   $('invFil').oninput=invLista;
   $('invFin').onclick=async()=>{const T=invTotales(c);if(!T.length){toast('Todavía no has contado nada');return}
     if(INV.central&&INV.ses&&INV.ses.zonas&&Object.values(c.zs||{}).some(x=>!x.cerrada)){toast('Tienes una zona abierta: ciérrala primero con «Cerrar zona»',4000);return}
@@ -4648,17 +4659,44 @@ const INV_MET={p:'Pistola',c:'Cámara',e:'Escrito a mano',l:'Lupa',q:'Cantidad a
 function invDigVer(v){if(!/^\d+$/.test(v)||![8,12,13].includes(v.length))return null;const d=[...v].map(Number),b=d.slice(0,-1);let t=0;b.forEach((x,i)=>t+=x*((b.length-i)%2?3:1));return (10-t%10)%10===d[d.length-1]}
 function invCatClaves(v){const k=[v];if(/^\d+$/.test(v)){if(v.length===12)k.push('0'+v);if(v.length===13&&v[0]==='0')k.push(v.slice(1));if(v.length>13)k.push(v.slice(0,13));if(v.length>=8&&v.length<13)k.push(v.padStart(13,'0'))}return k}
 function invCatBuscar(v){const C=INV.cat;if(!C)return null;for(const k of invCatClaves(v)){const h=C.e.get(k)||C.c.get(k);if(h)return h}return null}
+// Zonas fijas: cada mueble tiene una etiqueta con código de barras ZN + código de tienda + número (ej. ZNCOL07)
+function invTCod(n){const k=String(n||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]/g,'');
+  const T={'9deoctubre':'9OC','colon':'COL','feriacci':'FCI','llanogrande':'LLG','quicentrosur':'QCS','sanluis':'SLU','scala':'SCA','tiendaambato':'AMB','tiendamabel':'MAB'};
+  for(const x in T)if(k.includes(x))return T[x];return k.slice(0,3).toUpperCase()}
+function invZonaEsc(cod,num){
+  const c=INV.a,S=INV.ses;
+  if(!(INV.central&&S&&S.zonas)){pitido(false);toast('Esa etiqueta es de una zona. Abre un inventario por zonas.',4000);return '✖ Etiqueta de zona'}
+  if(cod!==invTCod(S.tienda)){pitido(false);toast('Esa etiqueta es de otra tienda ('+cod+').',4500);return '✖ Otra tienda'}
+  const nom='ZONA '+num;c.zs=c.zs||{};const cur=c.zona&&c.zs[c.zona];
+  if(c.zona===nom&&cur&&!cur.cerrada){pitido(true);toast('📍 Ya estás en '+nom,2000);return '✔ '+nom}
+  if(cur&&!cur.cerrada){pitido(false);toast('Primero cierra la zona abierta ('+c.zona+')',4500);return '✖ Zona abierta'}
+  (async()=>{
+    try{const O=(await invConteos(S.id)).filter(r=>r.id!==c.id&&r.zs&&r.zs[nom]);
+      if(O.length){pitido(false);toast(nom+' ya la contó '+(O[0].por||'otra persona')+'. Si hay que recontarla, avisa a la administradora.',6000);return}}catch(e){}
+    if(c.zs[nom]){if(c.zs[nom].cerrada){pitido(false);toast(nom+' ya la cerraste. Usa «Seguir contando esta zona» si te faltó algo.',5000);return}}
+    else c.zs[nom]={t:new Date().toISOString()};
+    c.zona=nom;await invGuardar();invZP();pitido(true);toast('📍 Estás en '+nom,3000);window.scrollTo(0,0)})();
+  return '⏳ '+nom}
 function invLeer(v,m,op){
   const c=INV.a;if(!c)return;v=String(v||'').trim().toUpperCase();if(!v)return;op=op||{};
+  const mz=/^ZN([A-Z0-9]{3})(\d{2,3})$/.exec(v);if(mz)return invZonaEsc(mz[1],mz[2]);
   if(v.length<4||v.length>20||/^CJ-|^HTTP/.test(v)){pitido(false);$('invUlt').innerHTML=`<div class="mensaje error">✖ Lectura no válida: ${esc(v.slice(0,40))}. Vuelve a pistolear.</div>`;return '✖ Lectura no válida'}
   if(INV.cat&&!op.ok&&!invCatBuscar(v)){pitido(false);invNoEnc(v,m||'p');return '⚠ No está en el Kardex: '+v}
   if(INV.central&&INV.ses&&INV.ses.zonas){const I=c.zona&&(c.zs||{})[c.zona];if(!I||I.cerrada){pitido(false);toast('Primero toca ➕ Nueva zona',3500);return '✖ Sin zona abierta'}}
   else{const z=$('invZona');c.zona=z?z.value.trim():c.zona}
-  const e={c:v,q:1,z:c.zona,t:new Date().toISOString(),m:m||'p'};if(op.nf)e.nf=1;if(op.x)e.x=op.x;
+  const e={c:v,q:1,z:c.zona,t:new Date().toISOString(),m:m||'p'};if(op.nf)e.nf=1;if(op.x)e.x=op.x;if(op.se)e.se=op.se;
   c.l.push(e);invGuardar();pitido(true);invUltimo();invLista();
   return `✔ ${v} · van ${c.l.reduce((a,y)=>a+(y.c===v?y.q:0),0)}`;
 }
 // ---- Lista de productos (Kardex mínimo) para validar lo que se pistolea ----
+function invSinEtiq(){
+  const n=$('seNom').value.trim(),q=Math.max(1,parseInt($('seQ').value)||1);if(n.length<3){toast('Escribe el nombre del producto',3000);return}
+  const slug=n.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,14)||'PRODUCTO';
+  const c=INV.a;if(!c)return;
+  if(INV.central&&INV.ses&&INV.ses.zonas){const I=c.zona&&(c.zs||{})[c.zona];if(!I||I.cerrada){pitido(false);toast('Primero abre una zona',3500);return}}
+  $('mInvSE').classList.remove('show');
+  for(let i=0;i<q;i++)invLeer('SE-'+slug,'q',{ok:1,nf:1,se:n});
+  toast('🏷️ Contado sin etiqueta: '+n+' × '+q,3500)}
 function invNoEnc(v,m){
   const dv=invDigVer(v);$('nfCod').textContent=v;
   $('nfTxt').textContent=dv===false?'El código no tiene un dígito verificador válido: casi seguro se leyó mal. Vuelve a escanear el producto.':'Este código no está en la lista de productos del Kardex. Búscalo por nombre con la lupa; si de verdad no existe, cuéntalo así.';
@@ -4744,7 +4782,7 @@ function invZP(){
   const c=INV.a,P=$('invZP');if(!P||!INV.ses||!INV.ses.zonas)return;c.zs=c.zs||{};const z=c.zona,I=z&&c.zs[z];
   const caja=(bg,t)=>`<div style="background:${bg};border-radius:12px;padding:12px;text-align:center;margin-bottom:8px">${t}</div>`;
   let h='';
-  if(!I)h=caja('#fff7ed','<div style="font-size:15px"><b>Todavía no tienes zona.</b></div><div class="desc">Toca «Nueva zona»: la app te da el número. Escríbelo en un sticker y pégalo en la zona antes de pistolear.</div>')+'<button class="btn" style="width:100%;font-size:17px;padding:14px" id="izNueva">➕ Nueva zona</button>';
+  if(!I)h=caja('#fff7ed','<div style="font-size:15px"><b>Todavía no tienes zona.</b></div><div class="desc">Escanea la etiqueta de zona del mueble. Si el mueble no la tiene, toca «Nueva zona»: la app te da un nombre; escríbelo en un sticker y pégalo en la zona antes de pistolear.</div>')+'<button class="btn" style="width:100%;font-size:17px;padding:14px" id="izNueva">➕ Nueva zona</button>';
   else if(I.cerrada){const u=invUZ(c,z);h=caja('#f0fdd9',`<div style="font-size:14px">${esc(z)} cerrada</div><div style="font-size:40px;font-weight:800;line-height:1.1">${u}</div><div style="font-size:14px">unidades</div><div style="margin-top:8px;font-size:15px;border-top:1px dashed #84cc16;padding-top:8px">✍️ En el sticker escribe:<br><b style="font-size:20px">${esc(z)} · ${u} unidades</b></div>`)+'<button class="btn" style="width:100%;font-size:17px;padding:14px;margin-bottom:6px" id="izNueva">➕ Siguiente zona</button><button class="btn sec" style="width:100%" id="izReab">✏️ Seguir contando esta zona</button>'}
   else h=caja('#fff7ed',`<div style="font-size:13px">Estás contando</div><div style="font-size:26px;font-weight:800">${esc(z)}</div><div style="font-size:15px">${invUZ(c,z)} unidades hasta ahora</div>`)+'<button class="btn" style="width:100%;font-size:17px;padding:14px" id="izCerrar">✅ Cerrar zona</button>';
   const otras=Object.keys(c.zs).filter(k=>k!==z).sort((a,b)=>a.localeCompare(b,'es',{numeric:true}));
@@ -4906,7 +4944,7 @@ async function invExcelC(S){
 
 // ---- Excel de cruce con el Kardex ----
 const INV_MAXK=60000,INV_MAXN=500,INV_MAXC=2500;
-function invMetTxt(r){const a=[...r.mq].filter(([,q])=>q!==0).map(([k,q])=>(INV_MET[k]||k)+' '+q);if(r.nf)a.push('NO registrado en el Kardex (contado a propósito)');if(r.xs&&r.xs.size)a.push('leído como: '+[...r.xs].join(', '));return a.join(' · ')}
+function invMetTxt(r){const a=[...r.mq].filter(([,q])=>q!==0).map(([k,q])=>(INV_MET[k]||k)+' '+q);if(r.se)a.push('SIN ETIQUETA: '+r.se+' (hay que etiquetarlo)');else if(r.nf)a.push('NO registrado en el Kardex (contado a propósito)');if(r.xs&&r.xs.size)a.push('leído como: '+[...r.xs].join(', '));return a.join(' · ')}
 function invZonTxt(r){return [...r.zq].filter(([,q])=>q!==0).map(([z,q])=>z+': '+q).join(' · ')}
 function invLibro(c){
   const T=invTotales(c),N=T.length,bod=invBodega(c.tienda),full=!!c.central,FIC=7+INV_MAXC,NC=Math.max(N,1)+1;
