@@ -224,7 +224,7 @@ nav.tabs button{font-size:12px;line-height:1.25;padding:8px 2px}
 <body>
 <div id="bRespaldo" class="hidden no-print" style="position:fixed;left:12px;right:12px;bottom:14px;z-index:60;background:#1f2a1f;color:#fff;border-radius:14px;padding:12px 14px;font-size:14px;box-shadow:0 6px 20px rgba(0,0,0,.25);cursor:pointer;max-width:620px;margin:auto"></div>
 <header class="top">
-  <div><div class="brand">Gestión Tiendas</div><div class="sub"><span id="hdrSub">Evaluación de Administradores de Tienda</span> · <b>v86</b></div></div>
+  <div><div class="brand">Gestión Tiendas</div><div class="sub"><span id="hdrSub">Evaluación de Administradores de Tienda</span> · <b>v87</b></div></div>
   <div class="sp"></div>
   <button id="btnCel" title="Abrir en celular">📱 Celular</button>
 </header>
@@ -2008,18 +2008,21 @@ function renderComp(){
 }
 // Ítems que se pueden demostrar con una foto: si se califican NO, la foto es obligatoria (respaldo físico).
 // No aplica a presupuesto, ventas, cuadre, puntualidad, cultura, técnica de venta ni roleplay.
+// Cartera y redes: se verifican en el celular -> foto (captura) SIEMPRE, cumpla o no cumpla.
+const FOTO_SIEMPRE={r:new Set(['cartera','redes']),c:new Set()};
+const pideFoto=(p,k,v)=>(v==='NO'&&FOTO_REQ[p]&&FOTO_REQ[p].has(k))||((v==='NO'||v==='SI')&&FOTO_SIEMPRE[p]&&FOTO_SIEMPRE[p].has(k));
 const FOTO_REQ={r:new Set(['orden','limpieza','exhibicion','precios','stock','imagen','promos','nuevos']),
   c:new Set(['reposicion','exposicion','comei_color','comei_orden','comei_movilidad','comei_equilibrio','comei_iluminacion','limpieza','precios','ofertas','pop','uniforme','bod_orden','bod_pasillo','bod_limpieza','bod_cajas','bod_apilado','bod_danado','bod_guardado'])};
 let FREQ={};// 'r:orden' -> [{id,mini,data}]
-function fotoReqPaint(el,v){const p=el.dataset.p,k=el.dataset.k;if(!FOTO_REQ[p]||!FOTO_REQ[p].has(k))return;let bx=el.querySelector('.freq');
+function fotoReqPaint(el,v){const p=el.dataset.p,k=el.dataset.k;if(!(FOTO_REQ[p]&&FOTO_REQ[p].has(k))&&!(FOTO_SIEMPRE[p]&&FOTO_SIEMPRE[p].has(k)))return;let bx=el.querySelector('.freq');
   if(!bx){bx=document.createElement('div');bx.className='freq';el.appendChild(bx)}
-  if(v!=='NO'){bx.classList.add('hidden');return}const L=FREQ[p+':'+k]||[];bx.classList.remove('hidden');
-  bx.innerHTML=`<div class="freqt">📷 <b>Foto obligatoria:</b> no cumple, toma una foto como respaldo de cómo estaba.</div><div class="incfotos">${L.map((x,i)=>`<div><img src="${x.mini}"><button data-frdel="${i}" type="button">✕</button></div>`).join('')}</div>${L.length<2?'<button class="btn sec freqb" type="button">📷 Tomar foto</button>':''}<input type="file" accept="image/*" capture="environment" class="hidden">`;
+  if(!pideFoto(p,k,v)){bx.classList.add('hidden');return}const siem=FOTO_SIEMPRE[p]&&FOTO_SIEMPRE[p].has(k);const L=FREQ[p+':'+k]||[];bx.classList.remove('hidden');
+  bx.innerHTML=`<div class="freqt">📷 <b>Foto obligatoria:</b> ${siem?'toma foto de la gestión en el celular (cumpla o no cumpla).':'no cumple, toma una foto como respaldo de cómo estaba.'}</div><div class="incfotos">${L.map((x,i)=>`<div><img src="${x.mini}"><button data-frdel="${i}" type="button">✕</button></div>`).join('')}</div>${L.length<2?'<button class="btn sec freqb" type="button">📷 Tomar foto</button>':''}<input type="file" accept="image/*" capture="environment" class="hidden">`;
   bx.classList.toggle('falta',!L.length);const inp=bx.querySelector('input[type=file]');
   const b=bx.querySelector('.freqb');if(b)b.onclick=()=>{inp.value='';inp.click()};
   inp.onchange=async()=>{const fl=inp.files[0];if(!fl)return;try{(FREQ[p+':'+k]=FREQ[p+':'+k]||[]).push({id:nid('F'),k,mini:await incMini(fl),data:[...await comprimir(fl,900,0.55)]});fotoReqPaint(el,v)}catch(e){toast('No se pudo leer la foto')}};
   bx.querySelectorAll('[data-frdel]').forEach(x=>x.onclick=()=>{FREQ[p+':'+k].splice(+x.dataset.frdel,1);fotoReqPaint(el,v)})}
-function faltaFotoReq(p,R){for(const [k,v] of Object.entries(R||{}))if(v==='NO'&&FOTO_REQ[p]&&FOTO_REQ[p].has(k)&&!(FREQ[p+':'+k]||[]).length)return k;return null}
+function faltaFotoReq(p,R){for(const [k,v] of Object.entries(R||{}))if(pideFoto(p,k,v)&&!(FREQ[p+':'+k]||[]).length)return k;return null}
 function avisoFotoReq(p,k,nombre){toast(`📷 Falta la foto de "${nombre}". Si no cumple, hay que tomar la foto como respaldo; sin foto no se puede guardar.`,6000);const el=document.querySelector(`.item[data-p="${p}"][data-k="${k}"]`);if(el){el.scrollIntoView({behavior:'smooth',block:'center'});const b=el.querySelector('.freq');if(b){b.classList.add('parpadeo');setTimeout(()=>b.classList.remove('parpadeo'),1600)}}}
 async function guardarFotosReq(p,evId,fecha){const out=[];for(const [pk,L] of Object.entries(FREQ)){if(!pk.startsWith(p+':'))continue;for(const x of L){try{await fotoPut({id:x.id,caja:evId,etapa:'EVALUACION',f:fecha,data:x.data});await kvSet('mini_'+x.id,x.mini);out.push({id:x.id,item:x.k})}catch(e){}}}
   Object.keys(FREQ).forEach(pk=>{if(pk.startsWith(p+':'))delete FREQ[pk]});return out}
@@ -3509,7 +3512,7 @@ async function respaldarFotos(root){
     if(cj.startsWith('EC-')||cj.startsWith('EV-')){const ev=(await idbAll()).find(x=>x.id===cj);const g=await gh('/git/blobs/'+it.sha);if(!g.ok)continue;const jpg=await descifrarBytes(b64d((await g.json()).content.replace(/\s/g,'')));
       const fid=arch.replace(/^EVALUACION_/,'').slice(0,-4),fi=ev&&(ev.fotos||[]).find(x=>x.id===fid);
       const dir=await dirFotosDia(root,ev?ev.tienda:'',ev?diaLocal(ev.fechaHora):'');
-      const fh=await dir.getFileHandle(`${ev?hhmm(ev.fechaHora):''}_${cj.startsWith('EC-')?'eval-vendedor_'+limpio((ev?ev.nombres+' '+ev.apellidos:'')).replace(/\s+/g,'-'):'eval-tienda'}${fi&&fi.item?'_NO-'+fi.item:''}_${fid}.jpg`,{create:true});const w=await fh.createWritable();await w.write(jpg);await w.close();ids.push(arch.replace(/^EVALUACION_/,'').slice(0,-4));n++;continue}
+      const fh=await dir.getFileHandle(`${ev?hhmm(ev.fechaHora):''}_${cj.startsWith('EC-')?'eval-vendedor_'+limpio((ev?ev.nombres+' '+ev.apellidos:'')).replace(/\s+/g,'-'):'eval-tienda'}${fi&&fi.item?'_'+(ev&&ev.respuestas&&ev.respuestas[fi.item]==='SI'?'SI':'NO')+'-'+fi.item:''}_${fid}.jpg`,{create:true});const w=await fh.createWritable();await w.write(jpg);await w.close();ids.push(arch.replace(/^EVALUACION_/,'').slice(0,-4));n++;continue}
     if(cj.startsWith('IVS-')){const ss=(await idbAll()).find(x=>x.id===cj);const g=await gh('/git/blobs/'+it.sha);if(!g.ok)continue;const jpg=await descifrarBytes(b64d((await g.json()).content.replace(/\s/g,'')));
       const dir=await dirFotosDia(root,ss?ss.tienda:'',ss?diaLocal(ss.creada):'');
       const fh=await dir.getFileHandle(`${ss?hhmm(ss.creada):''}_inventario_${cj}_${id}.jpg`,{create:true});const w=await fh.createWritable();await w.write(jpg);await w.close();ids.push(id);n++;continue}
@@ -3908,7 +3911,7 @@ async function aplicarBorrados(tree,repo){const it=tree.find(x=>x.path===BORR_PA
   try{const g=await gh('/git/blobs/'+it.sha,null,repo);if(!g.ok)return;const o=JSON.parse(utf8b64((await g.json()).content)),ids=o.ids||[];BORRADOS=new Set(ids);BORR_T=o.t||{};await kvSet('borrados',ids);await kvSet('borradosT',BORR_T);await kvSet('borradosSha',it.sha);
     for(const e of await idbAll())if(estaBorrado(e))await idbDel(e.id)}catch(e){}}
 // ---------------- Señal de sincronización de cada usuario ----------------
-let TREE0=[],ESTADOS={};const VERSION_APP='v86';
+let TREE0=[],ESTADOS={};const VERSION_APP='v87';
 async function senalSync(tree){
   const s=getSes();if(!s||!s.usuario)return;
   const todos=await idbAll();const mios=visibles(todos);const pend=todos.filter(e=>!e._sync).length;
@@ -4044,7 +4047,7 @@ function dictable(el){if(!el||el.disabled||el.readOnly)return false;if(el.tagNam
     if(!INC_DICT){el.dispatchEvent(new Event('change',{bubbles:true}));if(document.activeElement!==el)b.classList.add('hidden')}}})();
 // Miniaturas: solo en el celular que tomó la foto (no van a la nube); la foto completa va a la PC
 const nomItemFoto=k=>{const x=[...ALL_ITEMS,...ITEMS_C,...ITEMS_B].find(i=>i.k===k);return x?x.n:k};
-function fotosHTML(F){if(!(F||[]).length)return '';return `<div class="incfotos">${F.map(x=>`<div class="fcap">${x.mini?`<img src="${x.mini}">`:`<div class="fmini" data-fmini="${esc(x.id)}"></div>`}${x.item?`<small>✗ ${esc(nomItemFoto(x.item))}</small>`:''}</div>`).join('')}</div><p style="font-size:11px;color:#666;margin:2px 0 6px">📷 ${F.length} foto(s). La foto completa se guarda en la PC del administrador general.</p>`}
+function fotosHTML(F){if(!(F||[]).length)return '';return `<div class="incfotos">${F.map(x=>`<div class="fcap">${x.mini?`<img src="${x.mini}">`:`<div class="fmini" data-fmini="${esc(x.id)}"></div>`}${x.item?`<small>${esc(nomItemFoto(x.item))}</small>`:''}</div>`).join('')}</div><p style="font-size:11px;color:#666;margin:2px 0 6px">📷 ${F.length} foto(s). La foto completa se guarda en la PC del administrador general.</p>`}
 async function cargarMinis(root){for(const el of root.querySelectorAll('[data-fmini]')){try{const m=await kvGet('mini_'+el.dataset.fmini);el.innerHTML=m?`<img src="${m}">`:'<span>📷<br>en la PC</span>'}catch(e){}}}
 async function incMini(file){let img;try{img=await createImageBitmap(file,{imageOrientation:'from-image'})}catch(e){img=await new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=rej;i.src=URL.createObjectURL(file)})}
   const M=320,sc=Math.min(1,M/Math.max(img.width,img.height)),c=document.createElement('canvas');c.width=Math.round(img.width*sc);c.height=Math.round(img.height*sc);c.getContext('2d').drawImage(img,0,0,c.width,c.height);return c.toDataURL('image/jpeg',0.5)}
