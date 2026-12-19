@@ -206,6 +206,8 @@ nav.tabs button{font-size:12px;line-height:1.25;padding:8px 2px}
 .incdict{display:flex;flex-direction:column;gap:6px}.incdict .btn{align-self:flex-start;padding:6px 12px}.incdict .btn.rec{background:#d64545;color:#fff;border-color:#d64545}.incfotos{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}.incfotos img{width:96px;height:96px;object-fit:cover;border-radius:8px}
 .podio{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;align-items:end;margin-top:10px}.pod{text-align:center;display:flex;flex-direction:column;align-items:center;font-size:12px;min-width:0}.pod b{font-size:13px;line-height:1.2;overflow:hidden;text-overflow:ellipsis;max-width:100%}.pod small{color:var(--mut);font-size:11px}.pm{font-size:30px}.pn{font-size:20px;font-weight:800;color:#3f6212}.pb{width:100%;border-radius:8px 8px 0 0;background:linear-gradient(#bef264,#84cc16);margin-top:4px}.p1 .pb{height:70px}.p2 .pb{height:48px}.p3 .pb{height:32px}.podcats{display:flex;gap:4px}.podcats button{border:1px solid #d4d4d4;background:#fff;border-radius:8px;padding:4px 8px;font-size:12px}.podcats button.on{background:#84cc16;color:#fff;border-color:#65a30d}.podrest{margin-top:8px;font-size:13px}.podrest div{display:flex;justify-content:space-between;padding:4px 0;border-top:1px solid #f0f0f0}.estrow{display:flex;justify-content:space-between;gap:8px;padding:8px 0;border-top:1px solid #eee;font-size:13px}.estbtn{display:flex;flex-direction:column;gap:4px}.estbtn .btn{padding:4px 8px;font-size:12px}
 .gsnota{display:inline-block;min-width:38px;padding:4px 6px;border-radius:8px;color:#fff;font-weight:800}
+.freq{margin-top:8px;padding:8px;border-radius:10px;background:#fff7ed;border:1px solid #fed7aa}.freq.falta{border:2px solid #d64545;background:#fef2f2}.freqt{font-size:13px;margin-bottom:6px}.freq .btn{padding:6px 12px}.freq.parpadeo{animation:frp .4s 3}@keyframes frp{50%{background:#fecaca}}.fcap{display:flex;flex-direction:column;align-items:center;max-width:110px}.fcap small{font-size:10px;color:#c2410c;text-align:center}
+#dictFlot{position:fixed;right:12px;bottom:16px;z-index:9999;background:#ea580c;color:#fff;border:0;border-radius:24px;padding:10px 16px;font-size:15px;font-weight:700;box-shadow:0 4px 14px rgba(0,0,0,.3)}#dictFlot.rec{background:#d64545}#dictFlot.hidden{display:none}
 .fmini{width:96px;height:96px;border-radius:8px;background:#f3f4f6;display:flex;align-items:center;justify-content:center;font-size:11px;color:#888;text-align:center}.fmini img{width:96px;height:96px;object-fit:cover;border-radius:8px}
 .inctipos{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:6px}.inctipos button{border:1px solid #d4d4d4;background:#fff;border-radius:10px;padding:8px 4px;font-size:12px;line-height:1.3}.inctipos button.on{background:#84cc16;color:#fff;border-color:#65a30d;font-weight:700}.incases{display:flex;flex-direction:column;gap:4px;max-height:220px;overflow:auto;border:1px solid #eee;border-radius:10px;padding:8px}.incases label{display:flex;gap:8px;align-items:center;font-size:14px}.incrub{display:flex;justify-content:space-between;align-items:center;gap:6px;padding:4px 0;font-size:13px}.incrub button{width:34px;height:34px;border:1px solid #d4d4d4;border-radius:8px;background:#fff;margin-left:2px}.incrub button.on{background:#84cc16;color:#fff;font-weight:700}.incfic{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:6px;font-size:13px}.incfotos>div{position:relative}.incfotos>div button{position:absolute;top:2px;right:2px;border:0;border-radius:50%;width:22px;height:22px;background:#0009;color:#fff}
 .ocrbar{height:8px;background:#eee;border-radius:4px;overflow:hidden}.ocrbar i{display:block;height:100%;width:0;background:#65a30d;transition:width .3s}.ocrf{border-top:1px solid #eee;padding:8px 0}.ocrn{font-weight:700;font-size:13px;margin-bottom:4px}.ocrok{color:#1f9d55;font-size:13px;margin:4px 0}.ocrmal{color:#c2410c;font-size:13px;margin:4px 0}
@@ -222,7 +224,7 @@ nav.tabs button{font-size:12px;line-height:1.25;padding:8px 2px}
 <body>
 <div id="bRespaldo" class="hidden no-print" style="position:fixed;left:12px;right:12px;bottom:14px;z-index:60;background:#1f2a1f;color:#fff;border-radius:14px;padding:12px 14px;font-size:14px;box-shadow:0 6px 20px rgba(0,0,0,.25);cursor:pointer;max-width:620px;margin:auto"></div>
 <header class="top">
-  <div><div class="brand">Gestión Tiendas</div><div class="sub"><span id="hdrSub">Evaluación de Administradores de Tienda</span> · <b>v85</b></div></div>
+  <div><div class="brand">Gestión Tiendas</div><div class="sub"><span id="hdrSub">Evaluación de Administradores de Tienda</span> · <b>v86</b></div></div>
   <div class="sp"></div>
   <button id="btnCel" title="Abrir en celular">📱 Celular</button>
 </header>
@@ -2004,7 +2006,24 @@ function renderComp(){
     el.querySelectorAll('[data-f]').forEach(inp=>inp.oninput=inp.onchange=()=>{st.comp[i][inp.dataset.f]=inp.value;save()});
     el.querySelector('[data-del]').onclick=()=>{st.comp.splice(i,1);renderComp();save()};});
 }
-function paintItem(el){const p=el.dataset.p,k=el.dataset.k,v=st[p][k];el.querySelectorAll('.yn button').forEach(b=>b.classList.toggle('on',b.dataset.val===v));}
+// Ítems que se pueden demostrar con una foto: si se califican NO, la foto es obligatoria (respaldo físico).
+// No aplica a presupuesto, ventas, cuadre, puntualidad, cultura, técnica de venta ni roleplay.
+const FOTO_REQ={r:new Set(['orden','limpieza','exhibicion','precios','stock','imagen','promos','nuevos']),
+  c:new Set(['reposicion','exposicion','comei_color','comei_orden','comei_movilidad','comei_equilibrio','comei_iluminacion','limpieza','precios','ofertas','pop','uniforme','bod_orden','bod_pasillo','bod_limpieza','bod_cajas','bod_apilado','bod_danado','bod_guardado'])};
+let FREQ={};// 'r:orden' -> [{id,mini,data}]
+function fotoReqPaint(el,v){const p=el.dataset.p,k=el.dataset.k;if(!FOTO_REQ[p]||!FOTO_REQ[p].has(k))return;let bx=el.querySelector('.freq');
+  if(!bx){bx=document.createElement('div');bx.className='freq';el.appendChild(bx)}
+  if(v!=='NO'){bx.classList.add('hidden');return}const L=FREQ[p+':'+k]||[];bx.classList.remove('hidden');
+  bx.innerHTML=`<div class="freqt">📷 <b>Foto obligatoria:</b> no cumple, toma una foto como respaldo de cómo estaba.</div><div class="incfotos">${L.map((x,i)=>`<div><img src="${x.mini}"><button data-frdel="${i}" type="button">✕</button></div>`).join('')}</div>${L.length<2?'<button class="btn sec freqb" type="button">📷 Tomar foto</button>':''}<input type="file" accept="image/*" capture="environment" class="hidden">`;
+  bx.classList.toggle('falta',!L.length);const inp=bx.querySelector('input[type=file]');
+  const b=bx.querySelector('.freqb');if(b)b.onclick=()=>{inp.value='';inp.click()};
+  inp.onchange=async()=>{const fl=inp.files[0];if(!fl)return;try{(FREQ[p+':'+k]=FREQ[p+':'+k]||[]).push({id:nid('F'),k,mini:await incMini(fl),data:[...await comprimir(fl,900,0.55)]});fotoReqPaint(el,v)}catch(e){toast('No se pudo leer la foto')}};
+  bx.querySelectorAll('[data-frdel]').forEach(x=>x.onclick=()=>{FREQ[p+':'+k].splice(+x.dataset.frdel,1);fotoReqPaint(el,v)})}
+function faltaFotoReq(p,R){for(const [k,v] of Object.entries(R||{}))if(v==='NO'&&FOTO_REQ[p]&&FOTO_REQ[p].has(k)&&!(FREQ[p+':'+k]||[]).length)return k;return null}
+function avisoFotoReq(p,k,nombre){toast(`📷 Falta la foto de "${nombre}". Si no cumple, hay que tomar la foto como respaldo; sin foto no se puede guardar.`,6000);const el=document.querySelector(`.item[data-p="${p}"][data-k="${k}"]`);if(el){el.scrollIntoView({behavior:'smooth',block:'center'});const b=el.querySelector('.freq');if(b){b.classList.add('parpadeo');setTimeout(()=>b.classList.remove('parpadeo'),1600)}}}
+async function guardarFotosReq(p,evId,fecha){const out=[];for(const [pk,L] of Object.entries(FREQ)){if(!pk.startsWith(p+':'))continue;for(const x of L){try{await fotoPut({id:x.id,caja:evId,etapa:'EVALUACION',f:fecha,data:x.data});await kvSet('mini_'+x.id,x.mini);out.push({id:x.id,item:x.k})}catch(e){}}}
+  Object.keys(FREQ).forEach(pk=>{if(pk.startsWith(p+':'))delete FREQ[pk]});return out}
+function paintItem(el){const p=el.dataset.p,k=el.dataset.k,v=st[p][k];el.querySelectorAll('.yn button').forEach(b=>b.classList.toggle('on',b.dataset.val===v));fotoReqPaint(el,v);}
 function updNames(){
   $('sn-evaluado').textContent=($('f-nombres').value+' '+$('f-apellidos').value).trim();
   $('sn-evaluador').textContent=$('f-evaluador').value;
@@ -2045,7 +2064,7 @@ function loadDraft(){
   }catch(e){}
 }
 function resetForm(){
-  st=newState();localStorage.removeItem('ev_draft');
+  Object.keys(FREQ).forEach(pk=>{if(pk.startsWith('r:'))delete FREQ[pk]});st=newState();localStorage.removeItem('ev_draft');
   ['apellidos','nombres','cedula','accion','comentarios','correo'].forEach(f=>$('f-'+f).value='');$('f-tienda').value='';renderComp();
   $('f-cargo').value='Administrador de tienda';$('f-evaluador').value=getEvaluador();
   document.querySelectorAll('#view-form .item').forEach(el=>{paintItem(el);el.querySelector('[data-obs]').value=''});
@@ -2072,12 +2091,14 @@ async function finalizar(){
   if(ubic.error){
     if(!confirm('No se pudo obtener la ubicación: '+ubic.error+'\n\nActive la ubicación (GPS) del celular y permita el acceso al navegador.\n\nAceptar = guardar SIN ubicación\nCancelar = volver e intentar de nuevo'))return;
   } else toast('Ubicación obtenida ✓ (±'+ubic.precision+' m)');
+  {const fk=faltaFotoReq('r',st.r);if(fk){avisoFotoReq('r',fk,(ALL_ITEMS.find(i=>i.k===fk)||{}).n||fk);return}}
   const now=new Date();
   const id=`EV-${now.getFullYear()}${pad(now.getMonth()+1)}${pad(now.getDate())}-${pad(now.getHours())}${pad(now.getMinutes())}${pad(now.getSeconds())}-${Array.from({length:4},()=>'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[Math.floor(Math.random()*32)]).join('')}`;
   const ev={id,fechaHora:now.toISOString(),zona:Intl.DateTimeFormat().resolvedOptions().timeZone,...f,
     respuestas:st.r,observaciones:st.o,anexo:st.a,anexoObs:st.ao,firmas:st.firmas,
     calificacionFinal:c.total,anexoTotal:c.at,ubicacion:ubic,version:2,evaluadorUsuario:(getSes()||{}).usuario||'admin',
     compromisos:comps.map((x,i)=>({n:i+1,texto:x.texto.trim(),responsable:x.responsable.trim(),fecha:x.fecha,estado:'pendiente'}))};
+  ev.fotos=await guardarFotosReq('r',id,now.toISOString());
   const ok=await guardarLocal(ev);
   if(!ok){toast('No se pudo guardar en el celular. Use «Compartir» para no perderla.',5000)}
   else toast('Evaluación guardada ✓ — subiendo a la nube…',3500);
@@ -2746,7 +2767,7 @@ function renderCompC(){
     el.querySelector('[data-delc]').onclick=()=>{stC.comp.splice(i,1);renderCompC();saveC()}});
 }
 function pintarBodC(){document.querySelectorAll('#cBodQ [data-bq]').forEach(b=>b.classList.toggle('on',b.dataset.bq===stC.bodega));$('cBodW').classList.toggle('hidden',stC.bodega!=='SI')}
-function paintItemC(el){const v=stC.r[el.dataset.k];el.querySelectorAll('.yn button').forEach(b=>b.classList.toggle('on',b.dataset.val===v))}
+function paintItemC(el){const v=stC.r[el.dataset.k];el.querySelectorAll('.yn button').forEach(b=>b.classList.toggle('on',b.dataset.val===v));fotoReqPaint(el,v)}
 function renderColab(){
   $('c-factores').innerHTML=SECC_COLAB.map(s=>`<div class="card"><h2>${s.id} ${esc(s.titulo)}</h2><p class="desc">${esc(s.desc)}</p>${s.items.map(i=>itemHTML('c',i[0],i[1],'',i[2])).join('')}</div>`).join('')+
     `<div class="card"><h2>📦 ¿Es encargado/a de bodega?</h2><p class="desc">Si responde SÍ, se evalúa también el estado de la bodega de la tienda.</p><div class="yn" id="cBodQ"><button data-bq="NO">NO</button><button data-bq="SI">SÍ</button></div>
@@ -2775,7 +2796,7 @@ function pintarFotosC(){$('cFotos').innerHTML=FOT_C.map((x,i)=>`<div><img src="$
   document.querySelectorAll('[data-cfdel]').forEach(b=>b.onclick=()=>{FOT_C.splice(+b.dataset.cfdel,1);pintarFotosC()})}
 $('cFotoBtn').onclick=()=>{$('cFotoIn').value='';$('cFotoIn').click()};
 $('cFotoIn').onchange=async()=>{const fl=$('cFotoIn').files[0];if(!fl)return;try{FOT_C.push({id:nid('F'),mini:await incMini(fl),data:[...await comprimir(fl,900,0.55)]});pintarFotosC()}catch(e){toast('No se pudo leer la foto')}};
-function resetC(){FOT_C=[];if($('cFotos'))pintarFotosC();stC=newStateC();localStorage.removeItem('ev_draft_c');pintarConC();
+function resetC(){FOT_C=[];Object.keys(FREQ).forEach(pk=>{if(pk.startsWith('c:'))delete FREQ[pk]});if($('cFotos'))pintarFotosC();stC=newStateC();localStorage.removeItem('ev_draft_c');pintarConC();
   ['apellidos','nombres','cedula','seccion','accion','comentarios','pres','venta'].forEach(f=>$('c-f-'+f).value='');$('c-f-cargo').value='Vendedor/a';
   const d=new Date();$('c-f-periodo').value=d.getFullYear()+'-'+pad(d.getMonth()+1);$('c-f-evaluador').value=getEvaluador();refrescarColab();
   document.querySelectorAll('#view-colab .item').forEach(el=>{paintItemC(el);el.querySelector('[data-obs]').value=''});
@@ -2788,6 +2809,7 @@ async function finalizarC(){
   if(!stC.bodega){toast('Responda si es encargado/a de bodega',4000);$('cBodQ').scrollIntoView({behavior:'smooth',block:'center'});return}
   if(!stC.conColab){toast('Responda si la evaluación se hizo con el colaborador presente',4000);$('cConQ').scrollIntoView({behavior:'smooth',block:'center'});return}
   const faltan=itemsC(stC).filter(i=>!stC.r[i.k]);
+  if(!faltan.length){const fk=faltaFotoReq('c',Object.fromEntries(itemsC(stC).map(i=>[i.k,stC.r[i.k]])));if(fk){avisoFotoReq('c',fk,(itemsC(stC).find(i=>i.k===fk)||{}).n||fk);return}}
   if(faltan.length){toast('Falta calificar: '+faltan.map(i=>i.n).slice(0,2).join(', ')+(faltan.length>2?'…':''),4000);const el=document.querySelector(`#view-colab .item[data-k="${faltan[0].k}"]`);el&&el.scrollIntoView({behavior:'smooth',block:'center'});return}
   const comps=stC.comp.filter(x=>x.texto.trim());if(comps.some(x=>!x.fecha)){toast('Ponga la fecha y hora de resultados de cada compromiso',4000);return}
   const c=calcC(stC,f.pres,f.venta);
@@ -2801,6 +2823,7 @@ async function finalizarC(){
     accion:f.accion,comentarios:f.comentarios,correo:correoTienda(f.tienda),ventas:c.v,respuestas:stC.r,observaciones:stC.o,
     firmas:{colaborador:stC.firmas['c:colab'],responsable:stC.firmas['c:resp']},calificacionFinal:c.total,bodega:stC.bodega==='SI',bodegaPct:c.bod,ubicacion:ubic,version:3,
     evaluadorUsuario:(getSes()||{}).usuario||'admin',compromisos:comps.map((x,i)=>({n:i+1,texto:x.texto.trim(),responsable:x.responsable.trim(),fecha:x.fecha,estado:'pendiente'})),fotos:stC.conColab==='SI'?FOT_C.map(x=>({id:x.id})):[],conColaborador:stC.conColab==='SI'};
+  ev.fotos=[...ev.fotos,...await guardarFotosReq('c',id,now.toISOString())];
   if(stC.conColab!=='SI')FOT_C=[];
   for(const x of FOT_C){try{await fotoPut({id:x.id,caja:id,etapa:'EVALUACION',f:now.toISOString(),data:x.data});await kvSet('mini_'+x.id,x.mini)}catch(e){}}
   const ok=await guardarLocal(ev);toast(ok?'Evaluación guardada ✓ — subiendo a la nube…':'No se pudo guardar en el dispositivo',3500);
@@ -3464,7 +3487,7 @@ async function subirFotos(){
   // ¿cuáles ya respaldó la PC? -> se borran del celular. ¿cuáles se perdieron en el camino? -> se vuelven a subir
   let hechas=[];try{const r=await leerRemoto(RESP_FOTOS_PATH);if(r)hechas=r.obj.ids||[]}catch(e){}
   let enRama=null;const t=await gh('/git/trees/'+FOTOS_RAMA+'?recursive=1');if(t.ok)enRama=new Set(((await t.json()).tree||[]).map(x=>x.path));else if(t.status===404)enRama=new Set();
-  for(const f of L){if(hechas.includes(f.id)){await fotoDel(f.id);continue}
+  for(const f of L){if(hechas.includes(f.id)){await fotoDel(f.id);try{await kvSet('mini_'+f.id,null)}catch(e){}continue}
     if(Date.now()-new Date(f.f).getTime()>45*864e5){await fotoDel(f.id);continue}
     if(f.subida&&enRama&&!enRama.has(rutaFoto(f))){f.subida=false;await fotoPut(f)}}
   L=(await fotosTodas()).filter(f=>!f.subida);if(!L.length)return 0;
@@ -3474,6 +3497,9 @@ async function subirFotos(){
     if(r.ok||r.status===422){f.subida=true;await fotoPut(f);n++}}
   return n}
 // En la PC: baja las fotos, las guarda en la carpeta de cada tienda y las borra de la nube
+// Todas las fotos quedan en la PC en: <Tienda>\fotos\<AAAA-MM-DD>\ (una carpeta por día)
+async function dirFotosDia(root,tienda,dia){let d=await root.getDirectoryHandle(limpio(tienda||'Sin tienda'),{create:true});d=await d.getDirectoryHandle('fotos',{create:true});return d.getDirectoryHandle(dia||'sin-fecha',{create:true})}
+const hhmm=iso=>{const d=new Date(iso);return pad(d.getHours())+pad(d.getMinutes())};
 async function respaldarFotos(root){
   if(!LLAVE||!esSuper())return 0;const t=await gh('/git/trees/'+FOTOS_RAMA+'?recursive=1');if(!t.ok)return 0;
   const items=((await t.json()).tree||[]).filter(x=>x.type==='blob'&&x.path.startsWith('fotos/')&&x.path.endsWith('.bin'));if(!items.length){await gh('/git/refs/heads/'+FOTOS_RAMA,{method:'DELETE'});return 0}
@@ -3481,19 +3507,20 @@ async function respaldarFotos(root){
   for(const it of items){try{
     const [,cj,arch]=it.path.split('/');const etapa=arch.split('_').slice(0,2).join('_'),id=arch.slice(etapa.length+1,-4);
     if(cj.startsWith('EC-')||cj.startsWith('EV-')){const ev=(await idbAll()).find(x=>x.id===cj);const g=await gh('/git/blobs/'+it.sha);if(!g.ok)continue;const jpg=await descifrarBytes(b64d((await g.json()).content.replace(/\s/g,'')));
-      let dir=await root.getDirectoryHandle(limpio(ev?ev.tienda:'Sin tienda'),{create:true});dir=await dir.getDirectoryHandle(cj.startsWith('EC-')?'colaboradores':'evaluaciones',{create:true});dir=await dir.getDirectoryHandle('fotos',{create:true});
-      const fh=await dir.getFileHandle(`${ev?diaLocal(ev.fechaHora):''}_${cj}_${arch.replace(/\.bin$/,'')}.jpg`,{create:true});const w=await fh.createWritable();await w.write(jpg);await w.close();ids.push(arch.replace(/^EVALUACION_/,'').slice(0,-4));n++;continue}
+      const fid=arch.replace(/^EVALUACION_/,'').slice(0,-4),fi=ev&&(ev.fotos||[]).find(x=>x.id===fid);
+      const dir=await dirFotosDia(root,ev?ev.tienda:'',ev?diaLocal(ev.fechaHora):'');
+      const fh=await dir.getFileHandle(`${ev?hhmm(ev.fechaHora):''}_${cj.startsWith('EC-')?'eval-vendedor_'+limpio((ev?ev.nombres+' '+ev.apellidos:'')).replace(/\s+/g,'-'):'eval-tienda'}${fi&&fi.item?'_NO-'+fi.item:''}_${fid}.jpg`,{create:true});const w=await fh.createWritable();await w.write(jpg);await w.close();ids.push(arch.replace(/^EVALUACION_/,'').slice(0,-4));n++;continue}
     if(cj.startsWith('IVS-')){const ss=(await idbAll()).find(x=>x.id===cj);const g=await gh('/git/blobs/'+it.sha);if(!g.ok)continue;const jpg=await descifrarBytes(b64d((await g.json()).content.replace(/\s/g,'')));
-      let dir=await root.getDirectoryHandle(limpio(ss?ss.tienda:'Sin tienda'),{create:true});dir=await dir.getDirectoryHandle('inventario',{create:true});dir=await dir.getDirectoryHandle('fotos',{create:true});dir=await dir.getDirectoryHandle(cj,{create:true});
-      const fh=await dir.getFileHandle(`${id}.jpg`,{create:true});const w=await fh.createWritable();await w.write(jpg);await w.close();ids.push(id);n++;continue}
+      const dir=await dirFotosDia(root,ss?ss.tienda:'',ss?diaLocal(ss.creada):'');
+      const fh=await dir.getFileHandle(`${ss?hhmm(ss.creada):''}_inventario_${cj}_${id}.jpg`,{create:true});const w=await fh.createWritable();await w.write(jpg);await w.close();ids.push(id);n++;continue}
     if(cj.startsWith('IN-')){const inc=(await idbAll()).find(x=>x.id===cj);const g=await gh('/git/blobs/'+it.sha);if(!g.ok)continue;const jpg=await descifrarBytes(b64d((await g.json()).content.replace(/\s/g,'')));
-      let dir=await root.getDirectoryHandle(limpio(inc?inc.tienda:'Sin tienda'),{create:true});dir=await dir.getDirectoryHandle('incidencias',{create:true});dir=await dir.getDirectoryHandle('fotos',{create:true});
-      const fh=await dir.getFileHandle(`${inc?diaLocal(inc.fechaHora):''}_${cj}_${arch.replace(/\.bin$/,'')}.jpg`,{create:true});const w=await fh.createWritable();await w.write(jpg);await w.close();ids.push(arch.replace(/^INCIDENCIA_/,'').slice(0,-4));n++;continue}
+      const dir=await dirFotosDia(root,inc?inc.tienda:'',inc?diaLocal(inc.fechaHora):'');
+      const fh=await dir.getFileHandle(`${inc?hhmm(inc.fechaHora):''}_incidencia_${cj}_${arch.replace(/^INCIDENCIA_/,'').replace(/\.bin$/,'')}.jpg`,{create:true});const w=await fh.createWritable();await w.write(jpg);await w.close();ids.push(arch.replace(/^INCIDENCIA_/,'').slice(0,-4));n++;continue}
     const c=cajas.find(x=>x.id===cj);const lugar=c?(etapa.startsWith('DESPACHO')?c.origen:c.destino):'Sin tienda';
     const g=await gh('/git/blobs/'+it.sha);if(!g.ok)continue;const raw=b64d((await g.json()).content.replace(/\s/g,''));const jpg=await descifrarBytes(raw);
     const meta=c&&(c.fotos[etapa]||[]).find(f=>f.id===id);const fe=meta?(d=>`${d.getFullYear()}${pad(d.getMonth()+1)}${pad(d.getDate())}_${pad(d.getHours())}${pad(d.getMinutes())}${pad(d.getSeconds())}`)(new Date(meta.f)):'';
-    let dir=await root.getDirectoryHandle(limpio(lugar),{create:true});dir=await dir.getDirectoryHandle('cajas',{create:true});dir=await dir.getDirectoryHandle('fotos',{create:true});dir=await dir.getDirectoryHandle(cj,{create:true});
-    const fh=await dir.getFileHandle(`${etapa}_${fe||id}.jpg`,{create:true});const w=await fh.createWritable();await w.write(jpg);await w.close();ids.push(id);n++}catch(e){console.warn('foto',it.path,e)}}
+    const dir=await dirFotosDia(root,lugar,meta?diaLocal(meta.f):'');
+    const fh=await dir.getFileHandle(`${meta?hhmm(meta.f):''}_caja_${cj}_${etapa}_${fe||id}.jpg`,{create:true});const w=await fh.createWritable();await w.write(jpg);await w.close();ids.push(id);n++}catch(e){console.warn('foto',it.path,e)}}
   if(ids.length){let prev=[],sha=null;try{const r=await leerRemoto(RESP_FOTOS_PATH);if(r){prev=r.obj.ids||[];sha=r.sha}}catch(e){}
     await putFile(RESP_FOTOS_PATH,JSON.stringify({ids:[...prev,...ids].slice(-20000)}),sha,'Fotos respaldadas en la PC',NUBE.repo);
     if(n===items.length)await gh('/git/refs/heads/'+FOTOS_RAMA,{method:'DELETE'});}
@@ -3881,7 +3908,7 @@ async function aplicarBorrados(tree,repo){const it=tree.find(x=>x.path===BORR_PA
   try{const g=await gh('/git/blobs/'+it.sha,null,repo);if(!g.ok)return;const o=JSON.parse(utf8b64((await g.json()).content)),ids=o.ids||[];BORRADOS=new Set(ids);BORR_T=o.t||{};await kvSet('borrados',ids);await kvSet('borradosT',BORR_T);await kvSet('borradosSha',it.sha);
     for(const e of await idbAll())if(estaBorrado(e))await idbDel(e.id)}catch(e){}}
 // ---------------- Señal de sincronización de cada usuario ----------------
-let TREE0=[],ESTADOS={};const VERSION_APP='v85';
+let TREE0=[],ESTADOS={};const VERSION_APP='v86';
 async function senalSync(tree){
   const s=getSes();if(!s||!s.usuario)return;
   const todos=await idbAll();const mios=visibles(todos);const pend=todos.filter(e=>!e._sync).length;
@@ -3995,13 +4022,29 @@ let INC_DICT=null;
 function incDictar(btn,ta,onTxt){const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
   if(INC_DICT){try{INC_DICT.stop()}catch(e){}return}
   if(!SR){toast('Este celular no permite dictar aquí. Usa el 🎤 del teclado para hablar y se escribe solo.',6000);ta.focus();return}
-  const r=new SR();r.lang='es-EC';r.continuous=true;r.interimResults=true;const base=ta.value?ta.value.replace(/\s*$/,' '):'';let fin='';
+  const lab=btn.textContent;const r=new SR();r.lang='es-EC';r.continuous=true;r.interimResults=true;const base=ta.value?ta.value.replace(/\s*$/,' '):'';let fin='';
   r.onresult=ev=>{let tmp='';for(let i=ev.resultIndex;i<ev.results.length;i++){const t=ev.results[i][0].transcript;if(ev.results[i].isFinal)fin+=t+' ';else tmp+=t}ta.value=(base+fin+tmp).replace(/\s+/g,' ').trimStart();onTxt(ta.value)};
   r.onerror=ev=>{if(ev.error==='not-allowed'||ev.error==='service-not-allowed')toast('Permite el micrófono para dictar, o usa el 🎤 del teclado.',6000);else if(ev.error!=='no-speech'&&ev.error!=='aborted')toast('No se pudo dictar: '+ev.error)};
-  r.onend=()=>{INC_DICT=null;btn.textContent='🎤 Dictar';btn.classList.remove('rec');ta.value=ta.value.trim();onTxt(ta.value)};
+  r.onend=()=>{INC_DICT=null;btn.textContent=lab;btn.classList.remove('rec');ta.value=ta.value.trim();onTxt(ta.value)};
   try{r.start();INC_DICT=r;btn.textContent='⏹️ Detener';btn.classList.add('rec');toast('🎤 Habla ahora… toca Detener al terminar',3000)}catch(e){toast('No se pudo iniciar el dictado')}}
+// 🎤 Dictado en TODOS los campos de texto: al tocar un campo aparece el botón «🎤 Dictar» flotante.
+const DICT_NO=new Set(['usP','pK','lgU','usU','pU','cjBuscar','cjCod','invCod','aj-evaluador']);
+function dictable(el){if(!el||el.disabled||el.readOnly)return false;if(el.tagName==='TEXTAREA')return !el.hasAttribute('data-ic');
+  if(el.tagName!=='INPUT')return false;const t=(el.getAttribute('type')||'text').toLowerCase();if(t!=='text'&&t!=='search')return false;
+  const im=(el.getAttribute('inputmode')||'').toLowerCase();if(['numeric','decimal','none','tel'].includes(im))return false;
+  const ac=(el.getAttribute('autocapitalize')||'').toLowerCase();if(ac==='none'||ac==='characters')return false;
+  return !(DICT_NO.has(el.id)||el.classList.contains('escaner'))}
+(function(){const b=document.createElement('button');b.type='button';b.id='dictFlot';b.textContent='🎤 Dictar';b.className='hidden';document.body.appendChild(b);let cur=null,hideT=0;
+  const pos=()=>{const v=window.visualViewport;if(v){b.style.top=(v.offsetTop+v.height-64)+'px';b.style.bottom='auto'}};
+  document.addEventListener('focusin',e=>{if(dictable(e.target)){clearTimeout(hideT);cur=e.target;b.classList.remove('hidden');pos()}});
+  document.addEventListener('focusout',()=>{hideT=setTimeout(()=>{if(!INC_DICT){b.classList.add('hidden');cur=null}},250)});
+  window.visualViewport&&visualViewport.addEventListener('resize',pos);window.visualViewport&&visualViewport.addEventListener('scroll',pos);
+  b.addEventListener('pointerdown',e=>e.preventDefault());b.addEventListener('mousedown',e=>e.preventDefault());
+  b.onclick=()=>{if(!cur&&!INC_DICT)return;const el=cur;incDictar(b,el,()=>{el.dispatchEvent(new Event('input',{bubbles:true}))});
+    if(!INC_DICT){el.dispatchEvent(new Event('change',{bubbles:true}));if(document.activeElement!==el)b.classList.add('hidden')}}})();
 // Miniaturas: solo en el celular que tomó la foto (no van a la nube); la foto completa va a la PC
-function fotosHTML(F){if(!(F||[]).length)return '';return `<div class="incfotos">${F.map(x=>x.mini?`<div><img src="${x.mini}"></div>`:`<div class="fmini" data-fmini="${esc(x.id)}"></div>`).join('')}</div><p style="font-size:11px;color:#666;margin:2px 0 6px">📷 ${F.length} foto(s). La foto completa se guarda en la PC del administrador general.</p>`}
+const nomItemFoto=k=>{const x=[...ALL_ITEMS,...ITEMS_C,...ITEMS_B].find(i=>i.k===k);return x?x.n:k};
+function fotosHTML(F){if(!(F||[]).length)return '';return `<div class="incfotos">${F.map(x=>`<div class="fcap">${x.mini?`<img src="${x.mini}">`:`<div class="fmini" data-fmini="${esc(x.id)}"></div>`}${x.item?`<small>✗ ${esc(nomItemFoto(x.item))}</small>`:''}</div>`).join('')}</div><p style="font-size:11px;color:#666;margin:2px 0 6px">📷 ${F.length} foto(s). La foto completa se guarda en la PC del administrador general.</p>`}
 async function cargarMinis(root){for(const el of root.querySelectorAll('[data-fmini]')){try{const m=await kvGet('mini_'+el.dataset.fmini);el.innerHTML=m?`<img src="${m}">`:'<span>📷<br>en la PC</span>'}catch(e){}}}
 async function incMini(file){let img;try{img=await createImageBitmap(file,{imageOrientation:'from-image'})}catch(e){img=await new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=rej;i.src=URL.createObjectURL(file)})}
   const M=320,sc=Math.min(1,M/Math.max(img.width,img.height)),c=document.createElement('canvas');c.width=Math.round(img.width*sc);c.height=Math.round(img.height*sc);c.getContext('2d').drawImage(img,0,0,c.width,c.height);return c.toDataURL('image/jpeg',0.5)}
