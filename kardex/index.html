@@ -1,0 +1,303 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'none'; img-src data:; media-src blob: mediastream:; worker-src 'self'; manifest-src 'self'; form-action 'none'; base-uri 'none'">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="referrer" content="no-referrer"><meta name="theme-color" content="#84cc16">
+<title>Kárdex</title>
+<link rel="manifest" href="manifest.json">
+<style>
+:root{--or:#84cc16;--on:#132205;--bg:#f4f2ef;--card:#fff;--tx:#222;--mut:#6b6b6b;--ln:#e3e0dc;--bad:#d64545;--ok:#1f9d55}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.4 system-ui,Segoe UI,Roboto,sans-serif}
+.hidden{display:none!important}
+header{position:sticky;top:0;z-index:5;background:var(--or);color:var(--on);padding:10px 12px calc(10px)}
+header .t{display:flex;gap:6px;justify-content:space-between;align-items:center;font-weight:800;font-size:18px}
+header .t>span{white-space:nowrap}header .t small{font-weight:600;font-size:11px}
+.lupa{display:flex;gap:8px;margin-top:8px}
+.lupa input{flex:1;min-width:0;font-size:17px;border:0;border-radius:12px;padding:12px 14px}
+.lupa button,.hb{border:0;border-radius:12px;background:var(--on);color:#fff;font-size:20px;padding:0 14px;cursor:pointer}
+.hb{font-size:13px;padding:6px 10px;border-radius:9px;margin-left:6px}
+main{padding:12px;max-width:760px;margin:0 auto}
+.card{background:var(--card);border-radius:14px;padding:14px;margin-bottom:10px;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.btn{width:100%;border:0;border-radius:12px;background:var(--or);color:var(--on);font-weight:800;font-size:16px;padding:13px;margin-top:8px;cursor:pointer}
+.btn.sec{background:#eceae6;color:var(--tx)}
+input[type=password]{width:100%;font-size:17px;padding:12px;border:1px solid var(--ln);border-radius:10px;margin-top:8px}
+.mut{color:var(--mut);font-size:13px}.err{color:var(--bad);font-weight:700;min-height:20px}
+.it{display:flex;gap:10px;justify-content:space-between;align-items:center;cursor:pointer}
+.it b{font-size:14px}.q{text-align:center;min-width:62px;border-radius:10px;background:#f0fdd9;padding:6px}
+.q b{display:block;font-size:20px}.q.z{background:#fdecec;color:var(--bad)}
+.tag{display:inline-block;border-radius:6px;background:#eceae6;font-size:12px;padding:2px 7px;margin:2px 4px 0 0;word-break:break-all}
+.tag.bad{background:#fdecec;color:var(--bad);font-weight:700}
+.tot{display:flex;align-items:center;gap:14px}.tot .n{font-size:52px;font-weight:900;line-height:1}
+.g{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}
+.k{background:var(--card);border-radius:14px;padding:10px 12px;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.k span{font-size:12px;color:var(--mut)}.k b{display:block;font-size:22px}.k small{color:var(--mut);font-size:12px}
+.k.main{background:var(--on);color:#fff}.k.main span,.k.main small{color:#cfe3b0}
+.mtk{height:12px;border-radius:8px;background:#eceae6;position:relative;margin:8px 0 2px}
+.mtk i{position:absolute;left:0;top:0;bottom:0;border-radius:8px}
+.mtk u{position:absolute;top:-3px;bottom:-3px;width:2px;background:#222}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.chips button{border:1px solid var(--ln);background:#fff;border-radius:20px;padding:7px 12px;font-size:13px;cursor:pointer}
+.chips button.on{background:var(--on);color:#fff;border-color:var(--on)}
+.bod{display:grid;grid-template-columns:22px 1fr 58px 50px 54px;gap:8px;align-items:center;padding:8px 0;border-top:1px solid #eee;cursor:pointer}
+.bod .ck{width:20px;height:20px;border-radius:6px;border:2px solid #bbb;text-align:center;line-height:16px;font-weight:900;font-size:13px}
+.bod.on .ck{background:var(--or);border-color:var(--or);color:var(--on)}
+.bod:not(.on) .bar i{background:#c9c6c1}
+.bar{height:9px;background:#f0eeea;border-radius:6px;margin-top:4px}.bar i{display:block;height:100%;border-radius:6px;background:var(--or)}
+.bod .v{font-weight:800;font-size:17px;text-align:right}.bod .v small{display:block;font-weight:400;font-size:11px;color:var(--mut)}
+.bod.zero .v.s,.v.neg{color:var(--bad)}.bod .v.r{font-size:15px;color:#bbb}.bod .v.r.hay{color:#b45309;background:#fff3d6;border-radius:8px}.bod .v.l{font-size:15px}
+.cab{cursor:default;border:0;font-size:11px;color:var(--mut);text-align:right;padding-bottom:0}.res{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-top:10px;text-align:center}.res div{background:#f4f2ef;border-radius:10px;padding:6px}.res b{display:block;font-size:20px}.res .hay{background:#fff3d6;color:#b45309}
+table{width:100%;border-collapse:collapse}td{padding:6px 0;border-top:1px solid #eee}td+td{text-align:right;font-weight:700}
+#cam{position:fixed;inset:0;z-index:20;background:#000;display:flex;flex-direction:column;justify-content:center;padding:16px}
+#cam video{width:100%;max-height:65vh;border-radius:12px}#cam p{color:#fff;text-align:center}
+</style></head><body>
+<header><div class="t"><span>📦 Kárdex</span><span><small id="fec"></small><button class="hb hidden" id="bAct">Actualizar</button><button class="hb hidden" id="bLock">🔒</button></span></div>
+<div class="lupa hidden" id="lupa"><input id="q" type="search" placeholder="🔍 Código de barras, código o nombre" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="search"><button id="bCam" aria-label="Escanear con la cámara">📷</button></div></header>
+<div style="padding:12px 12px 0;max-width:760px;margin:0 auto" id="inst" class="hidden"><button class="btn" style="background:var(--on);color:#fff" id="bInst">📲 Instalar Kárdex en mi celular</button></div>
+<main id="m"></main>
+<div id="cam" class="hidden"><video id="vid" playsinline muted></video><p>Código horizontal, a un palmo de distancia</p><button class="btn sec" id="camX">Cancelar</button></div>
+<input type="file" id="file" accept=".xlsx" class="hidden">
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const norm=x=>String(x||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase();
+const money=v=>v==null?'—':'$'+v.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:v<1?4:2});
+const num=v=>v.toLocaleString('en-US',{maximumFractionDigits:2});
+const IVA=0.15;
+const TIENDAS=['9 de Octubre','Colon','Feria CCI','LLano Grande','Quicentro Sur','San Luis','Scala','Tienda Ambato','Tienda Mabel'];
+const NODISP=/materia prima|temporal|transito|mal estado|no usar|reparacion|muestras|sin valor|faltante|consignacion|servicio tecnico|regularizac/i;
+const PRECIOS=['PVP','PCD','PX5ETIQUETADO','TIENDA','PMAYORISTA','PPYCCA','MOVIL','PREPPM','PGRUPO','MLIBRE'];
+const C128=['212222','222122','222221','121223','121322','131222','122213','122312','132212','221213','221312','231212','112232','122132','122231','113222','123122','123221','223211','221132','221231','213212','223112','312131','311222','321122','321221','312212','322112','322211','212123','212321','232121','111323','131123','131321','112313','132113','132311','211313','231113','231311','112133','112331','132131','113123','113321','133121','313121','211331','231131','213113','213311','213131','311123','311321','331121','312113','312311','332111','314111','221411','431111','111224','111422','121124','121421','141122','141221','112214','112412','122114','122411','142112','142211','241211','221114','413111','241112','134111','111242','121142','121241','114212','124112','124211','411212','421112','421211','212141','214121','412121','111143','111341','131141','114113','114311','411113','411311','113141','114131','311141','411131','211412','211214','211232','2331112'];
+const LECTOR=(()=>{
+  const P128=C128.map(p=>[...p].map(Number));
+  const L_EAN=['3211','2221','2122','1411','1132','1231','1114','1312','1213','3112'].map(p=>[...p].map(Number));
+  const G_EAN=L_EAN.map(p=>p.slice().reverse());
+  const PAR=['LLLLLL','LLGLGG','LLGGLG','LLGGGL','LGLLGG','LGGLLG','LGGGLG','LGLGLG','LGLGGL','LGGLGL'];
+  // compara por pares barra+espacio (anula el engrosamiento de tinta y el desenfoque) y, con menos peso, por ancho de cada barra
+  function mejor(runs,tabla,mod){const S=runs.reduce((a,b)=>a+b,0);if(!S)return[-1,99];const n=runs.length,f=mod/S;let bi=-1,be=99;
+    for(let k=0;k<tabla.length;k++){const t=tabla[k];if(t.length!==n)continue;let ep=0,er=0;
+      for(let j=0;j<n;j++){er+=Math.abs(runs[j]*f-t[j]);if(j<n-1)ep+=Math.abs((runs[j]+runs[j+1])*f-(t[j]+t[j+1]))}
+      const e=ep*.8+er*.35;if(e<be){be=e;bi=k}}return[bi,be]}
+  function code128(R){
+    for(let i=0;i+6<R.length;i+=2){
+      const [st,e0]=mejor(R.slice(i,i+6),P128,11);if(!(st>=103&&st<=105)||e0>1.5)continue;
+      // zona de silencio a la izquierda (espacio ancho)
+      const S0=R.slice(i,i+6).reduce((a,b)=>a+b,0);if(i>0&&R[i-1]<S0/11*4)continue;
+      const vals=[st];let j=i+6,ok=false;
+      while(j+6<=R.length&&vals.length<60){
+        if(j+7<=R.length){const [sv,se]=mejor(R.slice(j,j+7),[P128[106]],13);if(sv===0&&se<1.6){ok=true;break}}
+        const [v,e]=mejor(R.slice(j,j+6),P128.slice(0,106),11);if(v<0||e>1.7)break;vals.push(v);j+=6}
+      if(!ok||vals.length<3)continue;
+      const chk=vals.pop();let s=vals[0];for(let k=1;k<vals.length;k++)s+=k*vals[k];if(s%103!==chk)continue;
+      let set=st===103?'A':st===104?'B':'C',out='';
+      for(let k=1;k<vals.length;k++){const v=vals[k];
+        if(set==='C'){if(v<100)out+=String(v).padStart(2,'0');else if(v===100)set='B';else if(v===101)set='A';continue}
+        if(v===99){set='C';continue}if(v===100&&set==='A'){set='B';continue}if(v===101&&set==='B'){set='A';continue}if(v>=96)continue;
+        out+=set==='B'?String.fromCharCode(v+32):(v<64?String.fromCharCode(v+32):String.fromCharCode(v-64))}
+      if(out)return out}
+    return null}
+  function guarda(a,m){return a.every(x=>x>m*.45&&x<m*1.8)}
+  function ean(R){
+    for(let i=0;i+43<=R.length;i+=2){
+      const g=R.slice(i,i+3);const m=(g[0]+g[1]+g[2])/3;if(!guarda(g,m))continue;if(i>0&&R[i-1]<m*3)continue;
+      // EAN-13
+      if(i+59<=R.length){let ok=true,dig=[],par='';
+        for(let d=0;d<6&&ok;d++){const r=R.slice(i+3+d*4,i+7+d*4);const [l,el]=mejor(r,L_EAN,7),[gg,eg]=mejor(r,G_EAN,7);if(Math.min(el,eg)>1.5)ok=false;else if(el<=eg){dig.push(l);par+='L'}else{dig.push(gg);par+='G'}}
+        const cg=R.slice(i+27,i+32);if(ok&&!guarda(cg,m))ok=false;
+        for(let d=0;d<6&&ok;d++){const r=R.slice(i+32+d*4,i+36+d*4);const [x,e]=mejor(r,L_EAN,7);if(e>1.5)ok=false;else dig.push(x)}
+        if(ok&&guarda(R.slice(i+56,i+59),m)){const f=PAR.indexOf(par);if(f>=0){const D=[f,...dig];let s=0;for(let k=0;k<12;k++)s+=D[k]*(k%2?3:1);if((10-s%10)%10===D[12])return D.join('')}}}
+      // EAN-8
+      if(i+43<=R.length){let ok=true,dig=[];
+        for(let d=0;d<4&&ok;d++){const [x,e]=mejor(R.slice(i+3+d*4,i+7+d*4),L_EAN,7);if(e>1.5)ok=false;else dig.push(x)}
+        if(ok&&!guarda(R.slice(i+19,i+24),m))ok=false;
+        for(let d=0;d<4&&ok;d++){const [x,e]=mejor(R.slice(i+24+d*4,i+28+d*4),L_EAN,7);if(e>1.5)ok=false;else dig.push(x)}
+        if(ok&&guarda(R.slice(i+40,i+43),m)){let s=0;for(let k=0;k<7;k++)s+=dig[k]*(k%2?1:3);if((10-s%10)%10===dig[7])return dig.join('')}}}
+    return null}
+  // convierte una línea de píxeles en anchos de barras (empezando por barra oscura)
+  function enfocar(g,k){const n=g.length,o=new Float32Array(n);for(let x=0;x<n;x++){let s=0,c=0;for(let d=-2;d<=2;d++){const y=x+d;if(y>=0&&y<n){s+=g[y];c++}}o[x]=Math.max(0,Math.min(255,g[x]+k*(g[x]-s/c)))}return o}
+  function corridas(g,nitidez){if(nitidez)g=enfocar(g,nitidez);const n=g.length;const sm=new Float32Array(n);for(let x=0;x<n;x++)sm[x]=nitidez?g[x]:(g[Math.max(0,x-1)]+g[x]*2+g[Math.min(n-1,x+1)])/4;
+    const W=Math.max(10,Math.round(n/20)),th=new Float32Array(n),ct=new Float32Array(n);
+    for(let x=0;x<n;x++){let lo=255,hi=0;for(let k=Math.max(0,x-W);k<=Math.min(n-1,x+W);k+=2){const v=sm[k];if(v<lo)lo=v;if(v>hi)hi=v}th[x]=(lo+hi)/2;ct[x]=hi-lo}
+    const P=[],D=[];for(let x=0;x<n-1;x++){if(ct[x]<30)continue;const a=sm[x]-th[x],b=sm[x+1]-th[x+1];if((a<0)!==(b<0)&&a!==b){P.push(x+a/(a-b));D.push(b<0)}}
+    if(P.length<10)return{R:[]};
+    // limpia cruces falsos muy juntos
+    const P2=[P[0]],D2=[D[0]];for(let k=1;k<P.length;k++){if(D[k]===D2[D2.length-1])continue;if(P[k]-P2[P2.length-1]<.6){P2.pop();D2.pop();continue}P2.push(P[k]);D2.push(D[k])}
+    const R=[P2[0]];for(let k=1;k<P2.length;k++)R.push(P2[k]-P2[k-1]);R.push(n-P2[P2.length-1]);
+    return{R,first:!D2[0]}}
+  function leerFila(g){return leerFila1(g,0)||leerFila1(g,1.5)||leerFila1(g,3)}
+  function leerFila1(g,nit){const c=corridas(g,nit);if(!c.R||c.R.length<20)return null;const R=c.R;
+    const fw=c.first?R:R.slice(1);const ultOsc=((R.length-1)%2===0)===c.first;const rv=R.slice().reverse();const bw=ultOsc?rv:rv.slice(1);
+    return code128(fw)||ean(fw)||code128(bw)||ean(bw)}
+  function leerImagen(ctx,w,h){const d=ctx.getImageData(0,0,w,h).data;const votos={};
+    const filas=[.5,.45,.55,.4,.6,.35,.65,.3,.7,.25,.75];
+    for(const f of filas){const y0=Math.round(h*f);const g=new Float32Array(w);const ys=[-2,-1,0,1,2].map(k=>Math.max(0,Math.min(h-1,y0+k)));for(let x=0;x<w;x++){let t=0;for(const y of ys){const k=(y*w+x)*4;t+=(d[k]*299+d[k+1]*587+d[k+2]*114)/1000}g[x]=t/ys.length}
+      const v=leerFila(g);if(v){votos[v]=(votos[v]||0)+1;if(votos[v]>=2)return v}}
+    const ks=Object.keys(votos);return ks.length===1&&/^\d{8,13}$/.test(ks[0])?ks[0]:null}
+  return{leerImagen,leerFila,corridas}})();
+
+// ---------- almacenamiento cifrado (base propia, separada del resto de la app) ----------
+const idb=(mode,fn)=>new Promise((ok,no)=>{const r=indexedDB.open('kardex_local',1);r.onupgradeneeded=()=>r.result.createObjectStore('s');r.onerror=()=>no(r.error);
+  r.onsuccess=()=>{const db=r.result,t=db.transaction('s',mode),q=fn(t.objectStore('s'));t.oncomplete=()=>{db.close();ok(q&&q.result)};t.onerror=()=>{db.close();no(t.error)}}});
+const ITER=600000,VIDA=48*36e5;
+// borra solo lo guardado cuando cumple su plazo
+async function caducar(){const r=await idb('readonly',s=>s.get('k'));if(r&&Date.now()>(r.exp||0)){await idb('readwrite',s=>s.delete('k'));return true}return false}
+async function llaveDe(clave,salt){const b=await crypto.subtle.importKey('raw',new TextEncoder().encode(clave),'PBKDF2',false,['deriveKey']);
+  return crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:ITER,hash:'SHA-256'},b,{name:'AES-GCM',length:256},false,['encrypt','decrypt'])}
+const pasar=async(bytes,T)=>new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(new T('gzip'))).arrayBuffer());
+let KEY=null,SALT=null,D=null,SEL=null,MODO='disp',ACT=null,EXP=0,OTRAS=false,ENTRANTE=null;
+async function guardar(data){const iv=crypto.getRandomValues(new Uint8Array(12));
+  const ct=await crypto.subtle.encrypt({name:'AES-GCM',iv},KEY,await pasar(new TextEncoder().encode(JSON.stringify(data)),CompressionStream));
+  EXP=Date.now()+VIDA;await idb('readwrite',s=>s.put({salt:SALT,iv,ct,fallos:0,exp:EXP},'k'))}
+async function abrirCofre(clave){const r=await idb('readonly',s=>s.get('k'));
+  // el intento se anota antes de probar, para que cerrar la app no lo evite
+  r.fallos=(r.fallos||0)+1;await idb('readwrite',s=>s.put(r,'k'));
+  try{const k=await llaveDe(clave,r.salt);const z=new Uint8Array(await crypto.subtle.decrypt({name:'AES-GCM',iv:r.iv},k,r.ct));
+    const data=JSON.parse(new TextDecoder().decode(await pasar(z,DecompressionStream)));KEY=k;SALT=r.salt;EXP=r.exp;r.fallos=0;await idb('readwrite',s=>s.put(r,'k'));return data}
+  catch(e){if(r.fallos>=10){await idb('readwrite',s=>s.delete('k'));throw new Error('borrado')}throw new Error(String(10-r.fallos))}}
+
+// ---------- lectura del Excel en el propio equipo ----------
+const des=t=>String(t).replace(/&#(\d+);/g,(m,n)=>String.fromCharCode(+n)).replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&quot;/g,'"').replace(/&apos;/g,"'").replace(/&amp;/g,'&');
+function eanDe(d){d=String(d||'').trim();let m=/^(\d{12,14})(?!\d)/.exec(d);if(m)return[m[1],d.slice(m[1].length).trim()];
+  m=/^(\d{8})(?=\s|$)/.exec(d);if(m)return[m[1],d.slice(8).trim()];
+  const t=d.split(/\s+/);let j=0,x='';while(j<t.length&&/^\d+$/.test(t[j])&&x.length<12){x+=t[j];j++}
+  if(j>1&&(x.length===12||x.length===13))return[x,t.slice(j).join(' ')];return['',d]}
+async function leerKardex(file,avance){
+  const buf=new Uint8Array(await file.arrayBuffer()),dv=new DataView(buf.buffer);let eo=-1;
+  for(let i=buf.length-22;i>=Math.max(0,buf.length-70000);i--)if(dv.getUint32(i,true)===0x06054b50){eo=i;break}
+  if(eo<0)throw new Error('Ese archivo no parece un Excel .xlsx');
+  const n=dv.getUint16(eo+10,true);let p=dv.getUint32(eo+16,true);const E={},d0=new TextDecoder();
+  for(let i=0;i<n;i++){const nl=dv.getUint16(p+28,true),xl=dv.getUint16(p+30,true),cl=dv.getUint16(p+32,true);E[d0.decode(buf.subarray(p+46,p+46+nl))]={meth:dv.getUint16(p+10,true),cs:dv.getUint32(p+20,true),lo:dv.getUint32(p+42,true)};p+=46+nl+xl+cl}
+  const stream=e=>{const st=e.lo+30+dv.getUint16(e.lo+26,true)+dv.getUint16(e.lo+28,true),d=buf.subarray(st,st+e.cs);return e.meth===0?new Blob([d]).stream():new Blob([d]).stream().pipeThrough(new DecompressionStream('deflate-raw'))};
+  const texto=async k=>E[k]?new Response(stream(E[k])).text():'';
+  const ss=[];for(const m of (await texto('xl/sharedStrings.xml')).matchAll(/<si\s*\/>|<si[^>]*>([\s\S]*?)<\/si>/g)){let t='';if(m[1])for(const q of m[1].matchAll(/<t[^>]*>([\s\S]*?)<\/t>/g))t+=q[1];ss.push(des(t))}
+  const celdas=row=>{const o={};for(const m of row.matchAll(/<c r="([A-Z]+)\d+"([^>]*?)(?:\/>|>([\s\S]*?)<\/c>)/g)){const b=m[3];if(b===undefined)continue;const tm=/ t="(\w+)"/.exec(m[2]),t=tm?tm[1]:'';let v;
+    if(t==='inlineStr'){v='';for(const q of b.matchAll(/<t[^>]*>([\s\S]*?)<\/t>/g))v+=q[1];v=des(v)}else{const vm=/<v>([\s\S]*?)<\/v>/.exec(b);if(!vm)continue;v=t==='s'?ss[+vm[1]]:des(vm[1])}o[m[1]]=v}return o};
+  const bod=[],bi=new Map(),P=new Map();let cols=null,filas=0,resto='';
+  const rd=stream(E['xl/worksheets/sheet1.xml']).getReader(),dec=new TextDecoder();
+  const n2=v=>{const x=Number(v);return v===undefined||v===''||!isFinite(x)?null:Math.round(x*10000)/10000};
+  for(;;){const r=await rd.read();if(r.value)resto+=dec.decode(r.value,{stream:true});const partes=resto.split('</row>');resto=partes.pop();
+    for(const row of partes){const a=row.lastIndexOf('<row');if(a<0)continue;const c=celdas(row.slice(a));
+      if(!cols){cols={};for(const k in c)cols[norm(c[k]).trim()]=k;
+        const falta=['CODIGO','DESCRIPCION','BODEGA','SALDO','COSTOPROMEDIO'].filter(h=>!cols[h]);if(falta.length)throw new Error('Este Excel no es el Kárdex: falta la columna '+falta.join(', '));continue}
+      const g=h=>c[cols[h]],cod=String(g('CODIGO')??'').trim();if(!cod)continue;filas++;
+      let it=P.get(cod);if(!it){const full=String(g('DESCRIPCION')||'').replace(/\s+/g,' ').trim(),[ean,nom]=eanDe(full);
+        it=[cod,ean,nom||full,String(g('MARCA')||'').trim(),String(g('CLASE')||'').trim(),/^si$/i.test(String(g('DESCONTINUADO')||'').trim())?1:0,n2(g('COSTOPROMEDIO')),PRECIOS.map(h=>n2(g(h))),[],full];P.set(cod,it)}
+      const s=n2(g('SALDO'))||0,res=n2(g('RESERVA'))||0;
+      if(s||res){const b=String(g('BODEGA')||'(sin bodega)').trim();if(!bi.has(b)){bi.set(b,bod.length);bod.push(b)}it[8].push(bi.get(b),s,res)}}
+    if(avance)avance(filas);if(r.done)break}
+  if(!P.size)throw new Error('El Kárdex llegó vacío');
+  const core=await texto('docProps/core.xml'),m=/<dcterms:modified[^>]*>([^<]+)</.exec(core);
+  return{fecha:m?Date.parse(m[1]):file.lastModified,bod,p:[...P.values()]}}
+
+// ---------- pantallas ----------
+let IDX=[];
+function indexar(){IDX=D.p.map(it=>({it,h:norm(it[0]+' '+it[1]+' '+it[9]+' '+it[3]),stk:it[8].length?1:0}))}
+const bodegas=it=>{const o=[];for(let i=0;i<it[8].length;i+=3)o.push({n:D.bod[it[8][i]],s:it[8][i+1],r:it[8][i+2]});return o};
+const enModo=n=>MODO==='tiendas'?TIENDAS.includes(n):MODO==='central'?/^central/i.test(n):MODO==='disp'?!NODISP.test(n):MODO==='todas'?true:SEL.has(n);
+function cabecera(abierto){for(const id of ['lupa','bAct','bLock'])$(id).classList.toggle('hidden',!abierto);
+  if(!abierto){$('fec').textContent='';return}const h=(Date.now()-D.fecha)/36e5;
+  $('fec').textContent=(h>48?'⚠️ ':'')+'Datos del '+new Date(D.fecha).toLocaleString('es-EC',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})}
+function inicio(){ACT=null;const u=D.p.reduce((a,it)=>a+bodegas(it).reduce((x,b)=>x+(NODISP.test(b.n)?0:b.s),0),0);
+  $('m').innerHTML=`<div class="card"><b>${num(D.p.length)}</b> productos · <b>${num(Math.round(u))}</b> unidades disponibles<div class="mut">Escribe en la lupa o toca 📷 para leer el código de barras. Sirve el código, el código anterior o parte del nombre.</div></div><button class="btn sec" id="bRes">📌 Ver productos con reserva</button>`;$('bRes').onclick=reservados}
+const sumaR=it=>bodegas(it).reduce((a,b)=>a+b.r,0);
+function reservados(){$('q').value='';lista(IDX.filter(x=>sumaR(x.it)>0).sort((a,b)=>sumaR(b.it)-sumaR(a.it)),'con reserva')}
+function buscar(enter){const q=norm($('q').value).trim();if(!q){inicio();return}ACT=null;
+  const w=q.split(/\s+/),sc=/^0\d+$/.test(q)?q.replace(/^0+/,''):null;
+  const H=IDX.filter(x=>w.every(p=>x.h.includes(p))||(sc&&sc.length>6&&x.h.includes(sc)));
+  const ex=x=>(x.it[1]===q||x.it[0].toUpperCase()===q||(sc&&x.it[1]===sc))?1:0;
+  H.sort((a,b)=>ex(b)-ex(a)||b.stk-a.stk||a.it[5]-b.it[5]||a.it[2].localeCompare(b.it[2]));
+  if(enter&&H.length&&(H.length===1||ex(H[0])&&!(H[1]&&ex(H[1])))){detalle(H[0].it);return}
+  lista(H,'resultado(s)')}
+function lista(H,que){ACT=null;const MAX=que==='con reserva'?500:60;
+  $('m').innerHTML=`<div class="mut" style="margin-bottom:6px">${H.length} ${que}${H.length>MAX?' · se muestran ${MAX}, escribe más para afinar':''}</div>`+(H.length?H.slice(0,MAX).map((x,i)=>{const it=x.it,u=bodegas(it).reduce((a,b)=>a+(NODISP.test(b.n)?0:b.s),0);
+    return`<div class="card it" data-i="${i}"><div><b>${esc(it[2])}</b><div class="mut">${esc(it[3])} · ${esc(it[0])}${it[1]?' · '+esc(it[1]):''}</div><div class="mut">Tienda ${money(it[7][3])} · Costo ${money(it[6])}${it[5]?' · <span class="tag bad">Descontinuado</span>':''}</div></div><div class="q ${u>0?'':'z'}"><b>${num(u)}</b><small>und.</small>${sumaR(it)?`<div class="tag" style="background:#fff3d6;color:#b45309;white-space:nowrap;margin:2px 0 0">${num(sumaR(it))} res.</div>`:''}</div></div>`}).join(''):'<div class="card">No encontré nada. Prueba con menos palabras o solo parte del código.</div>');
+  $('m').querySelectorAll('[data-i]').forEach(e=>e.onclick=()=>detalle(H[+e.dataset.i].it))}
+function detalle(it){ACT=it;$('q').blur();const B=bodegas(it),mapa=new Map(B.map(b=>[b.n,b]));
+  for(const t of TIENDAS)if(!mapa.has(t))mapa.set(t,{n:t,s:0,r:0});
+  const L=[...mapa.values()].sort((a,b)=>b.s-a.s||a.n.localeCompare(b.n));
+  const S=L.filter(b=>enModo(b.n)),tot=S.reduce((a,b)=>a+b.s,0),res=S.reduce((a,b)=>a+b.r,0),max=Math.max(1,...L.map(b=>b.s));
+  const fuera=L.filter(b=>!enModo(b.n)&&b.s).reduce((a,b)=>a+b.s,0);
+  const costo=it[6],pt=it[7][3],pcd=it[7][1],pvp=it[7][0],mtk=pt&&costo>=0.01?pt/costo:null;
+  const col=mtk==null?'#bbb':mtk<1?'var(--bad)':mtk<1.3?'#e8a11a':'var(--ok)';
+  const conIva=v=>v==null?'':'con IVA '+money(Math.round(v*(1+IVA)*100)/100);
+  const chip=(k,t)=>`<button data-m="${k}" class="${MODO===k?'on':''}">${t}</button>`;
+  const y=scrollY,otras=L.filter(b=>NODISP.test(b.n)&&!enModo(b.n));
+  const fila=b=>`<div class="bod ${enModo(b.n)?'on':''} ${b.s>0?'':'zero'}" data-b="${esc(b.n)}"><span class="ck">${enModo(b.n)?'✓':''}</span><div>${esc(b.n)}<div class="bar"><i style="width:${Math.max(0,b.s/max*100)}%"></i></div></div><div class="v s">${num(b.s)}</div><div class="v r ${b.r?'hay':''}">${num(b.r)}</div><div class="v l ${b.s-b.r<0?'neg':''}">${num(b.s-b.r)}</div></div>`;
+  $('m').innerHTML=`<button class="btn sec" id="volver" style="margin:0 0 10px">← Volver a resultados</button>
+  <div class="card"><b style="font-size:17px">${esc(it[2])}</b><div><span class="tag">Código ${esc(it[0])}</span>${it[1]?`<span class="tag">║▌ ${esc(it[1])}</span>`:''}<span class="tag">${esc(it[3])}</span><span class="tag">${esc(it[4])}</span>${it[5]?'<span class="tag bad">Descontinuado</span>':''}</div></div>
+  <div class="card"><div class="tot"><div class="n" style="color:${tot>0?'inherit':'var(--bad)'}">${num(tot)}</div><div><b>unidades en lo seleccionado</b><div class="mut">${fuera?`+ ${num(fuera)} en bodegas no seleccionadas`:''}</div></div></div><div class="res"><div>Saldo<b>${num(tot)}</b></div><div class="${res?'hay':''}">Reservado<b>${num(res)}</b></div><div>Libre<b class="${tot-res<0?'v neg':''}">${num(tot-res)}</b></div></div></div>
+  <div class="g"><div class="k main"><span>Precio tienda (sin IVA)</span><b>${money(pt)}</b><small>${conIva(pt)}</small></div>
+    <div class="k"><span>Costo promedio</span><b>${money(costo)}</b><small>sin IVA</small></div>
+    <div class="k"><span>PCD</span><b>${money(pcd)}</b><small>${conIva(pcd)}</small></div>
+    <div class="k"><span>PVP</span><b>${money(pvp)}</b><small>${conIva(pvp)}</small></div></div>
+  <div class="card"><b>MTK tienda: ${mtk==null?'—':mtk.toFixed(2)}</b>${mtk==null?'':` <span class="mut">ganas ${money(Math.round((pt-costo)*100)/100)} por unidad</span>`}<div class="mtk"><i style="width:${mtk==null?0:Math.min(100,mtk/3*100)}%;background:${col}"></i><u style="left:33.3%"></u></div><div class="mut">La línea marca MTK 1 (no se gana)</div>
+    <div class="g" style="margin:10px 0 0"><div><span class="mut">Lo seleccionado, a costo</span><br><b>${money(Math.round(tot*(costo||0)*100)/100)}</b></div><div><span class="mut">A precio tienda (sin IVA)</span><br><b>${pt==null?'—':money(Math.round(tot*pt*100)/100)}</b></div></div></div>
+  <div class="card"><b>Dónde hay</b><div class="chips">${chip('disp','Disponibles')}${chip('tiendas','Tiendas')}${chip('central','Central')}${chip('todas','Todas')}${chip('mias','Mi selección')}</div><div class="mut">Toca una bodega para sumarla o quitarla.</div>
+   <div class="bod cab"><span></span><span></span><span>Saldo</span><span>Reserv.</span><span>Libre</span></div>
+   ${L.filter(b=>!NODISP.test(b.n)||enModo(b.n)).map(fila).join('')}
+   ${otras.length?`<button class="btn sec" id="bOtras">${OTRAS?'▲ Ocultar':'▼ Ver'} otras bodegas (${otras.length})</button>${OTRAS?otras.map(fila).join(''):''}`:''}</div>
+  <div class="card"><b>Todos los precios (sin IVA)</b><table>${PRECIOS.map((h,i)=>it[7][i]==null?'':`<tr><td>${h}</td><td>${money(it[7][i])}</td></tr>`).join('')}</table></div>
+  <div class="card mut">${esc(it[9])}</div>`;
+  $('volver').onclick=()=>$('q').value?buscar(false):inicio();$('bOtras')&&($('bOtras').onclick=()=>{OTRAS=!OTRAS;detalle(it)});
+  $('m').querySelectorAll('[data-m]').forEach(e=>e.onclick=()=>{MODO=e.dataset.m;detalle(it)});
+  $('m').querySelectorAll('[data-b]').forEach(e=>e.onclick=()=>{if(MODO!=='mias'){SEL=new Set(D.bod.concat(TIENDAS).filter(enModo));MODO='mias'}const n=e.dataset.b;SEL.has(n)?SEL.delete(n):SEL.add(n);detalle(it)});
+  scrollTo(0,y>0&&detalle.u===it?y:0);detalle.u=it}
+
+async function pantallaClave(msg){cabecera(false);D=null;IDX=[];KEY=null;SALT=null;ACT=null;$('q').value='';cerrarCam();
+  if(await caducar())msg='El Kárdex guardado cumplió 48 horas y se borró solo. Vuelve a cargarlo.';
+  const r=await idb('readonly',s=>s.get('k'));
+  if(!r){$('m').innerHTML=`<div class="card"><b style="font-size:17px">Cargar tu Kárdex</b><p class="mut">El Excel se lee dentro de este celular y se guarda cifrado. No se sube a internet.</p>
+    <input type="password" id="c1" placeholder="Crea una clave (mínimo 8 caracteres)" autocomplete="new-password"><input type="password" id="c2" placeholder="Repite la clave" autocomplete="new-password">
+    <button class="btn" id="ok">${ENTRANTE?'Cargar el Kárdex recibido':'📂 Elegir el Kárdex (.xlsx)'}</button><div class="err" id="e">${esc(msg||'')}</div><p class="mut">Usa una frase que no uses en otro lado. Si la olvidas no se pierde nada: borras y vuelves a cargar el Excel. Lo guardado se borra solo a las 48 horas.</p></div>`;
+    $('ok').onclick=()=>{const a=$('c1').value,b=$('c2').value;if(a.length<8){$('e').textContent='La clave necesita al menos 8 caracteres';return}if(/^\d+$/.test(a)){$('e').textContent='Solo números es muy fácil de adivinar: agrega letras';return}if(a!==b){$('e').textContent='Las claves no coinciden';return}PEND=a;if(ENTRANTE){const f=ENTRANTE;ENTRANTE=null;cargar(f)}else $('file').click()}}
+  else{$('m').innerHTML=`<div class="card"><b style="font-size:17px">🔒 Kárdex bloqueado</b><input type="password" id="c1" placeholder="Tu clave" autocomplete="current-password"><button class="btn" id="ok">Abrir</button><div class="err" id="e">${esc(msg||'')}</div><button class="btn sec" id="borrar">Olvidé la clave: borrar datos</button></div>`;
+    const go=async()=>{const c=$('c1').value;if(!c)return;$('ok').disabled=true;$('e').textContent='Abriendo…';
+      try{D=await abrirCofre(c);abierto()}catch(x){if(x.message==='borrado')pantallaClave('Demasiados intentos: se borraron los datos.');else{$('ok').disabled=false;$('c1').value='';$('e').textContent='Clave incorrecta. Quedan '+x.message+' intentos.'}}};
+    $('ok').onclick=go;$('c1').onkeydown=e=>{if(e.key==='Enter')go()};
+    $('borrar').onclick=async()=>{if(confirm('¿Borrar el Kárdex guardado en este celular?')){await idb('readwrite',s=>s.delete('k'));pantallaClave()}}}}
+let PEND=null;
+function abierto(){indexar();SEL=SEL||new Set(TIENDAS);cabecera(true);inicio();toque();if(ENTRANTE){const f=ENTRANTE;ENTRANTE=null;cargar(f)}}
+$('file').onchange=()=>{const f=$('file').files[0];$('file').value='';if(f)cargar(f)};
+async function cargar(f){const clave=PEND;PEND=null;
+  if(!clave&&!KEY){pantallaClave('Vuelve a escribir la clave y elige el archivo.');return}
+  $('m').innerHTML='<div class="card"><b>Leyendo el Kárdex…</b><div class="mut" id="av">No cierres esta pantalla.</div></div>';
+  try{const data=await leerKardex(f,n=>{if($('av'))$('av').textContent=num(n)+' filas leídas'});
+    if(clave){SALT=crypto.getRandomValues(new Uint8Array(16));KEY=await llaveDe(clave,SALT)}
+    await guardar(data);D=data;$('q').value='';abierto()}
+  catch(e){if(clave){KEY=null;pantallaClave(e.message)}else if(D){inicio();alert(e.message)}else pantallaClave(e.message)}}
+$('bAct').onclick=()=>$('file').click();
+$('bLock').onclick=()=>pantallaClave();
+let tq;$('q').oninput=()=>{clearTimeout(tq);tq=setTimeout(()=>buscar(false),180)};
+$('q').onkeydown=e=>{if(e.key==='Enter'){clearTimeout(tq);buscar(true);$('q').select()}};
+$('q').onfocus=()=>$('q').select();
+
+// ---------- cámara ----------
+let st=null,vivo=0;
+function cerrarCam(){vivo++;if(st)st.getTracks().forEach(t=>t.stop());st=null;$('cam').classList.add('hidden')}
+$('camX').onclick=cerrarCam;
+$('bCam').onclick=async()=>{cerrarCam();const yo=vivo;let s;try{s=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1080}},audio:false})}catch(e){alert('No se pudo abrir la cámara. Revisa el permiso del navegador.');return}
+  if(yo!==vivo){s.getTracks().forEach(t=>t.stop());return}st=s;const v=$('vid');v.srcObject=s;$('cam').classList.remove('hidden');try{await v.play()}catch(e){}
+  let det=null;try{if('BarcodeDetector' in window)det=new BarcodeDetector()}catch(e){}
+  const cv=document.createElement('canvas'),cx=cv.getContext('2d',{willReadFrequently:true});let n=0,prev='';
+  const ciclo=async()=>{if(yo!==vivo)return;let val=null,nat=false;
+    if(v.videoWidth){if(det)try{const r=await det.detect(v);if(r.length){val=r[0].rawValue;nat=true}}catch(e){}
+      if(!val){const [a,b]=[[.6,.3],[1,.4],[.8,.18]][n++%3],sw=v.videoWidth*a,sh=v.videoHeight*b,W=Math.round(Math.min(1280,sw)),H=Math.round(sh*W/sw);cv.width=W;cv.height=H;cx.drawImage(v,(v.videoWidth-sw)/2,(v.videoHeight-sh)/2,sw,sh,0,0,W,H);val=LECTOR.leerImagen(cx,W,H)}}
+    if(yo!==vivo)return;
+    if(val){val=String(val).trim();if(nat||val===prev){cerrarCam();$('q').value=val;buscar(true);return}prev=val}
+    setTimeout(ciclo,60)};ciclo()};
+
+// ---------- bloqueo automático ----------
+let ult=Date.now(),oculto=0;const toque=()=>{ult=Date.now()};
+['pointerdown','keydown','scroll'].forEach(e=>addEventListener(e,toque,{passive:true}));
+setInterval(()=>{if(D&&Date.now()>EXP)pantallaClave();else if(D&&Date.now()-ult>5*60e3)pantallaClave('Se bloqueó por inactividad.')},15000);
+document.addEventListener('visibilitychange',()=>{if(document.hidden){oculto=Date.now();cerrarCam()}else if(D&&oculto&&(Date.now()-oculto>60e3||Date.now()-ult>5*60e3))pantallaClave('Se bloqueó al salir de la app.')});
+// botón propio para instalar (Chrome en Android lo ofrece cuando se puede)
+let AVISO=null;
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();AVISO=e;$('inst').classList.remove('hidden')});
+addEventListener('appinstalled',()=>$('inst').classList.add('hidden'));
+$('bInst').onclick=async()=>{if(!AVISO)return;AVISO.prompt();await AVISO.userChoice;AVISO=null;$('inst').classList.add('hidden')};
+// Excel recibido con "Compartir" (Android): se saca del paso intermedio y se borra de inmediato
+(async()=>{if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+  const e=await idb('readonly',s=>s.get('entrante'));if(e){await idb('readwrite',s=>s.delete('entrante'));ENTRANTE=e}
+  pantallaClave()})();
+</script></body></html>
