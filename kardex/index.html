@@ -49,6 +49,13 @@ input[type=password]{width:100%;font-size:17px;padding:12px;border:1px solid var
 table{width:100%;border-collapse:collapse}td{padding:6px 0;border-top:1px solid #eee}td+td{text-align:right;font-weight:700}
 #cam{position:fixed;inset:0;z-index:20;background:#000;display:flex;flex-direction:column;justify-content:center;padding:16px}
 #cam video{width:100%;max-height:65vh;border-radius:12px}#cam p{color:#fff;text-align:center}
+.sim .k input{width:100%;font:inherit;font-size:22px;font-weight:800;border:0;border-bottom:2px dashed #cfcfc8;background:transparent;padding:2px 0;color:inherit;border-radius:0;min-width:0}
+.sim .k.main input{border-color:#7fa24a}
+.sim .f{display:block;margin-bottom:8px}.sim .f label{font-size:12.5px;color:var(--mut);display:block}
+.sim .f input[type=text]{width:100%;font-size:18px;font-weight:700;border:1px solid var(--ln);border-radius:10px;padding:9px 10px;margin-top:2px}
+.sim .ck2{display:flex;gap:8px;align-items:center;font-size:13px;color:var(--mut);margin:2px 0 8px}.sim .ck2 input{width:auto}
+.sim .alerta{border-left:4px solid var(--bad);background:#fde4e4;color:#7d1515;padding:8px 12px;border-radius:8px;margin-top:10px;font-size:13.5px;font-weight:600}
+.sim .dif{font-size:14px;line-height:1.6;margin-top:10px}.sim .up{color:var(--ok);font-weight:700}.sim .dn{color:var(--bad);font-weight:700}
 </style></head><body>
 <header><div class="t"><span>📦 Kárdex</span><span><small id="fec"></small><button class="hb hidden" id="bAct">Actualizar</button><button class="hb hidden" id="bLock">🔒</button></span></div>
 <div class="lupa hidden" id="lupa"><input id="q" type="search" placeholder="🔍 Código de barras, código o nombre" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="search"><button id="bCam" aria-label="Escanear con la cámara">📷</button></div></header>
@@ -63,7 +70,8 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const norm=x=>String(x||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase();
 const money=v=>v==null?'—':'$'+v.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:v<1?4:2});
 const num=v=>v.toLocaleString('en-US',{maximumFractionDigits:2});
-const IVA=0.15;
+const IVA=0.15,FI=1+IVA;
+const SIM={cod:null,S:null};
 const TIENDAS=['9 de Octubre','Colon','Feria CCI','LLano Grande','Quicentro Sur','San Luis','Scala','Tienda Ambato','Tienda Mabel'];
 const NODISP=/materia prima|temporal|transito|mal estado|no usar|reparacion|muestras|sin valor|faltante|consignacion|servicio tecnico|regularizac/i;
 const PRECIOS=['PVP','PCD','PX5ETIQUETADO','TIENDA','PMAYORISTA','PPYCCA','MOVIL','PREPPM','PGRUPO','MLIBRE'];
@@ -212,6 +220,74 @@ function lista(H,que){ACT=null;const MAX=que==='con reserva'?500:60;
   $('m').innerHTML=`<div class="mut" style="margin-bottom:6px">${H.length} ${que}${H.length>MAX?' · se muestran ${MAX}, escribe más para afinar':''}</div>`+(H.length?H.slice(0,MAX).map((x,i)=>{const it=x.it,u=bodegas(it).reduce((a,b)=>a+(NODISP.test(b.n)?0:b.s),0);
     return`<div class="card it" data-i="${i}"><div><b>${esc(it[2])}</b><div class="mut">${esc(it[3])} · ${esc(it[0])}${it[1]?' · '+esc(it[1]):''}</div><div class="mut">Tienda ${money(it[7][3])}${it[6]!=null?' · Costo '+money(it[6]):''}${it[5]?' · <span class="tag bad">Descontinuado</span>':''}</div></div><div class="q ${u>0?'':'z'}"><b>${num(u)}</b><small>und.</small>${sumaR(it)?`<div class="tag" style="background:#fff3d6;color:#b45309;white-space:nowrap;margin:2px 0 0">${num(sumaR(it))} res.</div>`:''}</div></div>`}).join(''):'<div class="card">No encontré nada. Prueba con menos palabras o solo parte del código.</div>');
   $('m').querySelectorAll('[data-i]').forEach(e=>e.onclick=()=>detalle(H[+e.dataset.i].it))}
+
+// ---------- simulador de precio (misma lógica de la calculadora de margen y MTK del motor) ----------
+const lee=t=>{t=String(t==null?'':t).trim().replace(/[$%\s]/g,'');if(t.includes(',')&&t.includes('.'))t=t.lastIndexOf(',')>t.lastIndexOf('.')?t.replace(/\./g,'').replace(',','.'):t.replace(/,/g,'');else t=t.replace(',','.');return parseFloat(t)};
+const pc=x=>x==null||!isFinite(x)?'—':(x*100).toFixed(1)+' %';
+const fx2=(x,d)=>x==null||!isFinite(x)?'—':x.toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d});
+function simInit(it,tot){
+  const pvp0=it[7][0],pt0=it[7][3],pcd=it[7][1],E=i=>document.getElementById('s_'+i);
+  if(SIM.cod!==it[0]){SIM.cod=it[0];SIM.S={cu:it[6],pvp:pvp0,p:pt0||pvp0||null,u:null,bono:0,bi:false,braw:''}}
+  const S=SIM.S,U=()=>S.u==null?tot:S.u;
+  $('sim').innerHTML=`
+   <div class="g"><div class="k main"><span>Precio tienda (sin IVA)</span><input id="s_p" inputmode="decimal"><small id="s_pc"></small></div>
+    <div class="k"><span>Costo promedio</span><input id="s_cu" inputmode="decimal"><small>sin IVA</small></div>
+    <div class="k"><span>PVP (precio normal)</span><input id="s_pvp" inputmode="decimal"><small id="s_pvpc"></small></div>
+    ${pcd!=null?`<div class="k"><span>PCD</span><b>${money(pcd)}</b><small>con IVA ${money(Math.round(pcd*FI*100)/100)}</small></div>`:''}</div>
+   <div class="card"><b>✏️ Escribe en cualquier ficha y todo se mueve</b><div class="mut" style="margin:2px 0 8px">Arranca con el precio de tienda de hoy. «Restablecer» vuelve a los datos del Kárdex.</div>
+    <div class="f"><label>Precio final al cliente (con IVA)</label><input type="text" id="s_pi" inputmode="decimal"></div>
+    <div class="g"><div class="f"><label>Descuento sobre PVP (%)</label><input type="text" id="s_de" inputmode="decimal"></div>
+     <div class="f"><label>Descuento en $ por unidad</label><input type="text" id="s_dd" inputmode="decimal"></div>
+     <div class="f"><label>Margen (%)</label><input type="text" id="s_mg" inputmode="decimal"></div>
+     <div class="f"><label>MTK</label><input type="text" id="s_mtk" inputmode="decimal"></div>
+     <div class="f"><label>Bono en $ por unidad</label><input type="text" id="s_bono" inputmode="decimal" placeholder="ej. 5"></div>
+     <div class="f"><label>Unidades</label><input type="text" id="s_u" inputmode="decimal"></div></div>
+    <label class="ck2"><input type="checkbox" id="s_bi"> El bono y el descuento en $ que escribo incluyen IVA</label>
+    <div class="chips"><button data-q="mtk:1.3">MTK 1.3</button><button data-q="mtk:1.5">MTK 1.5</button><button data-q="mtk:2">MTK 2</button><button data-q="mg:0.25">Margen 25 %</button><button data-q="mg:0.35">Margen 35 %</button><button data-q="p:pt">Precio de hoy</button><button data-q="p:pvp">PVP</button><button data-q="p:cu">Al costo</button>${pcd!=null?'<button data-q="p:pcd">PCD</button>':''}<button data-q="reset:1">↺ Restablecer</button></div></div>
+   <div id="s_pcd"></div><div class="card"><b id="s_mt"></b><div class="mtk"><i id="s_mb"></i><u style="left:33.3%"></u></div><div class="mut">La línea marca MTK 1 (no se gana)</div></div>
+   <div class="g" id="s_t"></div><div class="card" id="s_c"></div>`;
+  const set=(i,v,d)=>{const e=E(i);if(e&&document.activeElement!==e)e.value=v==null||!isFinite(v)?'':String(Math.round(v*10**d)/10**d)};
+  function desde(c,v){const cu=S.cu,B=S.bono;
+    if(c!=='p'&&c!=='pi'&&!(cu>0))return;
+    if(c==='p')S.p=v;else if(c==='pi')S.p=v/FI+B;else if(c==='de'){if(S.pvp)S.p=S.pvp*(1-v/100)}
+    else if(c==='dd'){if(S.pvp)S.p=S.pvp-(S.bi?v/FI:v)}else if(c==='mg'){if(v<100)S.p=cu/(1-v/100)+B}else if(c==='mtk')S.p=cu*v+B;
+    pintar(c)}
+  function pintar(o){const cu=S.cu,p=S.p,B=S.bono,u=U(),pn=p!=null?p-B:null,ok=cu>0&&p>0&&pn>0,con=ok?pn-cu:null,mg=ok?con/pn:null,mtk=ok?pn/cu:null,de=S.pvp&&p?1-p/S.pvp:null,dU=S.pvp&&p?S.pvp-p:null;
+    set('cu',cu,4);set('pvp',S.pvp,2);set('u',u,0);
+    if(o!=='p')set('p',p,2);if(o!=='pi')set('pi',pn?pn*FI:null,2);if(o!=='de')set('de',de!=null?de*100:null,1);
+    if(o!=='dd')set('dd',dU!=null?dU*(S.bi?FI:1):null,2);if(o!=='mg')set('mg',mg!=null?mg*100:null,1);if(o!=='mtk')set('mtk',mtk,2);
+    E('pc').textContent=pn?'con IVA '+money(Math.round(pn*FI*100)/100)+(B?' · ya con el bono':''):'';E('pvpc').textContent=S.pvp?'con IVA '+money(Math.round(S.pvp*FI*100)/100):'';
+    const col=mtk==null?'#bbb':mtk<1?'var(--bad)':mtk<1.3?'#e8a11a':'var(--ok)';
+    E('mt').innerHTML='MTK: '+(mtk==null?'—':mtk.toFixed(2))+(con==null?'':` <span class="mut">ganas ${money(Math.round(con*100)/100)} por unidad</span>`);
+    E('mb').style.cssText=`width:${mtk==null?0:Math.min(100,mtk/3*100)}%;background:${col}`;
+    const K=(a,b,c,m)=>`<div class="k${m?' main':''}"><span>${a}</span><b${a==='Contribución por unidad'&&con<0?' style="color:var(--bad)"':''}>${b}</b><small>${c}</small></div>`;
+    E('t').innerHTML=K('Precio final al cliente',pn?money(Math.round(pn*FI*100)/100):'—','con IVA · sin IVA '+money(pn),1)+
+     K(B?'Lo que queda a la empresa':'Precio sin IVA',money(pn),B?'precio '+money(p)+' − bono '+money(B):'sin IVA')+
+     K('Descuento por unidad',dU!=null?money(Math.round(dU*100)/100):'—',dU!=null?pc(de)+' del PVP · con IVA '+money(Math.round(dU*FI*100)/100):'pon el PVP')+
+     K('Descuento total',dU!=null&&u?money(Math.round(dU*u)):'—',u?fx2(u,0)+' u.':'')+
+     (B?K('Bono total',u?money(Math.round(B*u)):'—',money(B)+' sin IVA × '+fx2(u,0)+' u.'):'')+
+     K('Contribución por unidad',money(con!=null?Math.round(con*100)/100:null),B?'(precio − bono) − costo':'precio − costo')+
+     K('Margen',pc(mg),'contribución ÷ precio')+
+     K('Contribución total',con!=null&&u?money(Math.round(con*u)):'—',fx2(u,0)+' u. × '+money(con!=null?Math.round(con*100)/100:null))+
+     K('Venta total sin IVA',pn&&u?money(Math.round(pn*u)):'—',fx2(u,0)+' u.')+
+     K('Stock a costo',money(Math.round(u*(cu||0))),fx2(u,0)+' u. × '+money(cu));
+    const p0=pt0||pvp0,c0=p0?p0-cu:null,t0=c0!=null&&u?c0*u:null,t1=con!=null&&u?con*u:null;
+    E('c').innerHTML=`<b>Frente al precio de hoy</b><div class="dif">Hoy (${money(p0)}): contribución ${money(c0!=null?Math.round(c0*100)/100:null)} por unidad · MTK ${p0&&cu>0?(p0/cu).toFixed(2):'—'}<br>Simulado: contribución ${money(con!=null?Math.round(con*100)/100:null)} por unidad · MTK ${mtk==null?'—':mtk.toFixed(2)}`+
+     (t0!=null&&t1!=null?`<br>Con ${fx2(u,0)} u.: <span class="${t1>=t0?'up':'dn'}">${t1>=t0?'▲':'▼'} ${money(Math.round(Math.abs(t1-t0)))}</span> de contribución frente a hoy`:'')+
+     (con!=null&&con>0&&c0>0&&u?`<br>Para ganar lo mismo que hoy a este precio hay que vender ${fx2(Math.ceil(c0*u/con),0)} u.`:'')+`</div>`+(con!=null&&con<0?`<div class="alerta">Con este precio se vende bajo el costo: cada unidad pierde ${money(Math.round(-con*100)/100)}.</div>`:'');
+    E('pcd').innerHTML=pcd!=null&&pn!=null&&pn<=pcd+0.005?`<div class="alerta" style="margin:0 0 10px">⚠ El precio ${Math.abs(pn-pcd)<=0.005?'llegó al':'está '+money(Math.round((pcd-pn)*100)/100)+' por debajo del'} precio PCD: ${money(pcd)} sin IVA (${money(Math.round(pcd*FI*100)/100)} al cliente).</div>`:''}
+  ['p','pi','de','dd','mg','mtk'].forEach(i=>E(i).addEventListener('input',e=>{const v=lee(e.target.value);if(isFinite(v))desde(i,v)}));
+  const leeBono=()=>{const v=lee(E('bono').value);S.braw=E('bono').value;S.bi=E('bi').checked;S.bono=isFinite(v)&&v>0?(S.bi?v/FI:v):0};
+  E('bono').addEventListener('input',()=>{leeBono();pintar('bono')});E('bi').addEventListener('change',()=>{leeBono();pintar()});
+  E('cu').addEventListener('input',e=>{const v=lee(e.target.value);if(isFinite(v)){S.cu=v;pintar('cu')}});
+  E('pvp').addEventListener('input',e=>{const v=lee(e.target.value);S.pvp=isFinite(v)&&v>0?v:null;pintar('pvp')});
+  E('u').addEventListener('input',e=>{const v=lee(e.target.value);S.u=isFinite(v)&&v>=0?v:null;pintar('u')});
+  ['p','pi','de','dd','mg','mtk','cu','pvp','u'].forEach(i=>E(i).addEventListener('blur',()=>pintar()));
+  $('sim').querySelectorAll('[data-q]').forEach(b=>b.onclick=()=>{const[k,v]=b.dataset.q.split(':');
+    if(k==='reset'){SIM.cod=null;detalle(it);return}
+    if(k==='p'){S.p=v==='pt'?(pt0||pvp0):v==='pvp'?S.pvp:v==='pcd'?pcd+S.bono:S.cu+S.bono;pintar()}else desde(k,+v*(k==='mg'?100:1))});
+  E('bono').value=S.braw||'';E('bi').checked=!!S.bi;
+  pintar()}
 function detalle(it){ACT=it;$('q').blur();const B=bodegas(it),mapa=new Map(B.map(b=>[b.n,b]));
   for(const t of TIENDAS)if(!mapa.has(t))mapa.set(t,{n:t,s:0,r:0});
   const L=[...mapa.values()].sort((a,b)=>b.s-a.s||a.n.localeCompare(b.n));
@@ -226,24 +302,25 @@ function detalle(it){ACT=it;$('q').blur();const B=bodegas(it),mapa=new Map(B.map
   $('m').innerHTML=`<button class="btn sec" id="volver" style="margin:0 0 10px">← Volver a resultados</button>
   <div class="card"><b style="font-size:17px">${esc(it[2])}</b><div><span class="tag">Código ${esc(it[0])}</span>${it[1]?`<span class="tag">║▌ ${esc(it[1])}</span>`:''}<span class="tag">${esc(it[3])}</span><span class="tag">${esc(it[4])}</span>${it[5]?'<span class="tag bad">Descontinuado</span>':''}</div></div>
   <div class="card"><div class="tot"><div class="n" style="color:${tot>0?'inherit':'var(--bad)'}">${num(tot)}</div><div><b>unidades en lo seleccionado</b><div class="mut">${fuera?`+ ${num(fuera)} en bodegas no seleccionadas`:''}</div></div></div><div class="res"><div>Saldo<b>${num(tot)}</b></div><div class="${res?'hay':''}">Reservado<b>${num(res)}</b></div><div>Libre<b class="${tot-res<0?'v neg':''}">${num(tot-res)}</b></div></div></div>
-  <div class="g"><div class="k main"><span>Precio tienda (sin IVA)</span><b>${money(pt)}</b><small>${conIva(pt)}</small></div>
+  ${costo!=null?'<div class="sim" id="sim"></div>':`  <div class="g"><div class="k main"><span>Precio tienda (sin IVA)</span><b>${money(pt)}</b><small>${conIva(pt)}</small></div>
     ${costo!=null?`<div class="k"><span>Costo promedio</span><b>${money(costo)}</b><small>sin IVA</small></div>`:''}
     ${pcd!=null?`<div class="k"><span>PCD</span><b>${money(pcd)}</b><small>${conIva(pcd)}</small></div>`:''}
     <div class="k"><span>PVP</span><b>${money(pvp)}</b><small>${conIva(pvp)}</small></div></div>
   ${costo!=null?`<div class="card"><b>MTK tienda: ${mtk==null?'—':mtk.toFixed(2)}</b>${mtk==null?'':` <span class="mut">ganas ${money(Math.round((pt-costo)*100)/100)} por unidad</span>`}<div class="mtk"><i style="width:${mtk==null?0:Math.min(100,mtk/3*100)}%;background:${col}"></i><u style="left:33.3%"></u></div><div class="mut">La línea marca MTK 1 (no se gana)</div>
-    <div class="g" style="margin:10px 0 0"><div><span class="mut">Lo seleccionado, a costo</span><br><b>${money(Math.round(tot*(costo||0)*100)/100)}</b></div><div><span class="mut">A precio tienda (sin IVA)</span><br><b>${pt==null?'—':money(Math.round(tot*pt*100)/100)}</b></div></div></div>`:`<div class="card"><span class="mut">Lo seleccionado, a precio tienda (sin IVA)</span><br><b>${pt==null?'—':money(Math.round(tot*pt*100)/100)}</b></div>`}
+    <div class="g" style="margin:10px 0 0"><div><span class="mut">Lo seleccionado, a costo</span><br><b>${money(Math.round(tot*(costo||0)*100)/100)}</b></div><div><span class="mut">A precio tienda (sin IVA)</span><br><b>${pt==null?'—':money(Math.round(tot*pt*100)/100)}</b></div></div></div>`:`<div class="card"><span class="mut">Lo seleccionado, a precio tienda (sin IVA)</span><br><b>${pt==null?'—':money(Math.round(tot*pt*100)/100)}</b></div>`}`}
   <div class="card"><b>Dónde hay</b><div class="chips">${chip('disp','Disponibles')}${chip('tiendas','Tiendas')}${chip('central','Central')}${chip('todas','Todas')}${chip('mias','Mi selección')}</div><div class="mut">Toca una bodega para sumarla o quitarla.</div>
    <div class="bod cab"><span></span><span></span><span>Saldo</span><span>Reserv.</span><span>Libre</span></div>
    ${L.filter(b=>!NODISP.test(b.n)||enModo(b.n)).map(fila).join('')}
    ${otras.length?`<button class="btn sec" id="bOtras">${OTRAS?'▲ Ocultar':'▼ Ver'} otras bodegas (${otras.length})</button>${OTRAS?otras.map(fila).join(''):''}`:''}</div>
   <div class="card"><b>Todos los precios (sin IVA)</b><table>${PRECIOS.map((h,i)=>it[7][i]==null?'':`<tr><td>${h}</td><td>${money(it[7][i])}</td></tr>`).join('')}</table></div>
   <div class="card mut">${esc(it[9])}</div>`;
+  if(costo!=null)simInit(it,tot);
   $('volver').onclick=()=>$('q').value?buscar(false):inicio();$('bOtras')&&($('bOtras').onclick=()=>{OTRAS=!OTRAS;detalle(it)});
   $('m').querySelectorAll('[data-m]').forEach(e=>e.onclick=()=>{MODO=e.dataset.m;detalle(it)});
   $('m').querySelectorAll('[data-b]').forEach(e=>e.onclick=()=>{if(MODO!=='mias'){SEL=new Set(D.bod.concat(TIENDAS).filter(enModo));MODO='mias'}const n=e.dataset.b;SEL.has(n)?SEL.delete(n):SEL.add(n);detalle(it)});
   scrollTo(0,y>0&&detalle.u===it?y:0);detalle.u=it}
 
-async function pantallaClave(msg){cabecera(false);D=null;IDX=[];KEY=null;SALT=null;ACT=null;$('q').value='';cerrarCam();
+async function pantallaClave(msg){SIM.cod=null;SIM.S=null;cabecera(false);D=null;IDX=[];KEY=null;SALT=null;ACT=null;$('q').value='';cerrarCam();
   if(await caducar())msg='El Kárdex guardado cumplió 48 horas y se borró solo. Vuelve a cargarlo.';
   const r=await idb('readonly',s=>s.get('k'));
   if(!r){$('m').innerHTML=`<div class="card"><b style="font-size:17px">Cargar tu Kárdex</b><p class="mut">El Excel se lee dentro de este celular y se guarda cifrado. No se sube a internet.</p>
