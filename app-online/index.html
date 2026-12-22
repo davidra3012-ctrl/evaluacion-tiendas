@@ -224,7 +224,7 @@ nav.tabs button{font-size:12px;line-height:1.25;padding:8px 2px}
 <body>
 <div id="bRespaldo" class="hidden no-print" style="position:fixed;left:12px;right:12px;bottom:14px;z-index:60;background:#1f2a1f;color:#fff;border-radius:14px;padding:12px 14px;font-size:14px;box-shadow:0 6px 20px rgba(0,0,0,.25);cursor:pointer;max-width:620px;margin:auto"></div>
 <header class="top">
-  <div><div class="brand">Gestión Tiendas</div><div class="sub"><span id="hdrSub">Evaluación de Administradores de Tienda</span> · <b>v97</b></div></div>
+  <div><div class="brand">Gestión Tiendas</div><div class="sub"><span id="hdrSub">Evaluación de Administradores de Tienda</span> · <b>v98</b></div></div>
   <div class="sp"></div>
   <button id="btnCel" title="Abrir en celular">📱 Celular</button>
 </header>
@@ -3911,7 +3911,7 @@ async function aplicarBorrados(tree,repo){const it=tree.find(x=>x.path===BORR_PA
   try{const g=await gh('/git/blobs/'+it.sha,null,repo);if(!g.ok)return;const o=JSON.parse(utf8b64((await g.json()).content)),ids=o.ids||[];BORRADOS=new Set(ids);BORR_T=o.t||{};await kvSet('borrados',ids);await kvSet('borradosT',BORR_T);await kvSet('borradosSha',it.sha);
     for(const e of await idbAll())if(estaBorrado(e))await idbDel(e.id)}catch(e){}}
 // ---------------- Señal de sincronización de cada usuario ----------------
-let TREE0=[],ESTADOS={};const VERSION_APP='v97';
+let TREE0=[],ESTADOS={};const VERSION_APP='v98';
 async function senalSync(tree){
   const s=getSes();if(!s||!s.usuario)return;
   const todos=await idbAll();const mios=visibles(todos);const pend=todos.filter(e=>!e._sync).length;
@@ -3960,7 +3960,7 @@ const incAses=e=>(e.asesores||[]).map(a=>a.nombre).join(', ');
 const incPendFirma=e=>e.clase==='personal'&&(e.asesores||[]).some(a=>!(e.firmas||{})['a:'+a.pid]);
 const incSegVencido=e=>e.seguimiento&&!e.segHecho&&e.seguimiento<hoyISO();
 // ---- lista ----
-async function abrirInc(){await incCargar();const T=incTiendas();
+async function abrirInc(){await incCargar();tiLimpiar();const T=incTiendas();
   $('incNueva').classList.toggle('hidden',!incPuedeCrear());
   const tv=$('incTienda').value;$('incTienda').innerHTML=(T.length>1?'<option value="">Todas las tiendas</option>':'')+T.map(t=>`<option>${esc(t)}</option>`).join('');$('incTienda').value=T.includes(tv)?tv:$('incTienda').options[0].value;
   const av=$('incAsesor').value,A=[...new Map(INC.all.flatMap(e=>e.asesores||[]).map(a=>[a.pid,a.nombre])).entries()].sort((x,y)=>x[1].localeCompare(y[1]));
@@ -4074,7 +4074,7 @@ async function incGuardarFin(){const f=INC.f,s=getSes();toast('Guardando…');le
     asesores:f.asesores,c:f.c,rub:f.rub,motivo:f.motivo==='Otro'?(f.c.motivoOtro||'Otro'):f.motivo,nivel:f.sub==='llamado'?f.nivel:'',seguimiento:f.seguimiento||'',firmas:f.firmas,sinFirma:f.sinFirma||null,
     titulo:(f.c.titulo||'').trim(),prioridad:f.clase==='tienda'?f.prioridad:'',estado:f.clase==='tienda'?'abierta':'',historial:f.clase==='tienda'?[{h:ahora,por:s?s.nombre:'',estado:'abierta',nota:'Registrada'}]:[],
     fotos:f.fotos.map(x=>({id:x.id})),upd:Date.now()};
-  for(const x of f.fotos){try{await fotoPut({id:x.id,caja:id,etapa:'INCIDENCIA',f:ahora,data:x.data});await kvSet('mini_'+x.id,x.mini)}catch(e){}}
+  for(const x of f.fotos){try{await fotoPut({id:x.id,caja:id,etapa:'INCIDENCIA',f:ahora,data:x.data});await kvSet('mini_'+x.id,x.mini);if(tiAplica(ev))await kvSet('ti_'+x.id,x.data)}catch(e){}}
   await guardarLocal(ev);INC.f=null;toast('✓ Incidencia guardada');await incCargar();incVer(id)}
 // ---- ver / estado / firmar después ----
 function incQR(e){const ub=e.ubicacion&&!e.ubicacion.error?e.ubicacion:null;return APP_BASE+'verificar.html#'+b64url(JSON.stringify({k:'i',id:e.id,t:e.tienda,f:e.fechaHora,v:e.por||'',ti:incTit(e),a:incAses(e),fi:e.clase==='personal'?!incPendFirma(e):null,g:ub?[+(+ub.lat).toFixed(5),+(+ub.lon).toFixed(5),ub.precision]:null}))}
@@ -4155,14 +4155,19 @@ const TI_CATS={infra:'Mantenimiento',sistemas:'Equipos / red',seguridad:'Alarma'
 const TI_PARA=['amorales','mabel.com.ec'].join('@');
 const tiAplica=e=>e.clase==='tienda'&&!!TI_CATS[e.cat];
 async function tiArchivo(e){const ids=(e.fotos||[]).map(x=>x.id),L=(await fotosTodas()).filter(f=>ids.includes(f.id)),fotos=[];
-  for(const id of ids){const f=L.find(x=>x.id===id);if(!f)continue;const jpg=new Uint8Array(f.data),b=await createImageBitmap(new Blob([jpg],{type:'image/jpeg'}));fotos.push({jpg,w:b.width,h:b.height})}
+  for(const id of ids){const o=L.find(x=>x.id===id);let data=await kvGet('ti_'+id);if(!data&&o){data=o.data;await kvSet('ti_'+id,data)}if(!data)continue;
+    const jpg=new Uint8Array(data),bm=await createImageBitmap(new Blob([jpg],{type:'image/jpeg'}));fotos.push({jpg,w:bm.width,h:bm.height})}
   const d=new Date(e.fechaHora),pdf=tiPdf({tienda:e.tienda,fecha:`${pad(d.getDate())}/${pad(d.getMonth()+1)}/${d.getFullYear()}`,por:e.por||'',tipo:e.c.tiTipo||TI_CATS[e.cat],otro:e.c.tiOtro||'',urgencia:e.prioridad||'media',desc:[e.titulo,e.c.desc].filter(Boolean).join('\n'),fotos});
   return{f:new File([pdf],`Reporte TI ${limpio(e.tienda)} ${diaLocal(e.fechaHora)} ${hhmm(e.fechaHora)}.pdf`,{type:'application/pdf'}),faltan:ids.length-fotos.length}}
 // El PDF se arma al abrir la incidencia, para que «Enviar a TI» responda al primer toque
 async function tiPreparar(e){const b=$('ivTI');if(!b)return;let A;try{A=await tiArchivo(e)}catch(x){$('ivTInota').textContent='No se pudo armar el PDF en este equipo.';return}
   if(!b.isConnected)return;b.disabled=false;
-  if(A.faltan)$('ivTInota').innerHTML=`<span class="vwarn">⚠️ ${A.faltan} foto(s) ya no están en este equipo: el PDF saldrá sin ellas.</span>`;
+  if(A.faltan){$('ivTInota').innerHTML=`<span class="vwarn">⚠️ ${A.faltan} foto(s) no están en este equipo. Vuelve a agregarlas para que salgan en el PDF.</span><button class="btn sec" id="ivTIfotos" type="button" style="width:100%;margin-top:6px">📷 Agregar las fotos</button><input type="file" accept="image/*" multiple id="ivTIin" class="hidden">`;
+    $('ivTIfotos').onclick=()=>{$('ivTIin').value='';$('ivTIin').click()};$('ivTIin').onchange=()=>tiReponer(e,[...$('ivTIin').files])}
   b.onclick=()=>tiEnviar(e,A.f)}
+async function tiReponer(e,files){let i=0;for(const x of e.fotos||[]){if(await kvGet('ti_'+x.id))continue;const fl=files[i++];if(!fl)break;try{await kvSet('ti_'+x.id,[...await comprimir(fl,900,0.55)])}catch(z){toast('No se pudo leer una foto',4000)}}incVer(e.id)}
+// Las copias para el reporte se liberan a los 45 días
+async function tiLimpiar(){for(const e of INC.all)if(tiAplica(e)&&Date.now()-new Date(e.fechaHora).getTime()>45*864e5)for(const x of e.fotos||[])try{await kvSet('ti_'+x.id,null)}catch(z){}}
 async function tiEnviar(e,f){const asunto=`Reporte de novedades TI - ${e.tienda} - ${e.titulo||''}`,texto=`Estimado Andrés:\n\nPor favor, su ayuda con la gestión de la novedad detallada en el PDF adjunto.\n\nSaludos cordiales,\n${[e.por,e.tienda].filter(Boolean).join('\n')}`;
   const marcar=async()=>{e.tiEnviado=new Date().toISOString();e.upd=Date.now();await guardarLocal(e);incVer(e.id)};
   try{if(navigator.canShare&&navigator.canShare({files:[f]})){
