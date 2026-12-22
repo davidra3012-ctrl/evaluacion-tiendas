@@ -4598,10 +4598,15 @@ function hrArmar(t,sem,libres){const c=hrCfg(t),P=hrPersonas(t,sem),M=hrMemoria(
     if(!fk&&!c.apoyo&&!W.some(p=>hrCierra(c,p))){const s0=W2.slice().sort((a,b)=>((provN[a.pid]||0)-(provN[b.pid]||0))||(cuenta[a.pid]-cuenta[b.pid])||(hrAzar(sem+i+a.pid)-hrAzar(sem+i+b.pid)))[0];prov[i]=s0.pid;provN[s0.pid]=(provN[s0.pid]||0)+1}}
   // Siempre 2 personas al cierre. Si ese día solo trabajan 2, una hace el día completo (apertura a cierre) y la otra el cierre, así las dos están hasta el final.
   const dob=Array(7).fill(null),dobN={};
-  for(let i=0;i<7;i++){if(hrNoVale(sem,i)||hrPico(sem,i)||trabaja[i].length!==2||trabaja[i].some(p=>trabFija(p,i)))continue;
-    const C0=trabaja[i].filter(p=>!admLun(p,i)),W0b=C0.length?C0:trabaja[i];
-    const full=p=>{const D=[0,1,2,3,4,5,6].filter(j=>trabaja[j].includes(p)),F=span(i)-(span(i)>360?c.alm:0),ya=D.filter(j=>j!==i&&(prov[j]===p.pid||(trabaja[j].length===1&&P.length>1&&!hrPico(sem,j)&&!hrNoVale(sem,j)))).length+(dobN[p.pid]||0);return(ya+1)*F+(D.length-ya-1)*270<=c.sem*60};// que no se pase de 40 h: si no alcanzan las horas, solo uno hace el día completo
-    const cand=(C0.length===trabaja[i].length?trabaja[i]:W0b).filter(full);if(!cand.length)continue;dob[i]=cand.map(p=>p.pid);cand.forEach(p=>dobN[p.pid]=(dobN[p.pid]||0)+1)}// con solo 2 personas, las dos cubren todo el día (el lunes de reunión, la administradora solo cierra)
+  const dias2=[0,1,2,3,4,5,6].filter(i=>!(hrNoVale(sem,i)||hrPico(sem,i)||trabaja[i].length!==2||trabaja[i].some(p=>trabFija(p,i))));
+  // 1) Base: en cada día de 2 personas una hace el día completo (nunca de preferencia la administradora, para que ella no quede sola por la mañana) y la otra el cierre
+  for(const i of dias2){const C0=trabaja[i].filter(p=>!admLun(p,i)),W0b=C0.length?C0:trabaja[i];
+    const s0=W0b.slice().sort((a,b)=>(((dobN[a.pid]||0)+(a.adm?1:0))-((dobN[b.pid]||0)+(b.adm?1:0)))||(cuenta[a.pid]-cuenta[b.pid])||(hrAzar(sem+i+a.pid)-hrAzar(sem+i+b.pid)))[0];dob[i]=[s0.pid];dobN[s0.pid]=(dobN[s0.pid]||0)+1}
+  // 2) Mejora: si a la otra persona le alcanzan las 40 h, las DOS hacen el día completo (así la administradora nunca queda sola)
+  const nFull=p=>[0,1,2,3,4,5,6].filter(j=>prov[j]===p.pid||(trabaja[j].includes(p)&&trabaja[j].length===1&&P.length>1&&!hrPico(sem,j)&&!hrNoVale(sem,j))).length+(dobN[p.pid]||0);
+  for(const i of dias2){if(trabaja[i].some(p=>admLun(p,i)))continue;const F=span(i)-(span(i)>360?c.alm:0);
+    for(const q of trabaja[i]){if(dob[i].includes(q.pid))continue;const nd=[0,1,2,3,4,5,6].filter(j=>trabaja[j].includes(q)).length,n=nFull(q);
+      if((n+1)*F+(nd-n-1)*270<=c.sem*60){dob[i].push(q.pid);dobN[q.pid]=(dobN[q.pid]||0)+1}}}
   const horas={};for(const p of P){const mis=[0,1,2,3,4,5,6].filter(i=>trabaja[i].includes(p));
     const rd=mis.filter(i=>reuAdm(p,i)),fijos=mis.filter(i=>trabFija(p,i)),pv=mis.filter(i=>prov[i]===p.pid||(dob[i]||[]).includes(p.pid)),mis2=mis.filter(i=>!fijos.includes(i)&&!rd.includes(i)&&!pv.includes(i)),solo=mis2.filter(i=>trabaja[i].length===1&&P.length>1),resto=mis2.filter(i=>!solo.includes(i));
     horas[p.pid]={};if(parcial){for(const i of mis)horas[p.pid][i]=(solo.includes(i)||(dob[i]||[]).includes(p.pid)||(trabaja[i].length===1&&P.length>1))&&!hrPico(sem,i)?span(i)-(span(i)>360?c.alm:0):c.dia*60;continue}let queda=Math.max(0,c.sem*60-[0,1,2,3,4,5,6].filter(i=>permX(p,i)).length*c.dia*60);for(const i of rd){horas[p.pid][i]=hrHoras(REU,c);queda-=horas[p.pid][i]}for(const i of fijos){const h=hrHoras(celdaFija(p,i),c);horas[p.pid][i]=h;queda-=h}for(const i of pv){const h=span(i)-(span(i)>360?c.alm:0);horas[p.pid][i]=h;queda-=h}for(const i of solo){const h=span(i)-(span(i)>360?c.alm:0);horas[p.pid][i]=h;queda-=h}
