@@ -224,7 +224,7 @@ nav.tabs button{font-size:12px;line-height:1.25;padding:8px 2px}
 <body>
 <div id="bRespaldo" class="hidden no-print" style="position:fixed;left:12px;right:12px;bottom:14px;z-index:60;background:#1f2a1f;color:#fff;border-radius:14px;padding:12px 14px;font-size:14px;box-shadow:0 6px 20px rgba(0,0,0,.25);cursor:pointer;max-width:620px;margin:auto"></div>
 <header class="top">
-  <div><div class="brand">Gestión Tiendas</div><div class="sub"><span id="hdrSub">Evaluación de Administradores de Tienda</span> · <b>v100</b></div></div>
+  <div><div class="brand">Gestión Tiendas</div><div class="sub"><span id="hdrSub">Evaluación de Administradores de Tienda</span> · <b>v101</b></div></div>
   <div class="sp"></div>
   <button id="btnCel" title="Abrir en celular">📱 Celular</button>
 </header>
@@ -3912,7 +3912,7 @@ async function aplicarBorrados(tree,repo){const it=tree.find(x=>x.path===BORR_PA
   try{const g=await gh('/git/blobs/'+it.sha,null,repo);if(!g.ok)return;const o=JSON.parse(utf8b64((await g.json()).content)),ids=o.ids||[];BORRADOS=new Set(ids);BORR_T=o.t||{};await kvSet('borrados',ids);await kvSet('borradosT',BORR_T);await kvSet('borradosSha',it.sha);
     for(const e of await idbAll())if(estaBorrado(e))await idbDel(e.id)}catch(e){}}
 // ---------------- Señal de sincronización de cada usuario ----------------
-let TREE0=[],ESTADOS={};const VERSION_APP='v100';
+let TREE0=[],ESTADOS={};const VERSION_APP='v101';
 async function senalSync(tree){
   const s=getSes();if(!s||!s.usuario)return;
   const todos=await idbAll();const mios=visibles(todos);const pend=todos.filter(e=>!e._sync).length;
@@ -4598,12 +4598,13 @@ function hrArmar(t,sem,libres){const c=hrCfg(t),P=hrPersonas(t,sem),M=hrMemoria(
     if(!fk&&!c.apoyo&&!W.some(p=>hrCierra(c,p))){const s0=W2.slice().sort((a,b)=>((provN[a.pid]||0)-(provN[b.pid]||0))||(cuenta[a.pid]-cuenta[b.pid])||(hrAzar(sem+i+a.pid)-hrAzar(sem+i+b.pid)))[0];prov[i]=s0.pid;provN[s0.pid]=(provN[s0.pid]||0)+1}}
   // Siempre 2 personas al cierre. Si ese día solo trabajan 2, una hace el día completo (apertura a cierre) y la otra el cierre, así las dos están hasta el final.
   const dob=Array(7).fill(null),dobN={};
-  for(let i=0;i<7;i++){if(hrNoVale(sem,i)||hrPico(sem,i)||prov[i]||trabaja[i].length!==2||trabaja[i].some(p=>trabFija(p,i)))continue;
+  for(let i=0;i<7;i++){if(hrNoVale(sem,i)||hrPico(sem,i)||trabaja[i].length!==2||trabaja[i].some(p=>trabFija(p,i)))continue;
     const C0=trabaja[i].filter(p=>!admLun(p,i)),W0b=C0.length?C0:trabaja[i];
-    const s0=W0b.slice().sort((a,b)=>((dobN[a.pid]||0)-(dobN[b.pid]||0))||(cuenta[a.pid]-cuenta[b.pid])||(hrAzar(sem+i+a.pid)-hrAzar(sem+i+b.pid)))[0];dob[i]=s0.pid;dobN[s0.pid]=(dobN[s0.pid]||0)+1}
+    const full=p=>{const D=[0,1,2,3,4,5,6].filter(j=>trabaja[j].includes(p)),F=span(i)-(span(i)>360?c.alm:0),ya=D.filter(j=>j!==i&&(prov[j]===p.pid||(trabaja[j].length===1&&P.length>1&&!hrPico(sem,j)&&!hrNoVale(sem,j)))).length+(dobN[p.pid]||0);return(ya+1)*F+(D.length-ya-1)*270<=c.sem*60};// que no se pase de 40 h: si no alcanzan las horas, solo uno hace el día completo
+    const cand=(C0.length===trabaja[i].length?trabaja[i]:W0b).filter(full);if(!cand.length)continue;dob[i]=cand.map(p=>p.pid);cand.forEach(p=>dobN[p.pid]=(dobN[p.pid]||0)+1)}// con solo 2 personas, las dos cubren todo el día (el lunes de reunión, la administradora solo cierra)
   const horas={};for(const p of P){const mis=[0,1,2,3,4,5,6].filter(i=>trabaja[i].includes(p));
-    const rd=mis.filter(i=>reuAdm(p,i)),fijos=mis.filter(i=>trabFija(p,i)),pv=mis.filter(i=>prov[i]===p.pid||dob[i]===p.pid),mis2=mis.filter(i=>!fijos.includes(i)&&!rd.includes(i)&&!pv.includes(i)),solo=mis2.filter(i=>trabaja[i].length===1&&P.length>1),resto=mis2.filter(i=>!solo.includes(i));
-    horas[p.pid]={};if(parcial){for(const i of mis)horas[p.pid][i]=(solo.includes(i)||dob[i]===p.pid||(trabaja[i].length===1&&P.length>1))&&!hrPico(sem,i)?span(i)-(span(i)>360?c.alm:0):c.dia*60;continue}let queda=Math.max(0,c.sem*60-[0,1,2,3,4,5,6].filter(i=>permX(p,i)).length*c.dia*60);for(const i of rd){horas[p.pid][i]=hrHoras(REU,c);queda-=horas[p.pid][i]}for(const i of fijos){const h=hrHoras(celdaFija(p,i),c);horas[p.pid][i]=h;queda-=h}for(const i of pv){const h=span(i)-(span(i)>360?c.alm:0);horas[p.pid][i]=h;queda-=h}for(const i of solo){const h=span(i)-(span(i)>360?c.alm:0);horas[p.pid][i]=h;queda-=h}
+    const rd=mis.filter(i=>reuAdm(p,i)),fijos=mis.filter(i=>trabFija(p,i)),pv=mis.filter(i=>prov[i]===p.pid||(dob[i]||[]).includes(p.pid)),mis2=mis.filter(i=>!fijos.includes(i)&&!rd.includes(i)&&!pv.includes(i)),solo=mis2.filter(i=>trabaja[i].length===1&&P.length>1),resto=mis2.filter(i=>!solo.includes(i));
+    horas[p.pid]={};if(parcial){for(const i of mis)horas[p.pid][i]=(solo.includes(i)||(dob[i]||[]).includes(p.pid)||(trabaja[i].length===1&&P.length>1))&&!hrPico(sem,i)?span(i)-(span(i)>360?c.alm:0):c.dia*60;continue}let queda=Math.max(0,c.sem*60-[0,1,2,3,4,5,6].filter(i=>permX(p,i)).length*c.dia*60);for(const i of rd){horas[p.pid][i]=hrHoras(REU,c);queda-=horas[p.pid][i]}for(const i of fijos){const h=hrHoras(celdaFija(p,i),c);horas[p.pid][i]=h;queda-=h}for(const i of pv){const h=span(i)-(span(i)>360?c.alm:0);horas[p.pid][i]=h;queda-=h}for(const i of solo){const h=span(i)-(span(i)>360?c.alm:0);horas[p.pid][i]=h;queda-=h}
     resto.forEach((i,k)=>{const h=k===resto.length-1?queda:Math.round(queda/(resto.length-k)/15)*15;horas[p.pid][i]=Math.max(0,h);queda-=h})}
   const forz=[0,1,2,3,4,5,6].map(()=>new Set());
   for(const ot of hrTiendasTodas().filter(x=>x!==t)){const co=hrCfg(ot),ap=P.find(p=>p.pid===co.apoyo);if(!ap)continue;const wo=hrSem(ot,sem),K=hrPersonas(ot).filter(p=>hrCierra(co,p));
@@ -4615,8 +4616,8 @@ function hrArmar(t,sem,libres){const c=hrCfg(t),P=hrPersonas(t,sem),M=hrMemoria(
     let fa=fixd.some(p=>hrAbreHora(dias[p.pid][i],c,i)),fcs=fixd.filter(p=>hrCierraHora(dias[p.pid][i],c,i)),fk=fcs.some(p=>hrCierra(c,p)),needA=!fa,needC=!fk;
     // sin nadie autorizado a cerrar caja ese día (falta designar a alguien): una persona trabaja de apertura a cierre y queda como cierre provisional
     let ncl=fcs.length;
-    if(prov[i]){const s0=W2.find(p=>p.pid===prov[i]);if(s0){dias[s0.pid][i]={e:ab,s:ci,k:'T',sup:1};W2=W2.filter(p=>p!==s0);needA=false;needC=false;ncl++}if(!W2.length)continue}
-    else if(dob[i]){const s0=W2.find(p=>p.pid===dob[i]);if(s0){dias[s0.pid][i]={e:ab,s:ci,k:'T'};W2=W2.filter(p=>p!==s0);needA=false;needC=false;ncl++}if(!W2.length)continue}
+    if(!dob[i]&&prov[i]){const s0=W2.find(p=>p.pid===prov[i]);if(s0){dias[s0.pid][i]={e:ab,s:ci,k:'T',sup:1};W2=W2.filter(p=>p!==s0);needA=false;needC=false;ncl++}if(!W2.length)continue}
+    else if(dob[i]){for(const q of dob[i]){const s0=W2.find(p=>p.pid===q);if(s0){dias[s0.pid][i]=Object.assign({e:ab,s:ci,k:'T'},prov[i]===q?{sup:1}:{});W2=W2.filter(p=>p!==s0);needA=false;needC=false;ncl++}}if(!W2.length)continue}
     const largo=p=>{const h=horas[p.pid][i];return h+(h>360?c.alm:0)};
     const pon=(p,k)=>{const L=largo(p);let e=hrMin(ab),s=e+L;if(k==='C'){s=hrMin(ci);e=s-L;if(e<hrMin(ab)){e=hrMin(ab);s=e+L}}dias[p.pid][i]={e:hrHM(e),s:hrHM(s),k}};
     if(W2.length===1){pon(W2[0],needA&&needC?'T':needC?'C':(!needA&&ncl<2)?'C':'A');continue}
