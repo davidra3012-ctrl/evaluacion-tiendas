@@ -1,6 +1,6 @@
 {
  "version": 1,
- "actualizado": "2026-12-22T15:32:23.718Z",
+ "actualizado": "2026-12-22T16:39:36.561Z",
  "usuarios": [
   {
    "usuario": "davidrodriguez",
@@ -113,13 +113,13 @@
   },
   {
    "usuario": "anahivillacis",
-   "personaId": "p-mxyuwazorj91",
+   "personaId": "p-mxyxecra1i51",
    "nombre": "Anahi Villacis",
    "rol": "responsable",
    "tiendas": [
     "Llano Grande"
    ],
-   "upd": 1797953543309,
+   "upd": 1797957575793,
    "cred": {
     "salt": "5I/tmOsyBBayuM8Gd8+p6w==",
     "iv": "H1b5dvK2q/42xPZc",
