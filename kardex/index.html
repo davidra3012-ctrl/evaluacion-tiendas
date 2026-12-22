@@ -178,7 +178,7 @@ async function leerKardex(file,avance){
   for(;;){const r=await rd.read();if(r.value)resto+=dec.decode(r.value,{stream:true});const partes=resto.split('</row>');resto=partes.pop();
     for(const row of partes){const a=row.lastIndexOf('<row');if(a<0)continue;const c=celdas(row.slice(a));
       if(!cols){cols={};for(const k in c)cols[norm(c[k]).trim()]=k;
-        const falta=['CODIGO','DESCRIPCION','BODEGA','SALDO','COSTOPROMEDIO'].filter(h=>!cols[h]);if(falta.length)throw new Error('Este Excel no es el Kárdex: falta la columna '+falta.join(', '));continue}
+        const falta=['CODIGO','DESCRIPCION','BODEGA','SALDO'].filter(h=>!cols[h]);if(falta.length)throw new Error('Este Excel no es el Kárdex: falta la columna '+falta.join(', '));continue}
       const g=h=>c[cols[h]],cod=String(g('CODIGO')??'').trim();if(!cod)continue;filas++;
       let it=P.get(cod);if(!it){const full=String(g('DESCRIPCION')||'').replace(/\s+/g,' ').trim(),[ean,nom]=eanDe(full);
         it=[cod,ean,nom||full,String(g('MARCA')||'').trim(),String(g('CLASE')||'').trim(),/^si$/i.test(String(g('DESCONTINUADO')||'').trim())?1:0,n2(g('COSTOPROMEDIO')),PRECIOS.map(h=>n2(g(h))),[],full];P.set(cod,it)}
@@ -210,7 +210,7 @@ function buscar(enter){const q=norm($('q').value).trim();if(!q){inicio();return}
   lista(H,'resultado(s)')}
 function lista(H,que){ACT=null;const MAX=que==='con reserva'?500:60;
   $('m').innerHTML=`<div class="mut" style="margin-bottom:6px">${H.length} ${que}${H.length>MAX?' · se muestran ${MAX}, escribe más para afinar':''}</div>`+(H.length?H.slice(0,MAX).map((x,i)=>{const it=x.it,u=bodegas(it).reduce((a,b)=>a+(NODISP.test(b.n)?0:b.s),0);
-    return`<div class="card it" data-i="${i}"><div><b>${esc(it[2])}</b><div class="mut">${esc(it[3])} · ${esc(it[0])}${it[1]?' · '+esc(it[1]):''}</div><div class="mut">Tienda ${money(it[7][3])} · Costo ${money(it[6])}${it[5]?' · <span class="tag bad">Descontinuado</span>':''}</div></div><div class="q ${u>0?'':'z'}"><b>${num(u)}</b><small>und.</small>${sumaR(it)?`<div class="tag" style="background:#fff3d6;color:#b45309;white-space:nowrap;margin:2px 0 0">${num(sumaR(it))} res.</div>`:''}</div></div>`}).join(''):'<div class="card">No encontré nada. Prueba con menos palabras o solo parte del código.</div>');
+    return`<div class="card it" data-i="${i}"><div><b>${esc(it[2])}</b><div class="mut">${esc(it[3])} · ${esc(it[0])}${it[1]?' · '+esc(it[1]):''}</div><div class="mut">Tienda ${money(it[7][3])}${it[6]!=null?' · Costo '+money(it[6]):''}${it[5]?' · <span class="tag bad">Descontinuado</span>':''}</div></div><div class="q ${u>0?'':'z'}"><b>${num(u)}</b><small>und.</small>${sumaR(it)?`<div class="tag" style="background:#fff3d6;color:#b45309;white-space:nowrap;margin:2px 0 0">${num(sumaR(it))} res.</div>`:''}</div></div>`}).join(''):'<div class="card">No encontré nada. Prueba con menos palabras o solo parte del código.</div>');
   $('m').querySelectorAll('[data-i]').forEach(e=>e.onclick=()=>detalle(H[+e.dataset.i].it))}
 function detalle(it){ACT=it;$('q').blur();const B=bodegas(it),mapa=new Map(B.map(b=>[b.n,b]));
   for(const t of TIENDAS)if(!mapa.has(t))mapa.set(t,{n:t,s:0,r:0});
@@ -227,11 +227,11 @@ function detalle(it){ACT=it;$('q').blur();const B=bodegas(it),mapa=new Map(B.map
   <div class="card"><b style="font-size:17px">${esc(it[2])}</b><div><span class="tag">Código ${esc(it[0])}</span>${it[1]?`<span class="tag">║▌ ${esc(it[1])}</span>`:''}<span class="tag">${esc(it[3])}</span><span class="tag">${esc(it[4])}</span>${it[5]?'<span class="tag bad">Descontinuado</span>':''}</div></div>
   <div class="card"><div class="tot"><div class="n" style="color:${tot>0?'inherit':'var(--bad)'}">${num(tot)}</div><div><b>unidades en lo seleccionado</b><div class="mut">${fuera?`+ ${num(fuera)} en bodegas no seleccionadas`:''}</div></div></div><div class="res"><div>Saldo<b>${num(tot)}</b></div><div class="${res?'hay':''}">Reservado<b>${num(res)}</b></div><div>Libre<b class="${tot-res<0?'v neg':''}">${num(tot-res)}</b></div></div></div>
   <div class="g"><div class="k main"><span>Precio tienda (sin IVA)</span><b>${money(pt)}</b><small>${conIva(pt)}</small></div>
-    <div class="k"><span>Costo promedio</span><b>${money(costo)}</b><small>sin IVA</small></div>
-    <div class="k"><span>PCD</span><b>${money(pcd)}</b><small>${conIva(pcd)}</small></div>
+    ${costo!=null?`<div class="k"><span>Costo promedio</span><b>${money(costo)}</b><small>sin IVA</small></div>`:''}
+    ${pcd!=null?`<div class="k"><span>PCD</span><b>${money(pcd)}</b><small>${conIva(pcd)}</small></div>`:''}
     <div class="k"><span>PVP</span><b>${money(pvp)}</b><small>${conIva(pvp)}</small></div></div>
-  <div class="card"><b>MTK tienda: ${mtk==null?'—':mtk.toFixed(2)}</b>${mtk==null?'':` <span class="mut">ganas ${money(Math.round((pt-costo)*100)/100)} por unidad</span>`}<div class="mtk"><i style="width:${mtk==null?0:Math.min(100,mtk/3*100)}%;background:${col}"></i><u style="left:33.3%"></u></div><div class="mut">La línea marca MTK 1 (no se gana)</div>
-    <div class="g" style="margin:10px 0 0"><div><span class="mut">Lo seleccionado, a costo</span><br><b>${money(Math.round(tot*(costo||0)*100)/100)}</b></div><div><span class="mut">A precio tienda (sin IVA)</span><br><b>${pt==null?'—':money(Math.round(tot*pt*100)/100)}</b></div></div></div>
+  ${costo!=null?`<div class="card"><b>MTK tienda: ${mtk==null?'—':mtk.toFixed(2)}</b>${mtk==null?'':` <span class="mut">ganas ${money(Math.round((pt-costo)*100)/100)} por unidad</span>`}<div class="mtk"><i style="width:${mtk==null?0:Math.min(100,mtk/3*100)}%;background:${col}"></i><u style="left:33.3%"></u></div><div class="mut">La línea marca MTK 1 (no se gana)</div>
+    <div class="g" style="margin:10px 0 0"><div><span class="mut">Lo seleccionado, a costo</span><br><b>${money(Math.round(tot*(costo||0)*100)/100)}</b></div><div><span class="mut">A precio tienda (sin IVA)</span><br><b>${pt==null?'—':money(Math.round(tot*pt*100)/100)}</b></div></div></div>`:`<div class="card"><span class="mut">Lo seleccionado, a precio tienda (sin IVA)</span><br><b>${pt==null?'—':money(Math.round(tot*pt*100)/100)}</b></div>`}
   <div class="card"><b>Dónde hay</b><div class="chips">${chip('disp','Disponibles')}${chip('tiendas','Tiendas')}${chip('central','Central')}${chip('todas','Todas')}${chip('mias','Mi selección')}</div><div class="mut">Toca una bodega para sumarla o quitarla.</div>
    <div class="bod cab"><span></span><span></span><span>Saldo</span><span>Reserv.</span><span>Libre</span></div>
    ${L.filter(b=>!NODISP.test(b.n)||enModo(b.n)).map(fila).join('')}
