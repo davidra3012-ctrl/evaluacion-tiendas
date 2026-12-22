@@ -224,7 +224,7 @@ nav.tabs button{font-size:12px;line-height:1.25;padding:8px 2px}
 <body>
 <div id="bRespaldo" class="hidden no-print" style="position:fixed;left:12px;right:12px;bottom:14px;z-index:60;background:#1f2a1f;color:#fff;border-radius:14px;padding:12px 14px;font-size:14px;box-shadow:0 6px 20px rgba(0,0,0,.25);cursor:pointer;max-width:620px;margin:auto"></div>
 <header class="top">
-  <div><div class="brand">Gestión Tiendas</div><div class="sub"><span id="hdrSub">Evaluación de Administradores de Tienda</span> · <b>v98</b></div></div>
+  <div><div class="brand">Gestión Tiendas</div><div class="sub"><span id="hdrSub">Evaluación de Administradores de Tienda</span> · <b>v99</b></div></div>
   <div class="sp"></div>
   <button id="btnCel" title="Abrir en celular">📱 Celular</button>
 </header>
@@ -2983,6 +2983,7 @@ async function migrarPersonas(){
   CONF.personas.forEach(p=>{if(!p.perfil){p.perfil='responsable';p.upd=now;cc=true}if(p.cargo==='Responsable de tienda'){p.cargo='Administrador de tienda';p.upd=now;cc=true}});
   for(const c of activos('colaboradores')){if(!CONF.personas.some(x=>x.id===c.id))CONF.personas.push({...c,perfil:'colaborador',upd:now});c.del=true;c.upd=now;cc=true}
   for(const d of activos('directores')){if(!CONF.personas.some(x=>x.id===d.id))CONF.personas.push({id:d.id,nombres:d.nombre,apellidos:'',correo:d.correo,perfil:'director',tiendas:[],upd:now});d.del=true;d.upd=now;cc=true}
+  for(const u of usrActivos().filter(u=>u.personaId&&u.rol!=='admin'&&CONF.personas.some(p=>p.id===u.personaId&&p.del)&&!CONF.personas.some(p=>!p.del&&p.id!==u.personaId&&normN(p.nombres+' '+p.apellidos)===normN(u.nombre)))){u.del=true;delete u.cred;u.upd=now;cu=true}// la persona fue eliminada a propósito: se quita también su acceso (antes se volvía a crear sola)
   for(const u of usrActivos().filter(u=>!u.personaId||!CONF.personas.some(p=>p.id===u.personaId&&!p.del))){
     let p=activos('personas').find(x=>normN(x.nombres+' '+x.apellidos)===normN(u.nombre))||activos('personas').find(x=>normN(x.nombres)&&normN(u.nombre).startsWith(normN(x.nombres+' '+x.apellidos)));
     if(p){if(perfilDe(p)!==u.rol){p.perfil=u.rol;p.upd=now;cc=true}if(u.rol==='responsable'&&!p.tienda&&u.tiendas&&u.tiendas[0]){p.tienda=u.tiendas[0];p.upd=now;cc=true}}
@@ -3911,7 +3912,7 @@ async function aplicarBorrados(tree,repo){const it=tree.find(x=>x.path===BORR_PA
   try{const g=await gh('/git/blobs/'+it.sha,null,repo);if(!g.ok)return;const o=JSON.parse(utf8b64((await g.json()).content)),ids=o.ids||[];BORRADOS=new Set(ids);BORR_T=o.t||{};await kvSet('borrados',ids);await kvSet('borradosT',BORR_T);await kvSet('borradosSha',it.sha);
     for(const e of await idbAll())if(estaBorrado(e))await idbDel(e.id)}catch(e){}}
 // ---------------- Señal de sincronización de cada usuario ----------------
-let TREE0=[],ESTADOS={};const VERSION_APP='v98';
+let TREE0=[],ESTADOS={};const VERSION_APP='v99';
 async function senalSync(tree){
   const s=getSes();if(!s||!s.usuario)return;
   const todos=await idbAll();const mios=visibles(todos);const pend=todos.filter(e=>!e._sync).length;
@@ -4446,6 +4447,15 @@ const hrFon=x=>hrNorm(x).replace(/ll/g,'l').replace(/z/g,'s').replace(/ch/g,'sh'
 const hrAu=(p,sem,i)=>{const f=hrMas(sem,i);return!!((p.d0&&f<p.d0)||(p.d1&&f>p.d1))};// la persona todavía no llegó o ya salió de esta tienda ese día
 const hrParcP=(p,sem)=>[0,1,2,3,4,5,6].some(i=>!hrNoVale(sem,i)&&hrAu(p,sem,i));
 const hrPenP=(p,sem,q)=>{const pp=hrParcP(p,sem);return!q.length?(pp?0:1e6):(pp?1e6:0)};
+// Personas que no están en la plantilla: se pueden eliminar de la app junto con su acceso. Se marcan las que la lista dice que ya no están o que son de una tienda con plantilla; el resto queda sin marcar para que usted decida.
+const hrLimpiable=()=>{const MV=hrMovs();if(!MV.length)return[];const cub=new Set(MV.filter(m=>m.t).map(m=>m.t));
+  return activos('personas').filter(x=>['responsable','colaborador','bodega'].includes(perfilDe(x))).map(x=>{const mv=MV.filter(m=>m.pid===x.id);if(mv.some(m=>m.t||m.d1))return null;return{x,exp:mv.length>0,marcar:mv.length>0||cub.has(x.tienda)}}).filter(Boolean)};
+const hrLimpiarHtml=()=>{const L=hrLimpiable();if(!L.length)return'';return`<div style="margin-top:10px;border-top:1px solid #e5e7eb;padding-top:8px"><b>🧹 Personas que no están en la plantilla</b><p class="desc" style="margin:4px 0">Marque a quienes ya no trabajan en la empresa. Se eliminan de la app y se les quita el acceso (sus evaluaciones ya hechas no se borran). Las que dejé sin marcar son de tiendas que no están en la lista.</p>${L.map((y,k)=>`<label style="display:flex;gap:8px;align-items:flex-start;margin:6px 0"><input type="checkbox" data-hrlim="${esc(y.x.id)}" ${y.marcar?'checked':''}><span>${esc(nomPer(y.x)||y.x.nombres)} <small style="color:#6b7280">(${esc(y.x.tienda||'sin tienda')}${y.exp?' · la lista dice que ya no está':''})</small></span></label>`).join('')}<button class="btn" style="width:100%;margin-top:6px" id="hrLimOk">🗑️ Eliminar las marcadas y su acceso</button></div>`};
+async function hrLimpiar(){const ids=[...document.querySelectorAll('[data-hrlim]:checked')].map(e=>e.dataset.hrlim);if(!ids.length){toast('No hay nadie marcado');return}
+  const X=CONF.personas.filter(p=>ids.includes(p.id)&&!p.del);if(!confirm(`Se eliminarán ${X.length} persona(s) y su acceso a la app:\n\n${X.map(p=>'• '+(nomPer(p)||p.nombres)+(p.tienda?' ('+p.tienda+')':'')).join('\n')}\n\nSus evaluaciones ya hechas NO se borran. ¿Continuar?`))return;
+  const now=Date.now();let cu=false;for(const p of X){p.del=true;p.upd=now;const u=usrActivos().find(z=>z.personaId===p.id||(z.rol!=='admin'&&normN(z.nombre)===normN(p.nombres+' '+p.apellidos)));if(u){u.del=true;delete u.cred;u.upd=now;cu=true}}
+  toast('Eliminando…',5000);await guardarConf(true);if(cu){try{await guardarUsuarios()}catch(e){toast('No se pudo quitar algún acceso: '+e.message,6000)}}
+  refrescarListas();try{pintarGente()}catch(e){}sincronizar(true);HR.movAbierto=true;hrPintar();toast(`✓ ${X.length} persona(s) eliminada(s) con su acceso`,6000)}
 // Personas registradas en la app que no están en la plantilla (no salen en los horarios)
 const hrFueraPlan=()=>{const MV=hrMovs();if(!MV.length)return'';const ids=new Set(MV.map(m=>m.pid)),L=activos('personas').filter(x=>['responsable','colaborador','bodega'].includes(perfilDe(x))&&!ids.has(x.id)).map(x=>(nomPer(x)||x.nombres)+(x.tienda?' ('+x.tienda+')':''));return L.length?`<p class="desc" style="margin:6px 0 0">No están en la plantilla y por eso no salen en los horarios: ${esc(L.join(', '))}.</p>`:''};
 function hrPersonas(t,sem){const MV=hrMovs();
@@ -4833,7 +4843,7 @@ function hrPintar(){const T=hrTiendas(),box=$('horBody');if(!box)return;const y=
     ${ed?'<button class="btn" style="width:100%;margin-top:10px" id="hrOk">💾 Guardar reglas</button>':''}
    </details></div>`;
   if(!ed)h=h.replace(/<div class="card"><details id="hrCfgW"[\s\S]*$/,'');
-  if(ed)h+=`<div class="card"><details id="hrMovW" ${HR.movAbierto?'open':''}><summary>🔀 Traslados de personal y fechas</summary><p class="desc">Pegue una línea por persona: <b>Nombre | Tienda | desde | hasta | CIERRA</b>. Las fechas van como 2026-12-13 («hasta» puede ir vacío). Use <b>FUERA</b> en lugar de tienda para vacaciones o salidas. Para un puesto por cubrir: <b>Vacante vendedor | Tienda | desde</b>. Al cargar, se reemplaza la lista anterior.</p><textarea class="t" id="hrMovTx" rows="8" placeholder="Robert Parra | Llano Grande | 2026-12-13 | | CIERRA">${esc((hrRec('HORMOV')||{}).txt||'')}</textarea><button class="btn" style="width:100%;margin-top:8px" id="hrMovOk">📥 Cargar traslados</button>${hrMovs().length?`<p class="desc" style="margin:8px 0 0">Traslados cargados: ${hrMovs().length}. Solo salen en los horarios las personas de esta lista.</p>${hrFueraPlan()}`:''}</details></div>`;
+  if(ed)h+=`<div class="card"><details id="hrMovW" ${HR.movAbierto?'open':''}><summary>🔀 Traslados de personal y fechas</summary><p class="desc">Pegue una línea por persona: <b>Nombre | Tienda | desde | hasta | CIERRA</b>. Las fechas van como 2026-12-13 («hasta» puede ir vacío). Use <b>FUERA</b> en lugar de tienda para vacaciones o salidas. Para un puesto por cubrir: <b>Vacante vendedor | Tienda | desde</b>. Al cargar, se reemplaza la lista anterior.</p><textarea class="t" id="hrMovTx" rows="8" placeholder="Robert Parra | Llano Grande | 2026-12-13 | | CIERRA">${esc((hrRec('HORMOV')||{}).txt||'')}</textarea><button class="btn" style="width:100%;margin-top:8px" id="hrMovOk">📥 Cargar traslados</button>${hrMovs().length?`<p class="desc" style="margin:8px 0 0">Traslados cargados: ${hrMovs().length}. Solo salen en los horarios las personas de esta lista.</p>${hrFueraPlan()}${hrLimpiarHtml()}`:''}</details></div>`;
   if(ed)h+=`<div class="card"><h2>5️⃣ Horario del mes</h2>${hrAvisosMes(HR.mes).map(x=>`<div class="hral i">ℹ️ ${esc(x)}</div>`).join('')}${c.ok?`<button class="btn grande" id="hrGenMes">✨ ${hayMes?'Volver a generar':'Generar'} horario de ${hrNomMes(HR.mes)}</button>`:'<p class="desc" style="margin:0">Primero complete las reglas y toque <b>Guardar reglas</b>.</p>'}</div>`;
   else if(!hayMes)h+='<div class="card"><p class="desc" style="margin:0">Todavía no hay horario para este mes.</p></div>';
   if(hayMes&&!ed)h+=`<div class="card"><h2 style="margin-top:0">📅 Horario de ${hrNomMes(HR.mes)}</h2>${hrVistaMes(t,HR.mes)?`<img alt="Horario del mes" style="width:100%;border-radius:8px;border:1px solid #e5e7eb" src="${hrVistaMes(t,HR.mes)}">`:''}<button class="btn grande" style="margin-top:10px" id="hrComp">📥 Descargar horario del mes</button></div>`;
@@ -4850,7 +4860,7 @@ function hrPintar(){const T=hrTiendas(),box=$('horBody');if(!box)return;const y=
   $('hrTienda').onchange=()=>{HR.tienda=$('hrTienda').value;HR.abiertos.clear();hrPintar()};
   $('hrMes').onchange=()=>{const v=$('hrMes').value;if(!v)return;if(v<HR_INICIO.slice(0,7)){toast('Los horarios del módulo empiezan en enero 2027',4000);return hrPintar()}HR.mes=v;HR.sem=hrSemanas(HR.mes)[0];hrPintar()};
   if($('hrGenTodas'))$('hrGenTodas').onclick=()=>hrBotonTodas(S);
-  if($('hrMovOk'))$('hrMovOk').onclick=hrImportarPlan;
+  if($('hrMovOk'))$('hrMovOk').onclick=hrImportarPlan;if($('hrLimOk'))$('hrLimOk').onclick=hrLimpiar;
   if($('hrMovW'))$('hrMovW').ontoggle=()=>{HR.movAbierto=$('hrMovW').open};
   on('[data-hrreu]','onchange',el=>hrCambiarReu(el.dataset.hrreu,+el.value));
   on('[data-hrsem]','onclick',b=>{HR.sem=b.dataset.hrsem;hrPintar()});
