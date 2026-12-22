@@ -224,7 +224,7 @@ nav.tabs button{font-size:12px;line-height:1.25;padding:8px 2px}
 <body>
 <div id="bRespaldo" class="hidden no-print" style="position:fixed;left:12px;right:12px;bottom:14px;z-index:60;background:#1f2a1f;color:#fff;border-radius:14px;padding:12px 14px;font-size:14px;box-shadow:0 6px 20px rgba(0,0,0,.25);cursor:pointer;max-width:620px;margin:auto"></div>
 <header class="top">
-  <div><div class="brand">Gestión Tiendas</div><div class="sub"><span id="hdrSub">Evaluación de Administradores de Tienda</span> · <b>v91</b></div></div>
+  <div><div class="brand">Gestión Tiendas</div><div class="sub"><span id="hdrSub">Evaluación de Administradores de Tienda</span> · <b>v92</b></div></div>
   <div class="sp"></div>
   <button id="btnCel" title="Abrir en celular">📱 Celular</button>
 </header>
@@ -3911,7 +3911,7 @@ async function aplicarBorrados(tree,repo){const it=tree.find(x=>x.path===BORR_PA
   try{const g=await gh('/git/blobs/'+it.sha,null,repo);if(!g.ok)return;const o=JSON.parse(utf8b64((await g.json()).content)),ids=o.ids||[];BORRADOS=new Set(ids);BORR_T=o.t||{};await kvSet('borrados',ids);await kvSet('borradosT',BORR_T);await kvSet('borradosSha',it.sha);
     for(const e of await idbAll())if(estaBorrado(e))await idbDel(e.id)}catch(e){}}
 // ---------------- Señal de sincronización de cada usuario ----------------
-let TREE0=[],ESTADOS={};const VERSION_APP='v91';
+let TREE0=[],ESTADOS={};const VERSION_APP='v92';
 async function senalSync(tree){
   const s=getSes();if(!s||!s.usuario)return;
   const todos=await idbAll();const mios=visibles(todos);const pend=todos.filter(e=>!e._sync).length;
@@ -4345,6 +4345,7 @@ const hrNoVale=(sem,i)=>{const f=hrMas(sem,i);return f<HR_INICIO?'dic':HR_CERRAD
 const hrPico=(sem,i)=>{const f=hrMas(sem,i);return f>=HR_PICO[0]&&f<=HR_PICO[1]};
 const hrRegalo=(sem,i)=>HR_REGALO.includes(hrMas(sem,i));
 const hrVerPago=()=>esAdmin();// los libres a pagar son control interno: solo los ve el administrador general
+const HR_REU_H=['09:00','18:00'];// día de reunión: la administradora está en la reunión, no abre ni cierra y la tienda no depende de ella
 const HR_ADM_CIERRE='2026-12-31';// hasta esta fecha las administradoras siempre hacen cierre (norma de diciembre; en enero se revisa)
 const hrAdmCierra=(sem,i)=>hrMas(sem,i)<=HR_ADM_CIERRE;
 const hrAntes=sem=>[0,1,2,3,4,5,6].some(i=>hrNoVale(sem,i)==='dic');
@@ -4404,7 +4405,7 @@ function hrAlertas(t,sem){const c=hrCfg(t),P=hrPersonas(t,sem),w=hrSem(t,sem),A=
       if(x.l){lib++;LL.push(i);if(i===6||(i===0&&P.length>3))add('r',`${p.n}: tiene libre el ${dn}. Sábado y domingo nadie descansa.`,o);if(p.adm&&i===hrReu(sem))add('r',`${p.n}: tiene libre el ${dn}, día de la reunión de administradoras.`,o);continue}
       if(x.pago)LL.push(i);
       if(!hrTrabaja(x)){add('r',`${p.n}: el ${dn} la salida debe ser después de la entrada.`,o);continue}
-      if(p.adm&&hrAdmCierra(sem,i)&&!hrPico(sem,i)&&!hrCierraHora(x,c,i))add('a',`${p.n}: el ${dn} no hace cierre. En diciembre la administradora siempre hace cierre.`,o);
+      if(p.adm&&hrAdmCierra(sem,i)&&!hrPico(sem,i)&&!x.reu&&!hrCierraHora(x,c,i))add('a',`${p.n}: el ${dn} no hace cierre. En diciembre la administradora siempre hace cierre.`,o);
       const h=hrHoras(x,c);min+=h;if(h>c.dia*60&&!hrPico(sem,i)&&!x.sup&&!(P.length>1&&P.filter(y=>{const z=hrDia(w,y.pid,i);return z&&!z.l&&!z.pago}).length===1))add('a',`${p.n}: el ${dn} trabaja ${hrFmtH(h)} (más de ${c.dia} h en el día).`,o)}
     const tope=Math.max(0,c.sem*60-eP*c.dia*60);
     if(LL.length===2&&!falt&&Math.abs(LL[0]-LL[1])!==1)add('r',`${p.n}: sus 2 días libres deben ir juntos.`,{pid:p.pid});
@@ -4418,7 +4419,7 @@ function hrAlertas(t,sem){const c=hrCfg(t),P=hrPersonas(t,sem),w=hrSem(t,sem),A=
   const AP=hrApoyos(c),apTienda=hrApoyoStore(c),apoyo=AP.length?{n:AP.map(a=>a.n).join(' o '),tienda:apTienda}:null;
   for(let i=0;i<7;i++){const[ab,ci]=c.h[hrTipoDia(i)],dn=HR_DIAS[i]+' '+hrCorta(hrMas(sem,i)),o={d:i};
     const X=P.filter(p=>!hrAu(p,sem,i)).map(p=>({p,x:hrDia(w,p.pid,i)}));if(!X.some(y=>y.x))continue;
-    const T=X.filter(y=>hrTrabaja(y.x)),completo=X.every(y=>y.x&&(y.x.l||(y.x.e&&y.x.s))),nivel=completo?'r':'a';
+    const T=X.filter(y=>hrTrabaja(y.x)&&!y.x.reu),completo=X.every(y=>y.x&&(y.x.l||(y.x.e&&y.x.s))),nivel=completo?'r':'a';
     const abre=T.filter(y=>hrMin(y.x.e)<=hrMin(ab)),cierra=T.filter(y=>hrMin(y.x.s)>=hrMin(ci)),resp=cierra.filter(y=>hrCierra(c,y.p));
     if(!T.length)add(nivel,`${dn}: no hay nadie trabajando.`,o);
     else{if(!abre.length)add(nivel,`${dn}: nadie entra para la apertura (${ab}).`,o);
@@ -4475,8 +4476,8 @@ function hrLibres(t,sem){const c=hrCfg(t),P=hrPersonas(t,sem),M=hrMemoria(t,sem)
   for(let it=0;it<(muestreo?200000:total);it++){
     let x=it;for(let j=0;j<n;j++){if(muestreo)sel[j]=Math.floor(hrAzar(sem+it+'-'+j)*pares.length);else{sel[j]=x%pares.length;x=Math.floor(x/pares.length)}}
     let v=0;for(let j=0;j<n;j++)v+=base[j][sel[j]];if(v>=costo)continue;
-    for(let i=0;i<=6;i++){if(hrNoVale(sem,i))continue;let off=0,resp=0,otroOff=false;let au=0;for(let j=0;j<n;j++){if(hrAu(P[j],sem,i)){au++;continue}const q=pares[sel[j]];if(q[0]===i||q[1]===i||PMa[j][i])off++;else if(P[j].adm&&!/feria saldos/i.test(t)&&hrRegalo(sem,i))off++;else if(cierra[j])resp++}
-      const hay=n-au-off;v+=off*off*40;if(n-au<1)continue;if(!hay)v+=100000;else if(hay===1&&n-au>1)v+=50000;
+    for(let i=0;i<=6;i++){if(hrNoVale(sem,i))continue;let off=0,resp=0,otroOff=false,ra=0;let au=0;for(let j=0;j<n;j++){if(hrAu(P[j],sem,i)){au++;continue}const q=pares[sel[j]];if(q[0]===i||q[1]===i||PMa[j][i])off++;else if(P[j].adm&&!/feria saldos/i.test(t)&&hrRegalo(sem,i))off++;else if(P[j].adm&&i===reu)ra++;else if(cierra[j])resp++}
+      const hay=n-au-off-ra;v+=off*off*40;if(n-au<1)continue;if(!hay)v+=100000;else if(hay===1&&n-au>1)v+=50000;
       if(!resp){if(!apoyoOk[i])v+=20000;else{v+=30;if(capOtro.some(p=>(hrDia(wap,p.pid,i)||{}).l))v+=300}}}
     for(const[k,i]of debe){const q=pares[sel[k]];if(q[0]===i||q[1]===i)v+=20000}
     if(v<costo){costo=v;mejor=sel.slice()}}
@@ -4487,19 +4488,20 @@ function hrArmar(t,sem,libres){const c=hrCfg(t),P=hrPersonas(t,sem),M=hrMemoria(
   const regalo=(p,i)=>p.adm&&!/feria saldos/i.test(t)&&hrRegalo(sem,i)&&!hrNoVale(sem,i)&&!celdaFija(p,i)&&!(libres[p.pid]||[]).includes(i);
   const perm=(p,i)=>!hrNoVale(sem,i)&&!celdaFija(p,i)&&hrPermC(c,p.pid,sem,i),permX=(p,i)=>perm(p,i)&&!(libres[p.pid]||[]).includes(i);
   const esLibre=(p,i)=>{const x=celdaFija(p,i);return x?!!x.l:(libres[p.pid]||[]).includes(i)||regalo(p,i)||perm(p,i)};
+  const reuAdm=(p,i)=>p.adm&&i===hrReu(sem)&&!hrNoVale(sem,i)&&!celdaFija(p,i)&&!esLibre(p,i)&&!hrAu(p,sem,i),REU={e:HR_REU_H[0],s:HR_REU_H[1],k:'R',reu:1};
   const trabaja=[0,1,2,3,4,5,6].map(i=>hrNoVale(sem,i)?[]:hrPico(sem,i)?P.filter(p=>!hrAu(p,sem,i)&&!perm(p,i)):P.filter(p=>!esLibre(p,i)&&!hrAu(p,sem,i)));
   const span=i=>{const[a,z]=c.h[hrTipoDia(i)];return hrMin(z)-hrMin(a)};
   const horas={};for(const p of P){const mis=[0,1,2,3,4,5,6].filter(i=>trabaja[i].includes(p));
-    const fijos=mis.filter(i=>trabFija(p,i)),mis2=mis.filter(i=>!fijos.includes(i)),solo=mis2.filter(i=>trabaja[i].length===1&&P.length>1),resto=mis2.filter(i=>!solo.includes(i));
-    horas[p.pid]={};if(parcial){for(const i of mis)horas[p.pid][i]=(solo.includes(i)||(trabaja[i].length===1&&P.length>1))&&!hrPico(sem,i)?span(i)-(span(i)>360?c.alm:0):c.dia*60;continue}let queda=Math.max(0,c.sem*60-[0,1,2,3,4,5,6].filter(i=>permX(p,i)).length*c.dia*60);for(const i of fijos){const h=hrHoras(celdaFija(p,i),c);horas[p.pid][i]=h;queda-=h}for(const i of solo){const h=span(i)-(span(i)>360?c.alm:0);horas[p.pid][i]=h;queda-=h}
+    const rd=mis.filter(i=>reuAdm(p,i)),fijos=mis.filter(i=>trabFija(p,i)),mis2=mis.filter(i=>!fijos.includes(i)&&!rd.includes(i)),solo=mis2.filter(i=>trabaja[i].length===1&&P.length>1),resto=mis2.filter(i=>!solo.includes(i));
+    horas[p.pid]={};if(parcial){for(const i of mis)horas[p.pid][i]=(solo.includes(i)||(trabaja[i].length===1&&P.length>1))&&!hrPico(sem,i)?span(i)-(span(i)>360?c.alm:0):c.dia*60;continue}let queda=Math.max(0,c.sem*60-[0,1,2,3,4,5,6].filter(i=>permX(p,i)).length*c.dia*60);for(const i of rd){horas[p.pid][i]=hrHoras(REU,c);queda-=horas[p.pid][i]}for(const i of fijos){const h=hrHoras(celdaFija(p,i),c);horas[p.pid][i]=h;queda-=h}for(const i of solo){const h=span(i)-(span(i)>360?c.alm:0);horas[p.pid][i]=h;queda-=h}
     resto.forEach((i,k)=>{const h=k===resto.length-1?queda:Math.round(queda/(resto.length-k)/15)*15;horas[p.pid][i]=Math.max(0,h);queda-=h})}
   const forz=[0,1,2,3,4,5,6].map(()=>new Set());
   for(const ot of hrTiendasTodas().filter(x=>x!==t)){const co=hrCfg(ot),ap=P.find(p=>p.pid===co.apoyo);if(!ap)continue;const wo=hrSem(ot,sem),K=hrPersonas(ot).filter(p=>hrCierra(co,p));
     for(let i=0;i<7;i++)if(K.length&&K.every(p=>(hrDia(wo,p.pid,i)||{}).l)){forz[i].add(ap.pid);const otro=trabaja[i].find(p=>p.pid!==ap.pid&&hrCierra(c,p));if(otro)forz[i].add(otro.pid)}}
-  for(const p of P)dias[p.pid]=Array(7).fill(null).map((_,i)=>{if(hrAu(p,sem,i))return null;const x=celdaFija(p,i);return x?JSON.parse(JSON.stringify(x)):regalo(p,i)?{l:1,gift:1}:permX(p,i)?{l:1,perm:1}:esLibre(p,i)?{l:1}:null});
+  for(const p of P)dias[p.pid]=Array(7).fill(null).map((_,i)=>{if(hrAu(p,sem,i))return null;const x=celdaFija(p,i);return x?JSON.parse(JSON.stringify(x)):reuAdm(p,i)?Object.assign({},REU):regalo(p,i)?{l:1,gift:1}:permX(p,i)?{l:1,perm:1}:esLibre(p,i)?{l:1}:null});
   const cuenta={};for(const p of P)cuenta[p.pid]=M[p.pid].ci-M[p.pid].ab;
-  for(let i=0;i<7;i++){const W=trabaja[i],[ab,ci]=c.h[hrTipoDia(i)];if(!W.length)continue;
-    if(hrPico(sem,i)){for(const p of P){if(hrAu(p,sem,i))continue;const f=celdaFija(p,i);if(f&&!f.l)continue;if(perm(p,i)){dias[p.pid][i]=permX(p,i)?{l:1,perm:1}:{l:1};continue}dias[p.pid][i]=Object.assign({e:ab,s:ci,k:'T'},esLibre(p,i)?{pago:1}:{})}continue}
+  for(let i=0;i<7;i++){const W=trabaja[i].filter(p=>!reuAdm(p,i)),[ab,ci]=c.h[hrTipoDia(i)];if(!W.length)continue;
+    if(hrPico(sem,i)){for(const p of P){if(hrAu(p,sem,i))continue;const f=celdaFija(p,i);if(f&&!f.l)continue;if(reuAdm(p,i))continue;if(perm(p,i)){dias[p.pid][i]=permX(p,i)?{l:1,perm:1}:{l:1};continue}dias[p.pid][i]=Object.assign({e:ab,s:ci,k:'T'},esLibre(p,i)?{pago:1}:{})}continue}
     const fixd=W.filter(p=>trabFija(p,i));let W2=W.filter(p=>!trabFija(p,i));if(!W2.length)continue;
     let fa=fixd.some(p=>hrAbreHora(dias[p.pid][i],c,i)),fcs=fixd.filter(p=>hrCierraHora(dias[p.pid][i],c,i)),fk=fcs.some(p=>hrCierra(c,p)),needA=!fa,needC=!fk;
     // sin nadie autorizado a cerrar caja ese día (falta designar a alguien): una persona trabaja de apertura a cierre y queda como cierre provisional
@@ -4613,49 +4615,49 @@ function hrCuadro(t,sem){const c=hrCfg(t),P=hrPersonas(t,sem),w=hrSem(t,sem);
 // ---- Foto del horario para WhatsApp (formato vertical, se lee en el celular) ----
 function hrNomFoto(p){const x=activos('personas').find(y=>y.id===p.pid),a=String(x&&x.nombres||p.n).trim().split(/\s+/)[0],b=String(x&&x.apellidos||'').trim().split(/\s+/)[0];return[a,b]}
 function hrFoto(t,sem){const c=hrCfg(t),P=hrPersonas(t,sem),w=hrSem(t,sem),D=[0,1,2,3,4,5,6].filter(i=>hrNoVale(sem,i)!=='dic');
-  const M=28,cd=170,cw=Math.max(170,Math.floor((1080-2*M-cd)/P.length)),W=2*M+cd+cw*P.length,top=190,hh=108,fh=132,pie=84,H=top+hh+fh*D.length+pie+90;
+  const M=24,cd=210,W=1080,cw=Math.floor((W-2*M-cd)/D.length),top=180,hh=118,fh=164,pie=76,H=top+hh+fh*P.length+pie+96;
   const k=document.createElement('canvas');k.width=W;k.height=H;const g=k.getContext('2d');
   const caja=(x,y,a,b,col)=>{g.fillStyle=col;g.fillRect(x,y,a,b);g.strokeStyle='#cbd5e1';g.lineWidth=2;g.strokeRect(x,y,a,b)};
-  const txt=(s,x,y,tam,o={})=>{const f=n=>g.font=`${o.b?'700':'400'} ${n}px system-ui,-apple-system,Roboto,Arial,sans-serif`;let n=tam;f(n);while(o.max&&n>16&&g.measureText(s).width>o.max)f(--n);g.fillStyle=o.col||'#111827';g.textAlign=o.al||'center';g.textBaseline='middle';g.fillText(s,x,y)};
-  g.fillStyle='#fff';g.fillRect(0,0,W,H);g.fillStyle='#84cc16';g.fillRect(0,0,W,160);
-  txt('Horario '+t,M,60,54,{b:1,al:'left',max:W-2*M});
-  txt(`Semana del ${hrCorta(sem<HR_INICIO?HR_INICIO:sem)} al ${hrCorta(hrMas(sem,6))}/${hrMas(sem,6).slice(0,4)}`,M,118,36,{al:'left',max:W-2*M});
-  caja(M,top,cd,hh,'#f1f5f9');txt('Día',M+cd/2,top+hh/2,30,{b:1});
-  P.forEach((p,j)=>{const x=M+cd+cw*j,[a,b]=hrNomFoto(p);caja(x,top,cw,hh,'#f1f5f9');txt(a,x+cw/2,top+(b?36:hh/2),32,{b:1,max:cw-14});if(b)txt(b+(hrCierra(c,p)?' 🔑':''),x+cw/2,top+76,28,{max:cw-14});else if(hrCierra(c,p))txt('🔑',x+cw/2,top+88,22)});
-  D.forEach((i,n)=>{const y=top+hh+fh*n,cer=hrNoVale(sem,i)==='cer';caja(M,y,cd,fh,'#f1f5f9');txt(HR_DIAS[i]+(i===hrReu(sem)?' 👥':''),M+cd/2,y+48,32,{b:1,max:cd-12});txt(hrCorta(hrMas(sem,i)),M+cd/2,y+92,30,{col:'#475569'});
-    if(cer){caja(M+cd,y,cw*P.length,fh,'#e5e7eb');txt(hrCerTxt(sem,i),M+cd+cw*P.length/2,y+fh/2,36,{b:1,max:cw*P.length-20});return}
-    P.forEach((p,j)=>{const x=M+cd+cw*j,v=hrDia(w,p.pid,i),m=x+cw/2;
-      caja(x,y,cw,fh,!v?'#fff':v.l?'#d9f99d':{A:'#dbeafe',C:'#ffedd5',T:'#ede9fe'}[v.k]||'#fff');
-      if(!v)txt('—',m,y+fh/2,34,{col:'#94a3b8'});else if(v.l)txt('LIBRE',m,y+fh/2,36,{b:1,col:'#3f6212',max:cw-12});
-      else{txt(v.e||'?',m,y+(v.k?30:44),36,{b:1});txt(v.s||'?',m,y+(v.k?70:90),36,{b:1});if(v.k)txt({A:'Apertura',C:'Cierre',T:'Todo el día'}[v.k],m,y+108,23,{col:'#475569',max:cw-12})}})});
-  const yp=top+hh+fh*D.length;caja(M,yp,cd,pie,'#f1f5f9');txt('Horas',M+cd/2,yp+pie/2,30,{b:1});
-  P.forEach((p,j)=>{const x=M+cd+cw*j;let m=0;D.forEach(i=>m+=hrHoras(hrDia(w,p.pid,i),c));caja(x,yp,cw,pie,'#f1f5f9');txt(hrFmtH(m),x+cw/2,yp+pie/2,32,{b:1,max:cw-12})});
-  txt('Arriba: entrada · Abajo: salida · 🔑 puede cerrar caja · 👥 reunión de administradoras',M,yp+pie+46,26,{al:'left',col:'#475569',max:W-2*M});
+  const txt=(s,x,y,tam,o={})=>{const f=n=>g.font=`${o.b?'700':'400'} ${n}px system-ui,-apple-system,Roboto,Arial,sans-serif`;let n=tam;f(n);while(o.max&&n>14&&g.measureText(s).width>o.max)f(--n);g.fillStyle=o.col||'#111827';g.textAlign=o.al||'center';g.textBaseline='middle';g.fillText(s,x,y)};
+  const COL={A:'#dbeafe',C:'#ffedd5',T:'#ede9fe',R:'#fce7f3'};
+  g.fillStyle='#fff';g.fillRect(0,0,W,H);g.fillStyle='#84cc16';g.fillRect(0,0,W,150);
+  txt('Horario '+t,M,56,52,{b:1,al:'left',max:W-2*M});
+  txt(`Semana del ${hrCorta(sem<HR_INICIO?HR_INICIO:sem)} al ${hrCorta(hrMas(sem,6))}/${hrMas(sem,6).slice(0,4)}`,M,110,34,{al:'left',max:W-2*M});
+  caja(M,top,cd,hh,'#f1f5f9');txt('Persona',M+cd/2,top+hh/2,30,{b:1});
+  D.forEach((i,j)=>{const x=M+cd+cw*j,cer=hrNoVale(sem,i)==='cer';caja(x,top,cw,hh,cer?'#e5e7eb':'#f1f5f9');txt(HR_DIAS[i].slice(0,3)+(i===hrReu(sem)?' 👥':''),x+cw/2,top+38,30,{b:1,max:cw-8});txt(hrCorta(hrMas(sem,i)),x+cw/2,top+82,26,{col:'#475569',max:cw-8})});
+  P.forEach((p,r)=>{const y=top+hh+fh*r,[a,b]=hrNomFoto(p);caja(M,y,cd,fh,'#f1f5f9');txt(a,M+cd/2,y+(b?54:fh/2-(hrCierra(c,p)?14:0)),32,{b:1,max:cd-14});if(b)txt(b,M+cd/2,y+96,27,{max:cd-14});if(hrCierra(c,p))txt('🔑 cierra caja',M+cd/2,y+fh-26,21,{col:'#475569',max:cd-14});
+    D.forEach((i,j)=>{const x=M+cd+cw*j,v=hrDia(w,p.pid,i),m=x+cw/2,cer=hrNoVale(sem,i)==='cer';
+      if(cer){caja(x,y,cw,fh,'#e5e7eb');txt('—',m,y+fh/2,30,{col:'#94a3b8'});return}
+      caja(x,y,cw,fh,!v?'#fff':v.l?'#d9f99d':COL[v.k]||'#fff');
+      if(!v)txt('—',m,y+fh/2,32,{col:'#94a3b8'});else if(v.l)txt('LIBRE',m,y+fh/2,28,{b:1,col:'#3f6212',max:cw-8});
+      else{txt(v.e||'?',m,y+(v.k?40:52),30,{b:1,max:cw-8});txt(v.s||'?',m,y+(v.k?82:108),30,{b:1,max:cw-8});if(v.k)txt({A:'Apertura',C:'Cierre',T:'Todo el día',R:'Reunión'}[v.k]||'',m,y+128,21,{col:'#475569',max:cw-8})}})});
+  const yp=top+hh+fh*P.length;caja(M,yp,cd,pie,'#f1f5f9');txt('Horas',M+cd/2,yp+pie/2,28,{b:1});
+  D.forEach((i,j)=>caja(M+cd+cw*j,yp,cw,pie,'#f1f5f9'));
+  caja(M+cd,yp,cw*D.length,pie,'#f1f5f9');txt(P.map(p=>{let m=0;D.forEach(i=>m+=hrHoras(hrDia(w,p.pid,i),c));return hrNomFoto(p)[0]+' '+hrFmtH(m)}).join('  ·  '),M+cd+cw*D.length/2,yp+pie/2,22,{b:1,max:cw*D.length-16});
+  txt('Arriba: entrada · Abajo: salida · 👥 reunión de administradoras',M,yp+pie+44,25,{al:'left',col:'#475569',max:W-2*M});
   return k}
-// Todo el mes en una sola foto: semanas en dos columnas, compacta y con el doble de resolución para hacer zoom
+// Todo el mes en una sola foto: semanas en dos columnas, fechas en columnas y personas en filas
 function hrFotoMes(t,mes){const c=hrCfg(t),P=hrPersonas(t),S=hrSemanas(mes).filter(s=>Object.keys(hrSem(t,s).dias).length);
-  const M=22,G=22,cd=128,cw=Math.max(164,Math.ceil((740-cd)/P.length)),bw=cd+cw*P.length,tit=46,hh=62,fh=46,pie=44,top=118;
-  const cols=S.length>1?2:1,dias=s=>[0,1,2,3,4,5,6].filter(i=>hrNoVale(s,i)!=='dic'),alto=s=>tit+hh+fh*dias(s).length+pie;
+  const M=22,G=22,cd=150,cw=104,tit=46,hh=64,fh=78,top=118;
+  const cols=S.length>1?2:1,dias=s=>[0,1,2,3,4,5,6].filter(i=>hrNoVale(s,i)!=='dic'),bw=cd+cw*7,alto=s=>tit+hh+fh*P.length;
   const pos=[];let y=top;for(let n=0;n<S.length;n+=cols){const f=S.slice(n,n+cols);f.forEach((s,j)=>pos.push([s,M+j*(bw+G),y]));y+=Math.max(...f.map(alto))+G}
   const W=2*M+cols*bw+(cols-1)*G,H=y+62,esc2=Math.min(2,4000/Math.max(W,H));
   const k=document.createElement('canvas');k.width=Math.round(W*esc2);k.height=Math.round(H*esc2);const g=k.getContext('2d');g.scale(esc2,esc2);
   const caja=(x,y,a,b,col)=>{g.fillStyle=col;g.fillRect(x,y,a,b);g.strokeStyle='#cbd5e1';g.lineWidth=1.5;g.strokeRect(x,y,a,b)};
-  const txt=(s,x,y,tam,o={})=>{const f=n=>g.font=`${o.b?'700':'400'} ${n}px system-ui,-apple-system,Roboto,Arial,sans-serif`;let n=tam;f(n);while(o.max&&n>12&&g.measureText(s).width>o.max)f(--n);g.fillStyle=o.col||'#111827';g.textAlign=o.al||'center';g.textBaseline='middle';g.fillText(s,x,y)};
-  const COL={A:'#dbeafe',C:'#ffedd5',T:'#ede9fe'},PAGO='#fde68a';
+  const txt=(s,x,y,tam,o={})=>{const f=n=>g.font=`${o.b?'700':'400'} ${n}px system-ui,-apple-system,Roboto,Arial,sans-serif`;let n=tam;f(n);while(o.max&&n>11&&g.measureText(s).width>o.max)f(--n);g.fillStyle=o.col||'#111827';g.textAlign=o.al||'center';g.textBaseline='middle';g.fillText(s,x,y)};
+  const COL={A:'#dbeafe',C:'#ffedd5',T:'#ede9fe',R:'#fce7f3'};
   g.fillStyle='#fff';g.fillRect(0,0,W,H);g.fillStyle='#84cc16';g.fillRect(0,0,W,96);
   txt(`Horario ${t} · ${hrNomMes(mes)}`,M,50,46,{b:1,al:'left',max:W-2*M});
-  for(const[sem,x0,y0]of pos){const w=hrSem(t,sem),D=dias(sem);
+  for(const[sem,x0,y0]of pos){const w=hrSem(t,sem),D=[0,1,2,3,4,5,6];
     caja(x0,y0,bw,tit,'#365314');txt(`Semana del ${hrCorta(sem<HR_INICIO?HR_INICIO:sem)} al ${hrCorta(hrMas(sem,6))}`,x0+bw/2,y0+tit/2,26,{b:1,col:'#fff',max:bw-12});
-    const yh=y0+tit;caja(x0,yh,cd,hh,'#f1f5f9');txt('Día',x0+cd/2,yh+hh/2,22,{b:1});
-    P.forEach((p,j)=>{const x=x0+cd+cw*j,[a,b]=hrNomFoto(p),ll=hrCierra(c,p)?' 🔑':'';caja(x,yh,cw,hh,'#f1f5f9');txt(a+(b?'':ll),x+cw/2,yh+(b?20:hh/2),23,{b:1,max:cw-8});if(b)txt(b+ll,x+cw/2,yh+45,20,{max:cw-8})});
-    D.forEach((i,n)=>{const yy=yh+hh+fh*n;caja(x0,yy,cd,fh,'#f1f5f9');txt(`${HR_DIAS[i].slice(0,3)} ${hrCorta(hrMas(sem,i))}${i===hrReu(sem)?' 👥':''}`,x0+cd/2,yy+fh/2,22,{b:1,max:cd-8});
-      if(hrNoVale(sem,i)==='cer'){caja(x0+cd,yy,cw*P.length,fh,'#e5e7eb');txt(hrCerTxt(sem,i),x0+cd+cw*P.length/2,yy+fh/2,24,{b:1,max:cw*P.length-12});return}
-      P.forEach((p,j)=>{const x=x0+cd+cw*j,v=hrDia(w,p.pid,i);caja(x,yy,cw,fh,!v?'#fff':v.l?'#d9f99d':COL[v.k]||'#fff');
-        txt(!v?'—':v.l?'LIBRE':`${v.e||'?'}-${v.s||'?'}`,x+cw/2,yy+fh/2,25,{b:1,max:cw-10,col:!v?'#94a3b8':v.l?'#3f6212':'#111827'})})});
-    const yp=yh+hh+fh*D.length;caja(x0,yp,cd,pie,'#f1f5f9');txt('Horas',x0+cd/2,yp+pie/2,22,{b:1});
-    P.forEach((p,j)=>{const x=x0+cd+cw*j;let m=0;D.forEach(i=>m+=hrHoras(hrDia(w,p.pid,i),c));caja(x,yp,cw,pie,'#f1f5f9');txt(hrFmtH(m),x+cw/2,yp+pie/2,23,{b:1,max:cw-8})})}
-  let lx=M;for(const[col,n]of[[COL.A,'Apertura'],[COL.C,'Cierre'],[COL.T,'Todo el día'],['#d9f99d','Libre']]){caja(lx,H-46,28,28,col);txt(n,lx+36,H-32,22,{al:'left'});lx+=36+g.measureText(n).width+26}
-  txt('🔑 puede cerrar caja · 👥 reunión de administradoras',lx,H-32,22,{al:'left',max:W-lx-M});
+    const yh=y0+tit;caja(x0,yh,cd,hh,'#f1f5f9');txt('Persona',x0+cd/2,yh+hh/2,22,{b:1});
+    D.forEach((i,j)=>{const x=x0+cd+cw*j,nv=hrNoVale(sem,i);caja(x,yh,cw,hh,nv?'#e5e7eb':'#f1f5f9');txt(HR_DIAS[i].slice(0,3)+(i===hrReu(sem)?' 👥':''),x+cw/2,yh+22,22,{b:1,max:cw-6});txt(nv==='dic'?'—':hrCorta(hrMas(sem,i)),x+cw/2,yh+46,20,{col:'#475569',max:cw-6})});
+    P.forEach((p,r)=>{const yy=yh+hh+fh*r,[a,b]=hrNomFoto(p),ll=hrCierra(c,p)?' 🔑':'';caja(x0,yy,cd,fh,'#f1f5f9');txt(a+(b?'':ll),x0+cd/2,yy+(b?26:fh/2),24,{b:1,max:cd-8});if(b)txt(b+ll,x0+cd/2,yy+54,21,{max:cd-8});
+      D.forEach((i,j)=>{const x=x0+cd+cw*j,nv=hrNoVale(sem,i);if(nv){caja(x,yy,cw,fh,'#e5e7eb');txt('—',x+cw/2,yy+fh/2,22,{col:'#94a3b8'});return}
+        const v=hrDia(w,p.pid,i);caja(x,yy,cw,fh,!v?'#fff':v.l?'#d9f99d':COL[v.k]||'#fff');
+        if(!v)txt('—',x+cw/2,yy+fh/2,22,{col:'#94a3b8'});else if(v.l)txt('LIBRE',x+cw/2,yy+fh/2,21,{b:1,col:'#3f6212',max:cw-8});else{txt(v.e||'?',x+cw/2,yy+24,25,{b:1,max:cw-8});txt(v.s||'?',x+cw/2,yy+54,25,{b:1,max:cw-8})}})})}
+  let lx=M;for(const[col,n]of[[COL.A,'Apertura'],[COL.C,'Cierre'],[COL.T,'Todo el día'],[COL.R,'Reunión'],['#d9f99d','Libre']]){caja(lx,H-46,28,28,col);txt(n,lx+36,H-32,22,{al:'left'});lx+=36+g.measureText(n).width+26}
+  txt('🔑 puede cerrar caja · 👥 reunión de administradoras · arriba entrada, abajo salida',lx,H-32,20,{al:'left',max:W-lx-M});
   return k}
 function hrArchivoPng(k,nombre){const b=atob(k.toDataURL('image/png').split(',')[1]),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return new File([u],nombre+'.png',{type:'image/png'})}
 // Abre el menú Compartir del celular (WhatsApp). Si el equipo no lo permite, descarga las fotos.
