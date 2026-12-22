@@ -61,6 +61,8 @@ table{width:100%;border-collapse:collapse}td{padding:6px 0;border-top:1px solid 
 .sim input.mtkr::-webkit-slider-thumb{-webkit-appearance:none;width:30px;height:30px;margin-top:4px;border-radius:50%;background:#151515;border:4px solid #fff;box-shadow:0 1px 5px rgba(0,0,0,.5)}
 .sim input.mtkr::-moz-range-thumb{width:22px;height:22px;border-radius:50%;background:#151515;border:4px solid #fff;box-shadow:0 1px 5px rgba(0,0,0,.5)}
 .sim select{font:inherit;font-size:15px;border:1px solid var(--ln);border-radius:10px;padding:8px;width:100%;background:#fff;margin-top:2px}
+.sim .k input.mini{display:inline-block;width:92px;font-size:14px;font-weight:700;border-bottom:1px dashed #9db97a;color:#fff;padding:0}
+.sim .lnk{background:none;border:0;color:var(--mut);text-decoration:underline;font:inherit;font-size:13px;padding:10px 0 0;cursor:pointer}
 .sim .dif{font-size:14px;line-height:1.6;margin-top:10px}.sim .up{color:var(--ok);font-weight:700}.sim .dn{color:var(--bad);font-weight:700}
 </style></head><body>
 <header><div class="t"><span>📦 Kárdex</span><span><small id="fec"></small><button class="hb hidden" id="bAct">Actualizar</button><button class="hb hidden" id="bLock">🔒</button></span></div>
@@ -227,83 +229,57 @@ function lista(H,que){ACT=null;const MAX=que==='con reserva'?500:60;
     return`<div class="card it" data-i="${i}"><div><b>${esc(it[2])}</b><div class="mut">${esc(it[3])} · ${esc(it[0])}${it[1]?' · '+esc(it[1]):''}</div><div class="mut">Tienda ${money(it[7][3])}${it[6]!=null?' · Costo '+money(it[6]):''}${it[5]?' · <span class="tag bad">Descontinuado</span>':''}</div></div><div class="q ${u>0?'':'z'}"><b>${num(u)}</b><small>und.</small>${sumaR(it)?`<div class="tag" style="background:#fff3d6;color:#b45309;white-space:nowrap;margin:2px 0 0">${num(sumaR(it))} res.</div>`:''}</div></div>`}).join(''):'<div class="card">No encontré nada. Prueba con menos palabras o solo parte del código.</div>');
   $('m').querySelectorAll('[data-i]').forEach(e=>e.onclick=()=>detalle(H[+e.dataset.i].it))}
 
-// ---------- simulador de precio (misma lógica de la calculadora de margen y MTK del motor) ----------
+// ---------- simulador de precio (lógica de la calculadora de margen y MTK del motor) ----------
 const lee=t=>{t=String(t==null?'':t).trim().replace(/[$%\s]/g,'');if(t.includes(',')&&t.includes('.'))t=t.lastIndexOf(',')>t.lastIndexOf('.')?t.replace(/\./g,'').replace(',','.'):t.replace(/,/g,'');else t=t.replace(',','.');return parseFloat(t)};
 const pc=x=>x==null||!isFinite(x)?'—':(x*100).toFixed(1)+' %';
 const fx2=(x,d)=>x==null||!isFinite(x)?'—':x.toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d});
 function simInit(it,tot){
-  const pvp0=it[7][0],pt0=it[7][3],pcd=it[7][1],E=i=>document.getElementById('s_'+i);
-  if(SIM.cod!==it[0]){SIM.cod=it[0];SIM.S={cu:it[6],pvp:pvp0,p:pt0||pvp0||null,u:null,bono:0,bi:false,braw:'',base:'pvp'}}
-  const S=SIM.S,U=()=>S.u==null?tot:S.u,baseV=()=>S.base==='hoy'?(pt0||S.pvp):S.pvp;
+  const pvp0=it[7][0],pt0=it[7][3],pcd=it[7][1],E=i=>document.getElementById('s_'+i),R=x=>money(Math.round(x*100)/100);
+  if(SIM.cod!==it[0]){SIM.cod=it[0];SIM.S={cu:it[6],pvp:pvp0,p:pt0||pvp0||null,bono:0,braw:'',bi:false}}
+  const S=SIM.S;
   $('sim').innerHTML=`
-   <div class="g"><div class="k main"><span>Precio tienda (sin IVA)</span><input id="s_p" inputmode="decimal"><small id="s_pc"></small></div>
+   <div class="g"><div class="k main"><span>Precio tienda (sin IVA)</span><input id="s_p" inputmode="decimal"><small>con IVA <input id="s_pi" class="mini" inputmode="decimal"></small></div>
     <div class="k"><span>Costo promedio</span><input id="s_cu" inputmode="decimal"><small>sin IVA</small></div>
-    <div class="k"><span>PVP (precio normal)</span><input id="s_pvp" inputmode="decimal"><small id="s_pvpc"></small></div>
-    ${pcd!=null?`<div class="k"><span>PCD</span><b>${money(pcd)}</b><small>con IVA ${money(Math.round(pcd*FI*100)/100)}</small></div>`:''}</div>
+    ${pcd!=null?`<div class="k"><span>PCD</span><b>${money(pcd)}</b><small>con IVA ${R(pcd*FI)}</small></div>`:''}
+    <div class="k"><span>PVP</span><input id="s_pvp" inputmode="decimal"><small id="s_pvpc"></small></div></div>
    <div id="s_pcd"></div>
    <div class="card"><b id="s_mt"></b><div class="mtk"><i id="s_mb"></i><u></u><input type="range" class="mtkr" id="s_sl" min="50" max="400" step="1"></div>
-    <div class="mut">👆 Arrastra el círculo negro para mover el MTK: todo lo demás se recalcula. La línea marca MTK 1 (no se gana).</div></div>
-   <div class="card"><b>🏷️ ¿Y si aplico un descuento o un bono?</b>
-    <div class="f" style="margin-top:8px"><label>El descuento se aplica sobre</label><select id="s_base"><option value="pvp">PVP (precio normal)</option><option value="hoy">Precio de tienda de hoy</option></select></div>
-    <div class="g"><div class="f"><label id="s_del">Descuento (%)</label><input type="text" id="s_de" inputmode="decimal"></div>
-     <div class="f"><label>Bono en $ por unidad</label><input type="text" id="s_bono" inputmode="decimal" placeholder="ej. 10"></div></div>
-    <div class="chips"><button data-d="0">Sin descuento</button><button data-d="10">10 %</button><button data-d="20">20 %</button><button data-d="30">30 %</button><button data-d="40">40 %</button><button data-bn="0">Sin bono</button><button data-bn="5">Bono $5</button><button data-bn="10">Bono $10</button></div>
-    <label class="ck2" style="margin-top:10px"><input type="checkbox" id="s_bi"> El bono y el descuento en $ que escribo incluyen IVA</label>
-    <div id="s_r"></div></div>
-   <div class="card"><b>✏️ Otros campos (también se mueven)</b>
-    <div class="f" style="margin-top:8px"><label>Precio final al cliente (con IVA)</label><input type="text" id="s_pi" inputmode="decimal"></div>
-    <div class="g"><div class="f"><label>Descuento en $ por unidad</label><input type="text" id="s_dd" inputmode="decimal"></div>
-     <div class="f"><label>Margen (%)</label><input type="text" id="s_mg" inputmode="decimal"></div>
-     <div class="f"><label>MTK</label><input type="text" id="s_mtk" inputmode="decimal"></div>
-     <div class="f"><label>Unidades</label><input type="text" id="s_u" inputmode="decimal"></div></div>
-    <div class="chips"><button data-q="mtk:1.3">MTK 1.3</button><button data-q="mtk:1.5">MTK 1.5</button><button data-q="mtk:2">MTK 2</button><button data-q="mg:0.25">Margen 25 %</button><button data-q="mg:0.35">Margen 35 %</button><button data-q="p:pt">Precio de hoy</button><button data-q="p:pvp">PVP</button><button data-q="p:cu">Al costo</button>${pcd!=null?'<button data-q="p:pcd">PCD</button>':''}<button data-q="reset:1">↺ Restablecer</button></div></div>
-   <div class="g" id="s_t"></div><div class="card" id="s_c"></div>`;
+    <div class="mut">Arrastra el círculo para mover el MTK · la línea marca MTK 1</div>
+    <div class="g" style="margin:10px 0 0"><div><span class="mut">Lo seleccionado, a costo</span><br><b id="s_vc"></b></div><div><span class="mut">Todo a este precio (sin IVA)</span><br><b id="s_vp"></b></div></div></div>
+   <div class="card"><b>🏷️ Descuento y bono</b>
+    <div class="g" style="margin:8px 0 0"><div class="f"><label>Descuento sobre PVP (%)</label><input type="text" id="s_de" inputmode="decimal" placeholder="ej. 30"></div>
+     <div class="f"><label>Bono por unidad ($)</label><input type="text" id="s_bono" inputmode="decimal" placeholder="ej. 10"></div></div>
+    <label class="ck2"><input type="checkbox" id="s_bi"> El bono incluye IVA</label>
+    <div class="g" id="s_t" style="margin:6px 0 0"></div>
+    <button class="lnk" id="s_rs">↺ Volver a los datos del Kárdex</button></div>`;
   const set=(i,v,d)=>{const e=E(i);if(e&&document.activeElement!==e)e.value=v==null||!isFinite(v)?'':String(Math.round(v*10**d)/10**d)};
-  function desde(c,v){const cu=S.cu,B=S.bono;
-    if(c!=='p'&&c!=='pi'&&!(cu>0))return;
-    if(c==='p')S.p=v;else if(c==='pi')S.p=v/FI+B;else if(c==='de'){const b=baseV();if(b)S.p=b*(1-v/100)}
-    else if(c==='dd'){const b=baseV();if(b)S.p=b-(S.bi?v/FI:v)}else if(c==='mg'){if(v<100)S.p=cu/(1-v/100)+B}else if(c==='mtk')S.p=cu*v+B;
+  function desde(c,v){const cu=S.cu;
+    if(c==='p')S.p=v;else if(c==='pi')S.p=v/FI;else if(c==='de'){if(S.pvp)S.p=S.pvp*(1-v/100)}else if(c==='mtk'){if(cu>0)S.p=cu*v+S.bono}
     pintar(c)}
-  function pintar(o){const cu=S.cu,p=S.p,B=S.bono,u=U(),pn=p!=null?p-B:null,ok=cu>0&&p>0&&pn>0,con=ok?pn-cu:null,mg=ok?con/pn:null,mtk=ok?pn/cu:null,bb=baseV(),de=bb&&p?1-p/bb:null,dU=bb&&p?bb-p:null,nb=S.base==='hoy'?'del precio de hoy':'del PVP';
-    set('cu',cu,4);set('pvp',S.pvp,2);set('u',u,0);
-    if(o!=='p')set('p',p,2);if(o!=='pi')set('pi',pn?pn*FI:null,2);if(o!=='de')set('de',de!=null?de*100:null,1);
-    if(o!=='dd')set('dd',dU!=null?dU*(S.bi?FI:1):null,2);if(o!=='mg')set('mg',mg!=null?mg*100:null,1);if(o!=='mtk')set('mtk',mtk,2);
-    E('pc').textContent=pn?'con IVA '+money(Math.round(pn*FI*100)/100)+(B?' · ya con el bono':''):'';E('pvpc').textContent=S.pvp?'con IVA '+money(Math.round(S.pvp*FI*100)/100):'';
+  function pintar(o){const cu=S.cu,p=S.p,B=S.bono,u=tot,pn=p!=null?p-B:null,ok=cu>0&&p>0&&pn>0,con=ok?pn-cu:null,mtk=ok?pn/cu:null,mg=ok?con/pn:null,de=S.pvp&&p?1-p/S.pvp:null;
+    set('cu',cu,4);set('pvp',S.pvp,2);
+    if(o!=='p')set('p',p,2);if(o!=='pi')set('pi',p?p*FI:null,2);if(o!=='de')set('de',de!=null&&de>0.0005?de*100:null,1);
+    E('pvpc').textContent=S.pvp?'con IVA '+R(S.pvp*FI):'';
     const col=mtk==null?'#bbb':mtk<1?'var(--bad)':mtk<1.3?'#e8a11a':'var(--ok)';
-    E('mt').innerHTML='MTK: '+(mtk==null?'—':mtk.toFixed(2))+(con==null?'':` <span class="mut">ganas ${money(Math.round(con*100)/100)} por unidad</span>`);
-    E('mb').style.cssText=`width:${mtk==null?0:Math.max(0,Math.min(100,(mtk*100-50)/350*100))}%;background:${col}`;{const sl=E('sl');if(mtk!=null&&document.activeElement!==sl)sl.value=Math.max(50,Math.min(400,Math.round(mtk*100)))}E('del').textContent='Descuento sobre '+(S.base==='hoy'?'el precio de hoy':'el PVP')+' (%)';
-    const K=(a,b,c,m)=>`<div class="k${m?' main':''}"><span>${a}</span><b${a==='Contribución por unidad'&&con<0?' style="color:var(--bad)"':''}>${b}</b><small>${c}</small></div>`;
-    E('t').innerHTML=K('Precio final al cliente',pn?money(Math.round(pn*FI*100)/100):'—','con IVA · sin IVA '+money(pn),1)+
-     K(B?'Lo que queda a la empresa':'Precio sin IVA',money(pn),B?'precio '+money(p)+' − bono '+money(B):'sin IVA')+
-     K('Descuento por unidad',dU!=null?money(Math.round(dU*100)/100):'—',dU!=null?pc(de)+' '+nb+' · con IVA '+money(Math.round(dU*FI*100)/100):'pon el precio base')+
-     K('Descuento total',dU!=null&&u?money(Math.round(dU*u)):'—',u?fx2(u,0)+' u.':'')+
-     (B?K('Bono total',u?money(Math.round(B*u)):'—',money(B)+' sin IVA × '+fx2(u,0)+' u.'):'')+
-     K('Contribución por unidad',money(con!=null?Math.round(con*100)/100:null),B?'(precio − bono) − costo':'precio − costo')+
-     K('Margen',pc(mg),'contribución ÷ precio')+
-     K('Contribución total',con!=null&&u?money(Math.round(con*u)):'—',fx2(u,0)+' u. × '+money(con!=null?Math.round(con*100)/100:null))+
-     K('Venta total sin IVA',pn&&u?money(Math.round(pn*u)):'—',fx2(u,0)+' u.')+
-     K('Stock a costo',money(Math.round(u*(cu||0))),fx2(u,0)+' u. × '+money(cu));
-    const p0=pt0||pvp0,c0=p0?p0-cu:null,t0=c0!=null&&u?c0*u:null,t1=con!=null&&u?con*u:null;
-    E('c').innerHTML=`<b>Frente al precio de hoy</b><div class="dif">Hoy (${money(p0)}): contribución ${money(c0!=null?Math.round(c0*100)/100:null)} por unidad · MTK ${p0&&cu>0?(p0/cu).toFixed(2):'—'}<br>Simulado: contribución ${money(con!=null?Math.round(con*100)/100:null)} por unidad · MTK ${mtk==null?'—':mtk.toFixed(2)}`+
-     (t0!=null&&t1!=null?`<br>Con ${fx2(u,0)} u.: <span class="${t1>=t0?'up':'dn'}">${t1>=t0?'▲':'▼'} ${money(Math.round(Math.abs(t1-t0)))}</span> de contribución frente a hoy`:'')+
-     (con!=null&&con>0&&c0>0&&u?`<br>Para ganar lo mismo que hoy a este precio hay que vender ${fx2(Math.ceil(c0*u/con),0)} u.`:'')+`</div>`+(con!=null&&con<0?`<div class="alerta">Con este precio se vende bajo el costo: cada unidad pierde ${money(Math.round(-con*100)/100)}.</div>`:'');
-    {const p0=pt0||pvp0,c0=p0?p0-cu:null,t0=c0!=null&&u?c0*u:null,t1=con!=null&&u?con*u:null,R=x=>money(Math.round(x*100)/100);
-     E('r').innerHTML=ok?`<div class="dif"><b>El cliente paga ${R(pn*FI)}</b>${p0?' (hoy '+R(p0*FI)+')':''} · a la empresa le quedan <b>${R(pn)}</b> sin IVA<br>MTK <b>${mtk.toFixed(2)}</b>${p0&&cu>0?' (hoy '+(p0/cu).toFixed(2)+')':''} · ganas <b>${R(con)}</b> por unidad${c0!=null?' (hoy '+R(c0)+')':''}<br>${u?fx2(u,0)+' u.: contribución total <b>'+money(Math.round(t1))+'</b>'+(t0!=null?' → <span class="'+(t1>=t0?'up':'dn')+'">'+(t1>=t0?'▲':'▼')+' '+money(Math.round(Math.abs(t1-t0)))+'</span> frente a hoy':'')+(B?' · bonos entregados '+money(Math.round(B*u)):''):''}</div>`:'<div class="mut">Escribe el costo y un precio.</div>'}
-    E('pcd').innerHTML=pcd!=null&&pn!=null&&pn<=pcd+0.005?`<div class="alerta" style="margin:0 0 10px">⚠ El precio ${Math.abs(pn-pcd)<=0.005?'llegó al':'está '+money(Math.round((pcd-pn)*100)/100)+' por debajo del'} precio PCD: ${money(pcd)} sin IVA (${money(Math.round(pcd*FI*100)/100)} al cliente).</div>`:''}
-  ['p','pi','de','dd','mg','mtk'].forEach(i=>E(i).addEventListener('input',e=>{const v=lee(e.target.value);if(isFinite(v))desde(i,v)}));
+    E('mt').innerHTML='MTK tienda: '+(mtk==null?'—':mtk.toFixed(2))+(con==null?'':` <span class="mut">ganas ${R(con)} por unidad · margen ${pc(mg)}</span>`);
+    E('mb').style.cssText=`width:${mtk==null?0:Math.max(0,Math.min(100,(mtk*100-50)/350*100))}%;background:${col}`;
+    {const sl=E('sl');if(mtk!=null&&document.activeElement!==sl)sl.value=Math.max(50,Math.min(400,Math.round(mtk*100)))}
+    E('vc').textContent=money(Math.round(u*(cu||0)));E('vp').textContent=pn>0?money(Math.round(u*pn)):'—';
+    const p0=pt0||pvp0,c0=p0&&cu>0?p0-cu:null,t0=c0!=null?c0*u:null,t1=con!=null?con*u:null;
+    const K=(a,b,c,m,bad)=>`<div class="k${m?' main':''}"><span>${a}</span><b${bad?' style="color:var(--bad)"':''}>${b}</b><small>${c}</small></div>`;
+    E('t').innerHTML=K('El cliente paga',pn>0?R(pn*FI):'—','con IVA'+(p0?' · hoy '+R(p0*FI):''),1)+
+     K('Te queda',pn>0?R(pn):'—',B?'sin IVA · ya sin el bono':'sin IVA')+
+     K('Ganas por unidad',con!=null?R(con):'—',c0!=null?'hoy '+R(c0):'',0,con!=null&&con<0)+
+     K('Ganas en total',t1!=null?money(Math.round(t1)):'—',fx2(u,0)+' u.'+(t0!=null&&t1!=null&&Math.round(Math.abs(t1-t0))>0?' · <span class="'+(t1>=t0?'up':'dn')+'">'+(t1>=t0?'▲':'▼')+' '+money(Math.round(Math.abs(t1-t0)))+' vs hoy</span>':''),0,t1!=null&&t1<0);
+    E('pcd').innerHTML=(con!=null&&con<0?`<div class="alerta" style="margin:0 0 10px">⚠ Se vende bajo el costo: pierdes ${R(-con)} por unidad.</div>`:'')+(pcd!=null&&pn!=null&&pn<=pcd+0.005?`<div class="alerta" style="margin:0 0 10px">⚠ Por debajo del precio PCD (${R(pcd)} sin IVA).</div>`:'')}
+  ['p','pi','de'].forEach(i=>E(i).addEventListener('input',e=>{const v=lee(e.target.value);if(isFinite(v))desde(i,v);else if(i==='de'&&e.target.value.trim()===''&&S.pvp)desde('de',0)}));
   const leeBono=()=>{const v=lee(E('bono').value);S.braw=E('bono').value;S.bi=E('bi').checked;S.bono=isFinite(v)&&v>0?(S.bi?v/FI:v):0};
   E('bono').addEventListener('input',()=>{leeBono();pintar('bono')});E('bi').addEventListener('change',()=>{leeBono();pintar()});
   E('cu').addEventListener('input',e=>{const v=lee(e.target.value);if(isFinite(v)){S.cu=v;pintar('cu')}});
   E('pvp').addEventListener('input',e=>{const v=lee(e.target.value);S.pvp=isFinite(v)&&v>0?v:null;pintar('pvp')});
-  E('u').addEventListener('input',e=>{const v=lee(e.target.value);S.u=isFinite(v)&&v>=0?v:null;pintar('u')});
-  ['p','pi','de','dd','mg','mtk','cu','pvp','u'].forEach(i=>E(i).addEventListener('blur',()=>pintar()));
-  $('sim').querySelectorAll('[data-q]').forEach(b=>b.onclick=()=>{const[k,v]=b.dataset.q.split(':');
-    if(k==='reset'){SIM.cod=null;detalle(it);return}
-    if(k==='p'){S.p=v==='pt'?(pt0||pvp0):v==='pvp'?S.pvp:v==='pcd'?pcd+S.bono:S.cu+S.bono;pintar()}else{desde(k,+v*(k==='mg'?100:1));pintar()}});
   E('sl').addEventListener('input',e=>{if(!(S.cu>0))return;S.p=S.cu*(+e.target.value/100)+S.bono;pintar('sl')});
-  E('base').value=S.base;E('base').addEventListener('change',e=>{S.base=e.target.value;pintar()});
-  $('sim').querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>{if(baseV()&&S.cu>0){desde('de',+b.dataset.d);pintar()}});
-  $('sim').querySelectorAll('[data-bn]').forEach(b=>b.onclick=()=>{E('bono').value=b.dataset.bn==='0'?'':b.dataset.bn;leeBono();pintar('bono')});
+  ['p','pi','de','cu','pvp'].forEach(i=>E(i).addEventListener('blur',()=>pintar()));
+  E('rs').onclick=()=>{SIM.cod=null;detalle(it)};
   E('bono').value=S.braw||'';E('bi').checked=!!S.bi;
   pintar()}
 function detalle(it){ACT=it;$('q').blur();const B=bodegas(it),mapa=new Map(B.map(b=>[b.n,b]));

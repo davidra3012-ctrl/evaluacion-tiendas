@@ -1,5 +1,5 @@
 // Kárdex: funciona sin internet y recibe el Excel desde "Compartir". Nunca envía datos.
-const C='kardex-v4',F=['./','./manifest.json','./icon-192.png','./icon-512.png'];
+const C='kardex-v5',F=['./','./manifest.json','./icon-192.png','./icon-512.png'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(C).then(c=>c.addAll(F)));self.skipWaiting()});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x.startsWith('kardex-')&&x!==C).map(x=>caches.delete(x)))));self.clients.claim()});
 const guardar=f=>new Promise((ok,no)=>{const r=indexedDB.open('kardex_local',1);r.onupgradeneeded=()=>r.result.createObjectStore('s');r.onerror=()=>no(r.error);
