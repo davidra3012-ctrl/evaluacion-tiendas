@@ -1,6 +1,6 @@
 {
  "version": 1,
- "actualizado": "2026-12-22T00:39:50.599Z",
+ "actualizado": "2026-12-22T00:42:32.879Z",
  "usuarios": [
   {
    "usuario": "davidrodriguez",
@@ -175,6 +175,23 @@
     "iter": 310000,
     "ct": "kKp/SuEVeKgftTcbhnJ508mVd3+Rlk5DbXzM2KCGAfyLzHjrUHlP87S05wAZDr5HL76dKASA+gSaA5BTk+C+t1dRA7CO8h2wPxNG5/+bB2mkuhghGg01Tkn1apuruaRZ+asL6SvfRzTCnyxobg=="
    }
+  },
+  {
+   "usuario": "alisonguamani",
+   "personaId": "p-mxxzbw4dlj80",
+   "nombre": "Alison Guamani",
+   "rol": "responsable",
+   "tiendas": [
+    "Feria CCI"
+   ],
+   "upd": 1797900152437,
+   "cred": {
+    "salt": "UP37IO6yYi/1YWJF6Uhd4Q==",
+    "iv": "oLoaq3m4vo52Lv1h",
+    "iter": 310000,
+    "ct": "+qE570f68PeIiyO18CdDKv6FVDNn0+e5Q/npd4GlxbrCaXUEGKX+840JuenxWSMDIYpDlRLnw9+9iWz/OmjYWUfP9EWI3YdPBUsGkdT6SCNVlObIv5bttfuoM9QEb7qYWkeof1hqhK0/77L9/g=="
+   },
+   "cambiar": true
   }
  ]
 }
