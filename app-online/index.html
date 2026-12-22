@@ -224,7 +224,7 @@ nav.tabs button{font-size:12px;line-height:1.25;padding:8px 2px}
 <body>
 <div id="bRespaldo" class="hidden no-print" style="position:fixed;left:12px;right:12px;bottom:14px;z-index:60;background:#1f2a1f;color:#fff;border-radius:14px;padding:12px 14px;font-size:14px;box-shadow:0 6px 20px rgba(0,0,0,.25);cursor:pointer;max-width:620px;margin:auto"></div>
 <header class="top">
-  <div><div class="brand">Gestión Tiendas</div><div class="sub"><span id="hdrSub">Evaluación de Administradores de Tienda</span> · <b>v95</b></div></div>
+  <div><div class="brand">Gestión Tiendas</div><div class="sub"><span id="hdrSub">Evaluación de Administradores de Tienda</span> · <b>v96</b></div></div>
   <div class="sp"></div>
   <button id="btnCel" title="Abrir en celular">📱 Celular</button>
 </header>
@@ -3911,7 +3911,7 @@ async function aplicarBorrados(tree,repo){const it=tree.find(x=>x.path===BORR_PA
   try{const g=await gh('/git/blobs/'+it.sha,null,repo);if(!g.ok)return;const o=JSON.parse(utf8b64((await g.json()).content)),ids=o.ids||[];BORRADOS=new Set(ids);BORR_T=o.t||{};await kvSet('borrados',ids);await kvSet('borradosT',BORR_T);await kvSet('borradosSha',it.sha);
     for(const e of await idbAll())if(estaBorrado(e))await idbDel(e.id)}catch(e){}}
 // ---------------- Señal de sincronización de cada usuario ----------------
-let TREE0=[],ESTADOS={};const VERSION_APP='v95';
+let TREE0=[],ESTADOS={};const VERSION_APP='v96';
 async function senalSync(tree){
   const s=getSes();if(!s||!s.usuario)return;
   const todos=await idbAll();const mios=visibles(todos);const pend=todos.filter(e=>!e._sync).length;
@@ -3996,8 +3996,9 @@ function incPintarForm(){const f=INC.f,T=incTiendas(),dis='';
     <label class="f">Firma de la administradora de tienda</label><div class="sigwrap"><canvas data-sig="i:adm"></canvas><div class="ph">Firme aquí</div></div><div class="sigbar"><span>${esc((getSes()||{}).nombre||getEvaluador()||'')}</span><button class="btn gray" data-iclr="adm">Borrar</button></div></div>`}
   else{h+=`<label class="f">Categoría *</label><div class="inctipos">${Object.entries(INC_CAT_T).map(([k,x])=>`<button class="${k===f.cat?'on':''}" data-icat="${k}">${x[0]}<br>${x[1].split(' (')[0]}</button>`).join('')}</div>
     <label class="f">Prioridad</label><div class="yn" id="ifPrio">${['alta','media','baja'].map(p=>`<button data-iprio="${p}" class="${f.prioridad===p?'on':''}">${p[0].toUpperCase()+p.slice(1)}</button>`).join('')}</div>
+    ${TI_CATS[f.cat]?`<label class="f">Tipo de novedad para TI</label><select class="t" id="ifTI">${TI_TIPOS.map(x=>`<option ${x===(f.c.tiTipo||TI_CATS[f.cat])?'selected':''}>${x}</option>`).join('')}</select>${f.c.tiTipo==='Otro'?campo(['tiOtro','¿Cuál?',0]):''}`:''}
     ${campo(['titulo','Título corto (ej.: luces de bodega dañadas)',1])}${campo(['desc','Descripción',1,'area'])}
-    <label class="f">Fotos (opcional, máximo 3)</label><div class="incfotos">${f.fotos.map((x,i)=>`<div><img src="${x.mini}"><button data-ifdel="${i}">✕</button></div>`).join('')}${f.fotos.length<3?'<button class="btn sec" id="ifFoto">📷 Agregar foto</button>':''}</div>
+    <label class="f">Fotos (opcional, máximo 4)</label><div class="incfotos">${f.fotos.map((x,i)=>`<div><img src="${x.mini}"><button data-ifdel="${i}">✕</button></div>`).join('')}${f.fotos.length<4?'<button class="btn sec" id="ifFoto">📷 Agregar foto</button>':''}</div>
     <p class="desc">Las fotos se guardan pequeñas para no llenar la memoria; la foto completa se guarda en la PC del administrador general.</p><input type="file" accept="image/*" capture="environment" id="ifFotoIn" class="hidden"></div>
     <div class="card"><h2>✍️ Firma</h2><label class="f">Firma de la administradora de tienda</label><div class="sigwrap"><canvas data-sig="i:adm"></canvas><div class="ph">Firme aquí</div></div><div class="sigbar"><span>${esc((getSes()||{}).nombre||getEvaluador()||'')}</span><button class="btn gray" data-iclr="adm">Borrar</button></div></div>`}
   h+=`<div class="row2"><button class="btn gray" id="ifCancel">Cancelar</button><button class="btn" id="ifGuardar">💾 Guardar</button></div>`;
@@ -4011,8 +4012,9 @@ function incPintarForm(){const f=INC.f,T=incTiendas(),dis='';
   if($('ifNivel'))$('ifNivel').onchange=()=>{f.nivel=$('ifNivel').value};
   if($('ifMotivo'))$('ifMotivo').onchange=()=>{f.motivo=$('ifMotivo').value;incPintarForm()};
   document.querySelectorAll('[data-irub]').forEach(b=>b.onclick=()=>{const[k,n]=b.dataset.irub.split('|');f.rub[k]=+n;incPintarForm()});
+  if($('ifTI'))$('ifTI').onchange=()=>{f.c.tiTipo=$('ifTI').value;incPintarForm()};
   if($('ifSeg'))$('ifSeg').onchange=()=>{f.seguimiento=$('ifSeg').value};
-  document.querySelectorAll('[data-icat]').forEach(b=>b.onclick=()=>{f.cat=b.dataset.icat;incPintarForm()});
+  document.querySelectorAll('[data-icat]').forEach(b=>b.onclick=()=>{f.cat=b.dataset.icat;delete f.c.tiTipo;incPintarForm()});
   document.querySelectorAll('[data-iprio]').forEach(b=>b.onclick=()=>{f.prioridad=b.dataset.iprio;incPintarForm()});
   document.querySelectorAll('[data-iclr]').forEach(b=>b.onclick=()=>{delete f.firmas[b.dataset.iclr];incPintarForm()});
   document.querySelectorAll('[data-ifdel]').forEach(b=>b.onclick=()=>{f.fotos.splice(+b.dataset.ifdel,1);incPintarForm()});
@@ -4093,14 +4095,83 @@ function incDocHTML(e){const X=INC_TIPOS_P[e.sub]||{},ub=e.ubicacion&&!e.ubicaci
 const INC_CSS=`.incdoc{background:#fff;color:#111;font-size:13px}.inchead{display:flex;justify-content:space-between;border-bottom:3px solid #84cc16;padding-bottom:6px;margin-bottom:8px}.incdoc h2{font-size:16px;margin:6px 0}.inctab{width:100%;border-collapse:collapse}.inctab th{text-align:left;width:34%;vertical-align:top;padding:5px;background:#f6f7f2;border:1px solid #e5e7eb;font-weight:600}.inctab td{padding:5px;border:1px solid #e5e7eb}.incfirmas{display:flex;flex-wrap:wrap;gap:12px;margin-top:12px}.incfirmas>div{flex:1;min-width:140px;text-align:center;border-top:1px solid #999;padding-top:4px}.incfirmas img{max-width:100%;height:70px;object-fit:contain}.incfirmas span{display:block;font-size:12px}.incnof{height:70px;display:flex;align-items:center;justify-content:center;color:#c2410c;font-size:12px}.incqr{display:flex;align-items:center;gap:10px;margin-top:10px}.incqr svg{width:100px;height:100px}.incfotos{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}.incfotos img{width:96px;height:96px;object-fit:cover;border-radius:8px}.inchist{font-size:12px;padding:3px 0;border-bottom:1px dashed #e5e7eb}`;
 async function incVer(id){await incCargar();const e=INC.all.find(x=>x.id===id);if(!e)return;INC.cur=e;const sup=ROL()==='admin'||ROL()==='local',dueña=ROL()==='responsable'&&misTiendas().includes(e.tienda);
   let acc='';if(e.clase==='tienda'&&(sup||dueña))acc+=`<div class="card"><b>Cambiar estado</b><div class="yn" style="margin-top:6px">${Object.entries(INC_EST).map(([k,x])=>`<button data-iest="${k}" class="${(e.estado||'abierta')===k?'on':''}">${x[0]}</button>`).join('')}</div><label class="f">Nota (opcional)</label><input class="t" id="ivNota" placeholder="Ej.: se llamó a mantenimiento"></div>`;
+  if(tiAplica(e)&&(sup||dueña))acc+=`<div class="card"><b>📧 Reporte para Soporte TI</b>${e.tiEnviado?`<p class="desc" style="margin:4px 0">✓ PDF compartido el ${fmtFecha(e.tiEnviado)} ${fmtHora(e.tiEnviado)}</p>`:''}<button class="btn" id="ivTI" disabled style="margin-top:6px;width:100%">${e.tiEnviado?'Enviar otra vez':'Enviar a TI'}</button><p class="desc" id="ivTInota" style="margin:6px 0 0">Elige Outlook y pega el correo en «Para» (queda copiado): ${TI_PARA}</p></div>`;
   if(incPendFirma(e)&&(sup||dueña))acc+=`<div class="card"><b>✍️ Firmar ahora</b>${e.asesores.filter(a=>!(e.firmas||{})['a:'+a.pid]).map(a=>`<label class="f">Firma de ${esc(a.nombre)}</label><div class="sigwrap"><canvas data-sig="i:a:${esc(a.pid)}"></canvas><div class="ph">Firme aquí</div></div>`).join('')}<button class="btn" id="ivFirmar" style="margin-top:8px;width:100%">Guardar firma</button></div>`;
   if(e.seguimiento&&!e.segHecho&&(sup||dueña))acc+=`<div class="card"><b>⏰ Seguimiento del ${fmtFecha(e.seguimiento+'T12:00')}</b><button class="btn sec" id="ivSeg" style="margin-top:6px;width:100%">Marcar seguimiento hecho</button></div>`;
   $('incDoc').innerHTML=`<style>${INC_CSS}</style>`+incDocHTML(e)+acc;cargarMinis($('incDoc'));$('incBorrar').classList.toggle('hidden',!puedeBorrar(e));show('incdoc');
   document.querySelectorAll('[data-iest]').forEach(b=>b.onclick=async()=>{const k=b.dataset.iest;if(k===(e.estado||'abierta'))return;const s=getSes();e.estado=k;e.historial=e.historial||[];e.historial.push({h:new Date().toISOString(),por:s?s.nombre:'',estado:k,nota:$('ivNota').value.trim()});if(k==='resuelta')e.resueltaH=new Date().toISOString();e.upd=Date.now();await guardarLocal(e);toast('Estado: '+INC_EST[k][0]);incVer(e.id)});
   if($('ivFirmar')){INC.f={firmas:{}};document.querySelectorAll('#incDoc canvas[data-sig]').forEach(setupSig);
     $('ivFirmar').onclick=async()=>{const n=Object.keys(INC.f.firmas).filter(k=>k.startsWith('a:'));if(!n.length){toast('Falta la firma');return}e.firmas=Object.assign({},e.firmas,INC.f.firmas);e.firmadoDespues=new Date().toISOString();e.upd=Date.now();await guardarLocal(e);INC.f=null;toast('✓ Firma guardada');incVer(e.id)}}
+  tiPreparar(e);
   if($('ivSeg'))$('ivSeg').onclick=async()=>{e.segHecho=new Date().toISOString();e.upd=Date.now();await guardarLocal(e);toast('✓ Seguimiento hecho');incVer(e.id)};
   window.scrollTo(0,0)}
+// Reporte de novedades – Soporte TI: PDF básico sin librerías (sirve igual en el navegador)
+const TI_TIPOS=['Focos / iluminación','Mantenimiento','Alarma','Equipos / red','Otro'];
+function tiPdf(d){ // d={tienda,fecha,por,tipo,otro,urgencia,desc,fotos:[{jpg:Uint8Array,w,h}]}
+  const W=595,H=842,M=36,A=W-2*M,AZ='0.12 0.22 0.39',GR='0.6 0.6 0.6',CL='0.92 0.93 0.96';
+  let c='';
+  const lat=s=>String(s||'').replace(/[–—]/g,'\x96').replace(/[“”]/g,'"').replace(/[‘’]/g,"'").replace(/…/g,'...').replace(/[^\x20-\xff\x96]/g,'');
+  const ancho=(s,t,b)=>[...lat(s)].reduce((a,ch)=>a+(/[ilI.,:;'|!]/.test(ch)?.27:/[fjrt() \/-]/.test(ch)?.32:/[mwMW]/.test(ch)?.85:/[A-ZÁÉÍÓÚÑ]/.test(ch)?.68:.54),0)*t*(b?1.05:1);
+  const txt=(s,x,y,t=10,f='F1',col='0 0 0')=>{c+=`BT /${f} ${t} Tf ${col} rg ${x} ${H-y} Td (${lat(s).replace(/([\\()])/g,'\\$1')}) Tj ET\n`};
+  const caja=(x,y,w,h,fondo)=>{c+=fondo?`${fondo} rg ${GR} RG 0.7 w ${x} ${H-y-h} ${w} ${h} re B\n`:`${GR} RG 0.7 w ${x} ${H-y-h} ${w} ${h} re S\n`};
+  const titulo=(s,y)=>{txt(s,M,y,12,'F2',AZ);c+=`${AZ} RG 1 w ${M} ${H-y-5} m ${W-M} ${H-y-5} l S\n`};
+  const marca=(s,x,y,on)=>{caja(x,y-8,9,9);if(on)txt('X',x+1.3,y-.5,9,'F2');txt(s,x+13,y,10);return x+13+ancho(s,10)+18};
+  const partir=(s,max,t)=>{const L=[];for(const p of String(s||'').split('\n')){let l='';for(let w of p.split(/\s+/)){while(ancho(w,t)>max){let n=w.length;while(ancho(w.slice(0,n),t)>max)n--;if(l){L.push(l);l=''}L.push(w.slice(0,n));w=w.slice(n)}const q=l?l+' '+w:w;if(ancho(q,t)>max){L.push(l);l=w}else l=q}L.push(l)}return L};
+
+  const T='REPORTE DE NOVEDADES – SOPORTE TI';txt(T,(W-ancho(T,16,1))/2,48,16,'F2',AZ);
+  titulo('1. DATOS DE LA TIENDA',80);
+  const celda=(x,y,w,et,v)=>{caja(x,y,80,20,CL);txt(et,x+6,y+13,10,'F2');caja(x+80,y,w-80,20);txt(v,x+86,y+13,10)};
+  celda(M,92,300,'Tienda',d.tienda);celda(M+300,92,A-300,'Fecha',d.fecha);celda(M,112,300,'Reportado por',d.por);
+
+  titulo('2. TIPO DE NOVEDAD',158);
+  let x=M+4;TI_TIPOS.forEach(n=>{x=marca(n==='Otro'&&d.otro?'Otro: '+d.otro.slice(0,22):n,x,180,d.tipo===n)});
+  txt('Urgencia:',M,200,10,'F2');x=M+58;[['baja','Baja'],['media','Media'],['alta','Alta (afecta la operación de la tienda)']].forEach(([k,n])=>{x=marca(n,x,200,d.urgencia===k)});
+
+  titulo('3. DESCRIPCIÓN',228);
+  let L=partir(d.desc,A-16,10);if(L.length>18){L=L.slice(0,18);L[17]+=' ...'}
+  const hd=Math.max(90,L.length*13+14);caja(M,240,A,hd);L.forEach((l,i)=>txt(l,M+8,256+i*13));
+
+  const y4=240+hd+28;titulo('4. EVIDENCIA FOTOGRÁFICA',y4);
+  const gy=y4+14,fw=A/2,fh=(H-M-gy)/2,F=(d.fotos||[]).slice(0,4);
+  for(let i=0;i<4;i++){const fx=M+(i%2)*fw,fy=gy+Math.floor(i/2)*fh;caja(fx,fy,fw,fh);txt('Foto '+(i+1),fx+6,fy+13,9,'F2',AZ);
+    const f=F[i];if(!f)continue;const k=Math.min((fw-12)/f.w,(fh-24)/f.h),w=f.w*k,h=f.h*k;
+    c+=`q ${w.toFixed(2)} 0 0 ${h.toFixed(2)} ${(fx+(fw-w)/2).toFixed(2)} ${(H-fy-19-h-(fh-24-h)/2).toFixed(2)} cm /I${i} Do Q\n`}
+
+  const bin=s=>Uint8Array.from(s,ch=>ch.charCodeAt(0)&255),partes=[],pos=[];let n=0;
+  const add=u=>{if(typeof u==='string')u=bin(u);partes.push(u);n+=u.length};
+  const obj=(i,dic,flujo)=>{pos[i]=n;add(`${i} 0 obj\n${dic}\n`);if(flujo){add('stream\n');add(flujo);add('\nendstream\n')}add('endobj\n')};
+  add('%PDF-1.4\n');
+  obj(1,'<</Type/Catalog/Pages 2 0 R>>');obj(2,'<</Type/Pages/Kids[3 0 R]/Count 1>>');
+  obj(3,`<</Type/Page/Parent 2 0 R/MediaBox[0 0 ${W} ${H}]/Contents 4 0 R/Resources<</Font<</F1 5 0 R/F2 6 0 R>>/XObject<<${F.map((f,i)=>`/I${i} ${7+i} 0 R`).join('')}>>>>>>`);
+  const cs=bin(c);obj(4,`<</Length ${cs.length}>>`,cs);
+  obj(5,'<</Type/Font/Subtype/Type1/BaseFont/Helvetica/Encoding/WinAnsiEncoding>>');
+  obj(6,'<</Type/Font/Subtype/Type1/BaseFont/Helvetica-Bold/Encoding/WinAnsiEncoding>>');
+  F.forEach((f,i)=>obj(7+i,`<</Type/XObject/Subtype/Image/Width ${f.w}/Height ${f.h}/ColorSpace/DeviceRGB/BitsPerComponent 8/Filter/DCTDecode/Length ${f.jpg.length}>>`,f.jpg));
+  const xr=n,N=7+F.length;add(`xref\n0 ${N}\n0000000000 65535 f \n`);for(let i=1;i<N;i++)add(String(pos[i]).padStart(10,'0')+' 00000 n \n');
+  add(`trailer\n<</Size ${N}/Root 1 0 R>>\nstartxref\n${xr}\n%%EOF`);
+  const out=new Uint8Array(n);let o=0;for(const p of partes){out.set(p,o);o+=p.length}return out}
+// Solo infraestructura, sistemas y seguridad van a TI; las incidencias de personal nunca
+const TI_CATS={infra:'Mantenimiento',sistemas:'Equipos / red',seguridad:'Alarma'};
+const TI_PARA=['amorales','mabel.com.ec'].join('@');
+const tiAplica=e=>e.clase==='tienda'&&!!TI_CATS[e.cat];
+async function tiArchivo(e){const ids=(e.fotos||[]).map(x=>x.id),L=(await fotosTodas()).filter(f=>ids.includes(f.id)),fotos=[];
+  for(const id of ids){const f=L.find(x=>x.id===id);if(!f)continue;const jpg=new Uint8Array(f.data),b=await createImageBitmap(new Blob([jpg],{type:'image/jpeg'}));fotos.push({jpg,w:b.width,h:b.height})}
+  const d=new Date(e.fechaHora),pdf=tiPdf({tienda:e.tienda,fecha:`${pad(d.getDate())}/${pad(d.getMonth()+1)}/${d.getFullYear()}`,por:e.por||'',tipo:e.c.tiTipo||TI_CATS[e.cat],otro:e.c.tiOtro||'',urgencia:e.prioridad||'media',desc:[e.titulo,e.c.desc].filter(Boolean).join('\n'),fotos});
+  return{f:new File([pdf],`Reporte TI ${limpio(e.tienda)} ${diaLocal(e.fechaHora)} ${hhmm(e.fechaHora)}.pdf`,{type:'application/pdf'}),faltan:ids.length-fotos.length}}
+// El PDF se arma al abrir la incidencia, para que «Enviar a TI» responda al primer toque
+async function tiPreparar(e){const b=$('ivTI');if(!b)return;let A;try{A=await tiArchivo(e)}catch(x){$('ivTInota').textContent='No se pudo armar el PDF en este equipo.';return}
+  if(!b.isConnected)return;b.disabled=false;
+  if(A.faltan)$('ivTInota').innerHTML=`<span class="vwarn">⚠️ ${A.faltan} foto(s) ya no están en este equipo: el PDF saldrá sin ellas.</span>`;
+  b.onclick=()=>tiEnviar(e,A.f)}
+async function tiEnviar(e,f){const asunto=`Reporte de novedades TI - ${e.tienda} - ${e.titulo||''}`,texto=`Andrés, adjunto el reporte de novedades de ${e.tienda}.`;
+  const marcar=async()=>{e.tiEnviado=new Date().toISOString();e.upd=Date.now();await guardarLocal(e);incVer(e.id)};
+  try{if(navigator.canShare&&navigator.canShare({files:[f]})){
+    try{if(navigator.clipboard)navigator.clipboard.writeText(TI_PARA).catch(()=>{})}catch(x){}
+    toast('Correo copiado: pégalo en «Para»',5000);
+    await navigator.share({files:[f],title:asunto,text:texto});await marcar();return}}
+  catch(x){if(x&&x.name==='AbortError')return}
+  descargar(f.name,f,'application/pdf');toast('PDF descargado: adjúntalo al correo que se abre',6000);
+  location.href=`mailto:${TI_PARA}?subject=${encodeURIComponent(asunto)}&body=${encodeURIComponent(texto)}`;await marcar()}
 function incStandalone(e){return `<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Incidencia ${esc(e.tienda)} ${fmtFecha(e.fechaHora)}</title><style>body{margin:0;padding:14px;font-family:system-ui,sans-serif}${INC_CSS}@page{size:A4;margin:10mm}</style></head><body>${incDocHTML(e)}</body></html>`}
 $('incNueva').onclick=()=>{$('usTit').textContent='Nueva incidencia';$('usErr').textContent='';$('usOk').textContent='Cerrar';$('usOk').disabled=false;
   $('usBody').innerHTML=`<button class="tile" id="inP" style="width:100%"><span class="ti">👤</span><b>De personal</b><span>Capacitación, feedback, one-to-one, roleplay, recordatorio, llamado de atención o reconocimiento.</span></button><button class="tile" id="inT" style="width:100%;margin-top:8px"><span class="ti">🏬</span><b>De tienda</b><span>Reposición, luces, bodega, sistemas, seguridad, limpieza, clientes…</span></button>`;
