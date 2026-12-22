@@ -1,6 +1,6 @@
 {
  "version": 1,
- "actualizado": "2026-12-22T15:26:22.458Z",
+ "actualizado": "2026-12-22T15:26:27.038Z",
  "usuarios": [
   {
    "usuario": "davidrodriguez",
@@ -119,7 +119,7 @@
    "tiendas": [
     "Llano Grande"
    ],
-   "upd": 1797953181853,
+   "upd": 1797953186686,
    "cred": {
     "salt": "5I/tmOsyBBayuM8Gd8+p6w==",
     "iv": "H1b5dvK2q/42xPZc",
