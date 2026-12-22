@@ -217,14 +217,14 @@ nav.tabs button{font-size:12px;line-height:1.25;padding:8px 2px}
 .hral{border-radius:8px;padding:7px 9px;margin:5px 0;font-size:13px}.hral.r{background:#fde2e2;color:#8f1d1d}.hral.a{background:#fef3c7;color:#7c3f06}.hral.i{background:#e0f2fe;color:#075985}.hral.ok{background:#dcfce7;color:#166534}
 .hrper summary{cursor:pointer}.hrper summary .desc{display:block;margin:2px 0}.hrbar{height:6px;background:#eee;border-radius:3px;overflow:hidden}.hrbar i{display:block;height:100%}
 .hrd{display:grid;grid-template-columns:70px minmax(0,1fr);gap:6px;align-items:center;padding:8px 0;border-top:1px solid #eee}.hrdn{font-weight:700;font-size:13px}.hrdn small{display:block;font-weight:400;color:var(--mut)}.hrhs{grid-column:2;display:flex;gap:6px;align-items:center}.hrhs input{min-width:0;flex:1;width:0;padding:10px 4px;font-size:15px}.hrhs input::-webkit-calendar-picker-indicator{margin:0;padding:0}.hrd select{min-width:0}#hrCfgW summary{cursor:pointer;padding:6px 0;font-weight:700}
-.hrscroll{overflow-x:auto}.hrt{border-collapse:collapse;font-size:11px;width:100%;min-width:560px}.hrt th,.hrt td{border:1px solid #ddd;padding:4px;text-align:center}.hrt td.n{text-align:left;font-weight:700}.hrt td.l{background:#ecfccb;font-weight:700}.hrt td.v{color:#aaa}.hrt td.x{background:#e5e7eb;font-weight:700;font-size:10px}.hrt td.A{background:#eff6ff}.hrt td.C{background:#fff7ed}.hrt td.T{background:#f5f3ff}
+.hrscroll{overflow-x:auto}.hrt{border-collapse:collapse;font-size:11px;width:100%;min-width:560px}.hrt th,.hrt td{border:1px solid #ddd;padding:4px;text-align:center}.hrt td.n{text-align:left;font-weight:700}.hrt td.l{background:#ecfccb;font-weight:700}.hrt td.v{color:#aaa}.hrt td.p{background:#fef3c7;color:#92400e}.hrt td.x{background:#e5e7eb;font-weight:700;font-size:10px}.hrt td.A{background:#eff6ff}.hrt td.C{background:#fff7ed}.hrt td.T{background:#f5f3ff}
 .hrfold>summary{cursor:pointer;font-weight:700;padding:4px 0}.hrfold .hrper{box-shadow:none;border:1px solid #eee;margin:8px 0 0}
 </style>
 </head>
 <body>
 <div id="bRespaldo" class="hidden no-print" style="position:fixed;left:12px;right:12px;bottom:14px;z-index:60;background:#1f2a1f;color:#fff;border-radius:14px;padding:12px 14px;font-size:14px;box-shadow:0 6px 20px rgba(0,0,0,.25);cursor:pointer;max-width:620px;margin:auto"></div>
 <header class="top">
-  <div><div class="brand">Gestión Tiendas</div><div class="sub"><span id="hdrSub">Evaluación de Administradores de Tienda</span> · <b>v89</b></div></div>
+  <div><div class="brand">Gestión Tiendas</div><div class="sub"><span id="hdrSub">Evaluación de Administradores de Tienda</span> · <b>v90</b></div></div>
   <div class="sp"></div>
   <button id="btnCel" title="Abrir en celular">📱 Celular</button>
 </header>
@@ -3911,7 +3911,7 @@ async function aplicarBorrados(tree,repo){const it=tree.find(x=>x.path===BORR_PA
   try{const g=await gh('/git/blobs/'+it.sha,null,repo);if(!g.ok)return;const o=JSON.parse(utf8b64((await g.json()).content)),ids=o.ids||[];BORRADOS=new Set(ids);BORR_T=o.t||{};await kvSet('borrados',ids);await kvSet('borradosT',BORR_T);await kvSet('borradosSha',it.sha);
     for(const e of await idbAll())if(estaBorrado(e))await idbDel(e.id)}catch(e){}}
 // ---------------- Señal de sincronización de cada usuario ----------------
-let TREE0=[],ESTADOS={};const VERSION_APP='v89';
+let TREE0=[],ESTADOS={};const VERSION_APP='v90';
 async function senalSync(tree){
   const s=getSes();if(!s||!s.usuario)return;
   const todos=await idbAll();const mios=visibles(todos);const pend=todos.filter(e=>!e._sync).length;
@@ -4120,9 +4120,13 @@ function gsEsperados(t,dia,x){const P=activos('personas').filter(p=>p.tienda===t
   else if(x&&P.some(p=>(x.vend||[]).some(v=>v.pid===p.id))){E=P.filter(p=>x.vend.some(v=>v.pid===p.id));fuente='pare técnico'}
   return{n:E.length,fuente,fuera:P.filter(p=>!E.includes(p)).map(p=>(nomPer(p)||p.nombres).trim())}}
 const gsFuera=x=>x.fuera&&x.fuera.length?`<small style="display:block;font-weight:400">sin contar: ${esc(x.fuera.join(', '))} (según ${x.fuente})</small>`:'';
+// Si el módulo Horarios dice que el administrador de la tienda está libre ese día (o la tienda cerrada), el día no se mide
+function gsAdmLibre(t,dia){const i=new Date(dia+'T12:00').getDay(),sem=hrMas(dia,-i);if(hrNoVale(sem,i)==='cer')return{libre:true,con:true};
+  const w=hrSem(t,sem),C=hrPersonas(t).filter(p=>p.adm).map(p=>hrDia(w,p.pid,i)).filter(Boolean);return{libre:C.length>0&&C.every(x=>x.l),con:C.length>0}}
 function gsDia(t,dia,PTs,EVs){const hoy=dia===hoyISO(),ah=new Date(),hN=hoy?ah.getHours()+ah.getMinutes()/60:99;
   // Pare técnico: 5 reportes
   const x=PTs.find(e=>e.id==='PT-'+slug(t)+'-'+dia),C=x?ptCortes(x.cfg):ptCortes({inicio:PT_HORAS[0],cada:2,cierre:21,horas:PT_HORAS});
+  const AL=gsAdmLibre(t,dia);if(AL.libre)return{pPct:null,eP:null,nota:null,det:Array(C.length+1).fill('·'),man:false,nE:0,nV:0,fuera:[],fuente:'',descanso:true,libreHorario:true,conHorario:true};
   let pP=0,pT=0;const det=[];for(let st=0;st<=C.length;st++){const hr=st===0?C[0][0]:C[st-1][1];if(hN<hr+1){det.push('·');continue}pT++;
     const R=x&&(x.vend||[]).length?ptPasoReg(x,st):{ok:false};const v=!R.ok?0:(R.est&&R.est!=='ok')?.5:1;pP+=v;det.push(v===1?'✓':v?'½':'✗')}
   // Evaluación de tiendas: apertura + cobertura de vendedores
@@ -4130,10 +4134,10 @@ function gsDia(t,dia,PTs,EVs){const hoy=dia===hoyISO(),ah=new Date(),hN=hoy?ah.g
   const Q=gsEsperados(t,dia,x),nV=Q.n,nE=new Set(L.map(e=>(e.nombres+' '+e.apellidos).trim().toUpperCase())).size;
   let eP=null;if(!hoy||hN>=11){const cob=nV?Math.min(1,nE/nV):(L.length?1:0);eP=(man?.5:0)+.5*cob}
   const pPct=pT?pP/pT:null;const partes=[pPct,eP].filter(v=>v!=null);const nota=partes.length?Math.max(1,Math.round(partes.reduce((a,b)=>a+b,0)/partes.length*100)/10):null;
-  return{pPct,eP,nota,det,man,nE,nV,fuera:Q.fuera,fuente:Q.fuente}}
+  return{pPct,eP,nota,det,man,nE,nV,fuera:Q.fuera,fuente:Q.fuente,conHorario:AL.con}}
 // Días de descanso: un día sin NINGUNA actividad (ni pare ni evaluaciones) se toma como descanso; se permiten 2 por cada 7 días.
 const gsActivo=x=>x.det.some(c=>c==='✓'||c==='½')||x.nE>0;
-function gsSinDescansos(X){const lim=X.length<2?0:Math.max(1,Math.floor(X.length*2/7+1e-9));let usados=0;return X.map(x=>{if(x.nota==null)return x;if(!gsActivo(x)&&usados<lim){usados++;return{...x,descanso:true,nota:null,pPct:null,eP:null}}return x})}
+function gsSinDescansos(X){const lim=X.length<2?0:Math.max(1,Math.floor(X.length*2/7+1e-9));let usados=0;return X.map(x=>{if(x.nota==null||x.conHorario)return x;if(!gsActivo(x)&&usados<lim){usados++;return{...x,descanso:true,nota:null,pPct:null,eP:null}}return x})}
 async function loadGest(){const r=ROL();if(!['admin','local','director'].includes(r))return;await ptCargarTodo();await hrCargar();
   const s=getSes();let T=tiendasAct();if(r==='director'&&s&&Array.isArray(s.tiendas)&&s.tiendas.length)T=T.filter(t=>s.tiendas.includes(t));
   const tv=$('gsTienda').value;$('gsTienda').innerHTML='<option value="">Todas las tiendas</option>'+T.map(t=>`<option>${esc(t)}</option>`).join('');$('gsTienda').value=T.includes(tv)?tv:'';
@@ -4144,7 +4148,7 @@ async function loadGest(){const r=ROL();if(!['admin','local','director'].include
   const filas=(ft?[ft]:T).map(t=>{const X=gsSinDescansos(D.map(d=>gsDia(t,d,PT.all,EVs)));return{t,adm:admDe(t),X,nota:prom(X.map(x=>x.nota)),p:prom(X.map(x=>x.pPct)),e:prom(X.map(x=>x.eP))}}).sort((a,b)=>(b.nota??-1)-(a.nota??-1));
   let h=`<div class="card"><table class="pthtab"><tr><th>#</th><th style="text-align:left">Tienda · administrador</th><th>Pare<br>técnico</th><th>Evalua-<br>ciones</th><th>Nota<br>(1-10)</th></tr>${filas.map((f,i)=>`<tr data-gst="${esc(f.t)}"><td>${i+1}</td><td class="ptht">${esc(f.t)}<small>${esc(f.adm)}</small></td><td>${f.p==null?'—':Math.round(f.p*100)+'%'}</td><td>${f.e==null?'—':Math.round(f.e*100)+'%'}</td><td><span class="gsnota" style="background:${col(f.nota)}">${f.nota==null?'—':f.nota.toFixed(1)}</span></td></tr>`).join('')}</table>
     <p class="desc" style="margin:6px 0 0">Toca una tienda para ver el detalle día por día.</p></div>`;
-  if(ft){const f=filas[0];h+=`<div class="card"><b>📅 Detalle de ${esc(ft)}</b><div style="overflow-x:auto"><table class="pthtab" style="margin-top:6px"><tr><th style="text-align:left">Día</th><th>Pare (12·14·17·19·C)</th><th>Apertura</th><th>Evaluados</th><th>Nota</th></tr>${D.map((d,i)=>{const x=f.X[i];return `<tr><td class="ptht">${fmtFecha(d+'T12:00').slice(0,5)} <small>${DIAS[new Date(d+'T12:00').getDay()]}</small></td><td style="letter-spacing:2px">${x.det.join(' ')}</td><td>${x.eP==null?'·':x.man?'✓':'✗'}</td><td>${x.eP==null?'·':x.nE+'/'+(x.nV||'?')+gsFuera(x)}</td><td><b style="color:${col(x.nota)}">${x.descanso?'😴 descanso':x.nota==null?'—':x.nota.toFixed(1)}</b></td></tr>`}).reverse().join('')}</table></div>
+  if(ft){const f=filas[0];h+=`<div class="card"><b>📅 Detalle de ${esc(ft)}</b><div style="overflow-x:auto"><table class="pthtab" style="margin-top:6px"><tr><th style="text-align:left">Día</th><th>Pare (12·14·17·19·C)</th><th>Apertura</th><th>Evaluados</th><th>Nota</th></tr>${D.map((d,i)=>{const x=f.X[i];return `<tr><td class="ptht">${fmtFecha(d+'T12:00').slice(0,5)} <small>${DIAS[new Date(d+'T12:00').getDay()]}</small></td><td style="letter-spacing:2px">${x.det.join(' ')}</td><td>${x.eP==null?'·':x.man?'✓':'✗'}</td><td>${x.eP==null?'·':x.nE+'/'+(x.nV||'?')+gsFuera(x)}</td><td><b style="color:${col(x.nota)}">${x.libreHorario?'📅 libre (horario)':x.descanso?'😴 descanso':x.nota==null?'—':x.nota.toFixed(1)}</b></td></tr>`}).reverse().join('')}</table></div>
     <p class="desc" style="margin:6px 0 0">✓ a tiempo · ½ fuera de hora · ✗ no se hizo · · aún no toca.</p></div>`}
   if(r==='admin'||r==='local'){try{await generarEstrellas()}catch(e){}}h+=await pintarEstrellas();
   $('gsPanel').innerHTML=h;if($('estDar'))$('estDar').onclick=estOtorgar;
@@ -4233,10 +4237,10 @@ async function generarEstrellas(){if(!(ROL()==='admin'||ROL()==='local'))return 
     for(const t of tiendasAct()){const ad=admDeT(t);if(!ad)continue;const X=dias.map(d=>gsDia(t,d,PT.all,EVs));
       // Semana impecable (solo ejecución y puntualidad, no resultados): 35 reportes del pare sin ninguno faltante y como máximo 1 fuera de hora,
       // y los 7 días evaluación de apertura antes de las 12:00 evaluando a todos sus vendedores.
-      const W=X.filter(gsActivo),desc=X.length-W.length;
+      const libresH=X.filter(x=>x.libreHorario).length,W=X.filter(x=>!x.libreHorario&&(x.conHorario||gsActivo(x))),desc=X.length-libresH-W.length;
       const falt=W.reduce((a,x)=>a+x.det.filter(c=>c==='✗').length,0),tarde=W.reduce((a,x)=>a+x.det.filter(c=>c==='½').length,0);
       const evOk=W.every(x=>x.man&&(x.nV?x.nE>=x.nV:true));
-      for(const[k,ok]of[['impecable',desc<=2&&W.length>=5&&falt===0&&tarde<=1&&evOk]]){if(!ok)continue;const id=`ST-${k}-${slug(t)}-${dias[0]}`;if(todo.some(x=>x.id===id)||BORRADOS.has(id))continue;
+      for(const[k,ok]of[['impecable',desc<=2&&W.length>=Math.min(5,7-libresH)&&falt===0&&tarde<=1&&evOk]]){if(!ok)continue;const id=`ST-${k}-${slug(t)}-${dias[0]}`;if(todo.some(x=>x.id===id)||BORRADOS.has(id))continue;
         await guardarLocal({id,tipo:'estrella',regla:k,motivo:EST_REGLAS[k],tienda:t,pid:ad.pid,nombre:ad.nombre,semana:dias[0],fechaHora:new Date(dias[6]+'T20:00').toISOString(),auto:true,upd:Date.now()});n++}}}
   return n}
 async function pintarEstrellas(){const r=ROL(),sup=r==='admin'||r==='local';const ft=$('gsTienda').value;
@@ -4261,7 +4265,7 @@ async function loadEvHoy(){const r=ROL();if(!['admin','local','director'].includ
   const s=getSes();let T=tiendasAct().filter(t=>!esBodegaN(t));if(r==='director'&&s&&Array.isArray(s.tiendas)&&s.tiendas.length)T=T.filter(t=>s.tiendas.includes(t));
   await ptCargarTodo();await hrCargar();const E=(await idbAll()).filter(e=>e.tipo==='colaborador'&&!estaBorrado(e)&&diaLocal(e.fechaHora)===dia);const ahora=new Date(),hN=ahora.getHours()+ahora.getMinutes()/60;
   let ok=0,ven=0;
-  const filas=T.map(t=>{const L=E.filter(e=>e.tienda===t).sort((a,b)=>a.fechaHora.localeCompare(b.fechaHora));const man=L.filter(e=>new Date(e.fechaHora).getHours()<EH_MANANA),tar=L.filter(e=>new Date(e.fechaHora).getHours()>=EH_MANANA);
+  const filas=T.map(t=>{if(gsAdmLibre(t,dia).libre)return `<tr data-eht="${esc(t)}"><td class="ptht">${esc(t)}<small>📅 administrador libre (horario)</small></td><td class="pthfut">—</td><td class="pthfut">—</td><td class="pthfut">—</td><td>—</td></tr>`;const L=E.filter(e=>e.tienda===t).sort((a,b)=>a.fechaHora.localeCompare(b.fechaHora));const man=L.filter(e=>new Date(e.fechaHora).getHours()<EH_MANANA),tar=L.filter(e=>new Date(e.fechaHora).getHours()>=EH_MANANA);
     const Q=gsEsperados(t,dia,PT.all.find(e=>e.id==='PT-'+slug(t)+'-'+dia)),nV=Q.n,nE=new Set(L.map(e=>(e.nombres+' '+e.apellidos).trim().toUpperCase())).size;
     const vencM=!hoy||hN>=11;if(vencM){ven++;if(man.length)ok++}
     const hh=e=>{const d=new Date(e.fechaHora);return pad(d.getHours())+':'+pad(d.getMinutes())};
@@ -4325,30 +4329,60 @@ $('btnShare').onclick=()=>currentDoc&&compartirArchivo(nombreBase(currentDoc)+'.
 // La administradora arma el horario; la app solo calcula horas y marca las alertas. No genera horarios.
 const HR_DIAS=['Domingo','Lunes','Martes','Miércoles','Jueves','Viernes','Sábado'];
 const HR_FUERA=/ambato|9 de octubre/i,HR_MALL=/scala|san luis|quicentro|cci/i;
-let HR={all:[],tienda:'',mes:'2027-01',sem:'',abiertos:new Set(),cfgAbierta:false,reu:{}};
+let HR={all:[],tienda:'',mes:'2026-12',sem:'',abiertos:new Set(),cfgAbierta:false,reu:{}};
 const hrTiendas=()=>{const r=ROL(),s=getSes();let T=tiendasAct();if(r==='responsable')T=misTiendas();else if(r==='director'&&s&&Array.isArray(s.tiendas)&&s.tiendas.length)T=T.filter(t=>s.tiendas.includes(t));return T.filter(t=>!HR_FUERA.test(t))};
-const hrEdita=t=>esAdmin()||(ROL()==='responsable'&&misTiendas().includes(t));
+const hrEdita=t=>esAdmin();const hrSolicita=t=>esAdmin()||(ROL()==='responsable'&&misTiendas().includes(t));const hrIdSol=t=>'HORSOL-'+hrSlug(t);const hrPermC=(c,pid,sem,i)=>{const f=hrMas(sem,i);return(c.perm||[]).some(x=>x.pid===pid&&f>=x.d0&&f<=(x.d1||x.d0))};// solo el administrador general arma los horarios; las demás personas los ven
 const hrSlug=t=>String(t).normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-');
 const hrIdCfg=t=>'HORCFG-'+hrSlug(t),hrIdSem=(t,s)=>'HOR-'+hrSlug(t)+'-'+s;
 const hrRec=id=>HR.all.find(e=>e.id===id);
 const hrISO=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
 const hrMas=(iso,n)=>{const d=new Date(iso+'T12:00');d.setDate(d.getDate()+n);return hrISO(d)};
 const hrCorta=iso=>iso.slice(8)+'/'+iso.slice(5,7);
-// Arranque (solo esta vez): hasta el 31/12/2026 vale el horario de diciembre ya publicado y el 01/01/2027 no trabaja nadie
-const HR_INICIO='2027-01-01',HR_CERRADO=['2027-01-01'];
+// Fechas especiales: el módulo arranca el domingo 13/12/2026; el 25/12 (beneficio) y el 01/01 la tienda no abre;
+// del 18 al 24/12 todos trabajan de apertura a cierre y sus libres quedan marcados «libre a pagar»
+const HR_INICIO='2026-12-13',HR_CERRADO=['2027-01-01'],HR_PICO=['2026-12-18','2026-12-24'],HR_REGALO=['2026-12-25'];// 25/12: libre extra solo para administradoras (la tienda abre)
 const hrNoVale=(sem,i)=>{const f=hrMas(sem,i);return f<HR_INICIO?'dic':HR_CERRADO.includes(f)?'cer':''};
-const hrParcial=sem=>[0,1,2,3,4,5,6].some(i=>hrNoVale(sem,i));
+const hrPico=(sem,i)=>{const f=hrMas(sem,i);return f>=HR_PICO[0]&&f<=HR_PICO[1]};
+const hrRegalo=(sem,i)=>HR_REGALO.includes(hrMas(sem,i));
+const hrVerPago=()=>esAdmin();// los libres a pagar son control interno: solo los ve el administrador general
+const HR_ADM_CIERRE='2026-12-31';// hasta esta fecha las administradoras siempre hacen cierre (norma de diciembre; en enero se revisa)
+const hrAdmCierra=(sem,i)=>hrMas(sem,i)<=HR_ADM_CIERRE;
+const hrAntes=sem=>[0,1,2,3,4,5,6].some(i=>hrNoVale(sem,i)==='dic');
+const hrParcial=sem=>hrAntes(sem)||[0,1,2,3,4,5,6].some(i=>hrNoVale(sem,i)||hrPico(sem,i));// semana especial: no se controlan las 40 h
+const hrCerTxt=(sem,i)=>'CERRADO · no trabaja nadie';
+function hrAvisosSem(sem){const L=[];for(let i=0;i<7;i++){if(hrNoVale(sem,i)==='cer')L.push(`${HR_DIAS[i]} ${hrCorta(hrMas(sem,i))}: la tienda no abre.`);if(hrRegalo(sem,i))L.push(`${HR_DIAS[i]} ${hrCorta(hrMas(sem,i))}: 🎁 libre de beneficio para las administradoras (no cuenta entre sus 2 libres); la tienda abre.`)}
+  if([0,1,2,3,4,5,6].some(i=>hrPico(sem,i)))L.push(hrVerPago()?'Del 18 al 24/12 todos trabajan de apertura a cierre. Los libres de esta semana se asignaron igual y están marcados 💵 «libre a pagar» (en el horario que ven las tiendas figuran como día de trabajo). Las 40 h no se controlan.':'Del 18 al 24/12 todos trabajan de apertura a cierre.');
+  return L}
+const hrAvisosMes=mes=>mes==='2026-12'?['Se habilita desde el domingo 13 de diciembre.','Del 18 al 24 de diciembre todos trabajan de apertura a cierre; los libres de esas semanas quedan registrados 💵 «libre a pagar» (solo usted los ve).','El 25 de diciembre es libre 🎁 solo para las administradoras (beneficio; en Feria Saldos solo Josselyn); la tienda abre con su personal.']:mes==='2027-01'?['El viernes 1 de enero la tienda no abre.']:[];
 // Semanas de domingo a sábado cuyo sábado cae en el mes
-function hrSemanas(mes){const d=new Date(mes+'-01T12:00');d.setDate(d.getDate()+(6-d.getDay()));const L=[];while(hrISO(d).startsWith(mes)){L.push(hrMas(hrISO(d),-6));d.setDate(d.getDate()+7)}return L}
+function hrSemanas(mes){const d=new Date(mes+'-01T12:00');d.setDate(d.getDate()+(6-d.getDay()));const L=[];while(hrISO(d).startsWith(mes)){const sm=hrMas(hrISO(d),-6);if(hrMas(sm,6)>=HR_INICIO)L.push(sm);d.setDate(d.getDate()+7)}return L}
 const hrMin=h=>{const m=/^(\d{1,2}):(\d{2})/.exec(h||'');return m?+m[1]*60+ +m[2]:null};
 const hrHM=m=>{m=Math.max(0,Math.min(1439,m));return pad(Math.floor(m/60))+':'+pad(m%60)};
 const hrFmtH=m=>{const h=Math.floor(Math.abs(m)/60),r=Math.abs(m)%60;return h+' h'+(r?' '+r+' min':'')};
 const hrTipoDia=i=>i===0?'d':i>=5?'vs':'lj';
-function hrPersonas(t){return activos('personas').filter(x=>['responsable','colaborador','bodega'].includes(perfilDe(x))&&(x.tienda===t||(perfilDe(x)==='responsable'&&Array.isArray(x.tiendas)&&x.tiendas.includes(t)))).map(x=>({pid:x.id,n:nomPer(x)||x.nombres,adm:perfilDe(x)==='responsable'})).sort((a,b)=>(b.adm-a.adm)||a.n.localeCompare(b.n,'es'))}
+// Vacantes: puestos por cubrir (ascensos, nuevos ingresos). Se arma el horario como si ya estuviera la persona; luego se cambia por el nombre real.
+const hrVacantes=t=>((hrRec(hrIdCfg(t))||{}).vac||[]).map(v=>({pid:'VAC-'+v.id,n:v.n,adm:!!v.adm,vac:true,d0:v.d0||'',d1:v.d1||''}));
+// Traslados: una persona puede estar en una tienda solo entre dos fechas (ingreso / salida). Se guardan aparte en el registro HORMOV.
+const hrMovs=()=>((hrRec('HORMOV')||{}).movs)||[];
+const hrNorm=x=>String(x||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9 ]+/g,' ').replace(/\s+/g,' ').trim();
+const hrAu=(p,sem,i)=>{const f=hrMas(sem,i);return!!((p.d0&&f<p.d0)||(p.d1&&f>p.d1))};// la persona todavía no llegó o ya salió de esta tienda ese día
+const hrParcP=(p,sem)=>[0,1,2,3,4,5,6].some(i=>!hrNoVale(sem,i)&&hrAu(p,sem,i));
+const hrPenP=(p,sem,q)=>{const pp=hrParcP(p,sem);return!q.length?(pp?0:1e6):(pp?1e6:0)};
+function hrPersonas(t,sem){const MV=hrMovs();
+  const L=activos('personas').filter(x=>['responsable','colaborador','bodega'].includes(perfilDe(x))).map(x=>{const mv=MV.filter(m=>m.pid===x.id),base={pid:x.id,n:nomPer(x)||x.nombres,adm:perfilDe(x)==='responsable'};
+    if(mv.length){const m=mv.find(m=>m.t===t&&(!sem||((!m.d0||m.d0<=hrMas(sem,6))&&(!m.d1||m.d1>=sem))));return m?Object.assign(base,{d0:m.d0||'',d1:m.d1||''}):null}
+    return(x.tienda===t||(base.adm&&Array.isArray(x.tiendas)&&x.tiendas.includes(t)))?base:null}).filter(Boolean);
+  return L.concat(hrVacantes(t).filter(v=>!sem||((!v.d0||v.d0<=hrMas(sem,6))&&(!v.d1||v.d1>=sem)))).sort((a,b)=>(b.adm-a.adm)||a.n.localeCompare(b.n,'es'))}
 function hrPersona(pid){const x=activos('personas').find(p=>p.id===pid);return x?{pid,n:nomPer(x)||x.nombres,tienda:x.tienda||(x.tiendas||[])[0]||''}:null}
-function hrCfg(t){const g=hrRec(hrIdCfg(t))||{};let apoyo=g.apoyo;
-  if(apoyo===undefined&&/feria saldos/i.test(t)){const m=tiendasAct().find(n=>/mabel/i.test(n));const a=m&&hrPersonas(m).find(p=>p.adm);apoyo=a?a.pid:''}
-  return{mall:g.mall!==undefined?g.mall:HR_MALL.test(t),h:g.h||{lj:['10:00','20:00'],vs:['10:00','21:00'],d:['10:00','19:00']},alm:g.alm!==undefined?g.alm:60,sem:g.sem||40,dia:g.dia||8,cierran:g.cierran||{},apoyo:apoyo||'',seguidos:g.seguidos!==false,domLibre:g.domLibre!==false,ok:!!g.rev}}
+// Horas sugeridas: el personal entra 30 min antes de la apertura pública y sale al cierre público (por confirmar con el administrador general)
+const HR_HORAS_DEF=[[/llano grande/i,{lj:['09:00','17:00'],vs:['09:00','17:00'],d:['09:00','17:00']}],[/6 de dic|mabel|feria saldos/i,{lj:['08:30','18:00'],vs:['08:30','18:00'],d:['08:30','18:00']}],[/col[oó]n/i,{lj:['09:30','20:00'],vs:['09:30','20:00'],d:['09:30','20:00']}],[/scala/i,{lj:['09:30','20:30'],vs:['09:30','21:00'],d:['09:30','20:00']}],[/quicentro/i,{lj:['09:30','20:00'],vs:['09:30','20:00'],d:['09:30','17:00']}],[/san luis/i,{lj:['09:30','21:00'],vs:['09:30','21:00'],d:['09:30','20:00']}],[/cci/i,{lj:['09:00','20:30'],vs:['09:00','21:00'],d:['09:30','20:00']}]];
+const hrHorasDef=t=>{const f=HR_HORAS_DEF.find(([re])=>re.test(t));return JSON.parse(JSON.stringify(f?f[1]:{lj:['10:00','20:00'],vs:['10:00','21:00'],d:['10:00','19:00']}))};
+// Apoyo de cierre: una persona (pid) o «T:Tienda» = quien cierre esa tienda ese día (Feria Saldos está junto a Tienda Mabel, en el patio)
+const hrApoyoStore=c=>{const a=String(c.apoyo||'');return a.startsWith('T:')?a.slice(2):a?((hrPersona(a)||{}).tienda||''):''};
+const hrApoyos=c=>{const a=String(c.apoyo||'');if(!a)return[];if(a.startsWith('T:')){const st=a.slice(2),co=hrCfg(st);return hrPersonas(st).filter(p=>hrCierra(co,p))}const p=hrPersona(a);return p?[p]:[]};
+function hrCfg(t){const g=hrRec(hrIdCfg(t))||{},so=hrRec(hrIdSol(t))||{};let apoyo=g.apoyo;
+  if(/feria saldos/i.test(t)){const m=tiendasAct().find(n=>/mabel/i.test(n));if(m&&(apoyo===undefined||apoyo===''||hrPersonas(m).some(p=>p.pid===apoyo)))apoyo='T:'+m}
+  return{mall:g.mall!==undefined?g.mall:HR_MALL.test(t),h:so.h||g.h||hrHorasDef(t),perm:so.perm||[],hsol:so.hsol||null,alm:g.alm!==undefined?g.alm:60,sem:g.sem||40,dia:g.dia||8,cierran:g.cierran||{},apoyo:apoyo||'',seguidos:g.seguidos!==false,domLibre:g.domLibre!==false,ok:!!g.rev||!!so.h}}
 const hrCierra=(c,p)=>p.adm||!!c.cierran[p.pid];
 const hrSem=(t,s)=>hrRec(hrIdSem(t,s))||{dias:{}};
 // Reunión semanal de administradoras: lunes, o el día que se indique si hay feriado
@@ -4358,39 +4392,44 @@ const hrDia=(w,pid,i)=>w.semana&&hrNoVale(w.semana,i)?null:(w.dias[pid]||[])[i]|
 function hrHoras(x,c){if(!x||x.l)return 0;const a=hrMin(x.e),b=hrMin(x.s);if(a==null||b==null||b<=a)return 0;const d=b-a;return d>360?d-c.alm:d}
 const hrTrabaja=x=>!!(x&&!x.l&&hrMin(x.e)!=null&&hrMin(x.s)!=null&&hrMin(x.s)>hrMin(x.e));
 // Alertas de una semana: [{n:'r'|'a'|'i', t:texto, pid?, d?}]
-function hrAlertas(t,sem){const c=hrCfg(t),P=hrPersonas(t),w=hrSem(t,sem),A=[],add=(n,txt,o)=>A.push(Object.assign({n,t:txt},o||{}));
+function hrAlertas(t,sem){const c=hrCfg(t),P=hrPersonas(t,sem),w=hrSem(t,sem),A=[],add=(n,txt,o)=>A.push(Object.assign({n,t:txt},o||{}));
   if(!P.length){add('a','No hay personas registradas en esta tienda.');return A}
   const parcial=hrParcial(sem);
-  if(parcial)add('i','Semana de arranque: hasta el 31/12 vale el horario de diciembre ya publicado y el 01/01 no trabaja nadie. Las 40 h y los 2 días libres se controlan desde la semana del 03/01.');
-  for(const p of P){let min=0,lib=0,falt=0;
-    for(let i=0;i<7;i++){if(hrNoVale(sem,i))continue;const x=hrDia(w,p.pid,i),o={pid:p.pid},dn=HR_DIAS[i]+' '+hrCorta(hrMas(sem,i));
+  for(const tx of hrAvisosSem(sem))add('i',tx);
+  for(const p of P){let min=0,lib=0,falt=0,eP=0;const LL=[];
+    for(let i=0;i<7;i++){if(hrNoVale(sem,i)||hrAu(p,sem,i))continue;const x=hrDia(w,p.pid,i),o={pid:p.pid},dn=HR_DIAS[i]+' '+hrCorta(hrMas(sem,i));
       if(!x||(!x.l&&(!x.e||!x.s))){falt++;continue}
-      if(x.l){lib++;if(i>=5)add('r',`${p.n}: tiene libre el ${dn}. Viernes y sábado nadie descansa.`,o);if(p.adm&&i===hrReu(sem))add('r',`${p.n}: tiene libre el ${dn}, día de la reunión de administradoras.`,o);continue}
+      if(x.gift)continue;
+      if(x.perm){eP++;continue}
+      if(x.l){lib++;LL.push(i);if(i===6||(i===0&&P.length>3))add('r',`${p.n}: tiene libre el ${dn}. Sábado y domingo nadie descansa.`,o);if(p.adm&&i===hrReu(sem))add('r',`${p.n}: tiene libre el ${dn}, día de la reunión de administradoras.`,o);continue}
+      if(x.pago)LL.push(i);
       if(!hrTrabaja(x)){add('r',`${p.n}: el ${dn} la salida debe ser después de la entrada.`,o);continue}
-      const h=hrHoras(x,c);min+=h;if(h>c.dia*60)add('a',`${p.n}: el ${dn} trabaja ${hrFmtH(h)} (más de ${c.dia} h en el día).`,o)}
-    const tope=c.sem*60;
-    if(parcial){if(falt)add('a',`${p.n}: faltan ${falt} día(s) por llenar.`,{pid:p.pid});continue}
+      if(p.adm&&hrAdmCierra(sem,i)&&!hrPico(sem,i)&&!hrCierraHora(x,c,i))add('a',`${p.n}: el ${dn} no hace cierre. En diciembre la administradora siempre hace cierre.`,o);
+      const h=hrHoras(x,c);min+=h;if(h>c.dia*60&&!hrPico(sem,i)&&!x.sup&&!(P.length>1&&P.filter(y=>{const z=hrDia(w,y.pid,i);return z&&!z.l&&!z.pago}).length===1))add('a',`${p.n}: el ${dn} trabaja ${hrFmtH(h)} (más de ${c.dia} h en el día).`,o)}
+    const tope=Math.max(0,c.sem*60-eP*c.dia*60);
+    if(LL.length===2&&!falt&&Math.abs(LL[0]-LL[1])!==1)add('r',`${p.n}: sus 2 días libres deben ir juntos.`,{pid:p.pid});
+    if(parcial||hrParcP(p,sem)){if(falt)add('a',`${p.n}: faltan ${falt} día(s) por llenar.`,{pid:p.pid});continue}
     if(min>tope)add('r',`${p.n}: ${hrFmtH(min)} en la semana. Se pasa por ${hrFmtH(min-tope)}.`,{pid:p.pid});
     else if(!falt&&min<tope)add('r',`${p.n}: ${hrFmtH(min)} en la semana. Le faltan ${hrFmtH(tope-min)}.`,{pid:p.pid});
     if(lib>2)add('r',`${p.n}: tiene ${lib} días libres (son 2).`,{pid:p.pid});
     else if(!falt&&lib<2)add('r',`${p.n}: tiene ${lib} día(s) libre(s) (son 2).`,{pid:p.pid});
     if(falt)add('a',`${p.n}: faltan ${falt} día(s) por llenar.`,{pid:p.pid})}
   // cobertura de la tienda, día por día
-  const apoyo=c.apoyo&&hrPersona(c.apoyo);
+  const AP=hrApoyos(c),apTienda=hrApoyoStore(c),apoyo=AP.length?{n:AP.map(a=>a.n).join(' o '),tienda:apTienda}:null;
   for(let i=0;i<7;i++){const[ab,ci]=c.h[hrTipoDia(i)],dn=HR_DIAS[i]+' '+hrCorta(hrMas(sem,i)),o={d:i};
-    const X=P.map(p=>({p,x:hrDia(w,p.pid,i)}));if(!X.some(y=>y.x))continue;
+    const X=P.filter(p=>!hrAu(p,sem,i)).map(p=>({p,x:hrDia(w,p.pid,i)}));if(!X.some(y=>y.x))continue;
     const T=X.filter(y=>hrTrabaja(y.x)),completo=X.every(y=>y.x&&(y.x.l||(y.x.e&&y.x.s))),nivel=completo?'r':'a';
     const abre=T.filter(y=>hrMin(y.x.e)<=hrMin(ab)),cierra=T.filter(y=>hrMin(y.x.s)>=hrMin(ci)),resp=cierra.filter(y=>hrCierra(c,y.p));
     if(!T.length)add(nivel,`${dn}: no hay nadie trabajando.`,o);
     else{if(!abre.length)add(nivel,`${dn}: nadie entra para la apertura (${ab}).`,o);
       if(!cierra.length)add(nivel,`${dn}: nadie se queda hasta el cierre (${ci}).`,o)}
     if(!resp.length&&(T.length||apoyo)){
-      if(apoyo){const ws=hrSem(apoyo.tienda,sem),x=hrDia(ws,apoyo.pid,i);
-        if(x&&x.l)add('r',`${dn}: sin responsable de cierre y ${apoyo.n} (apoyo de ${apoyo.tienda}) está libre.`,o);
-        else if(hrTrabaja(x))add('i',`${dn}: el cierre queda a cargo de ${apoyo.n} (apoyo de ${apoyo.tienda}, sale ${x.s}).`,o);
+      if(apoyo){const ws=hrSem(apoyo.tienda,sem),XA=AP.map(a=>({a,x:hrDia(ws,a.pid,i)})),ok=XA.find(y=>hrTrabaja(y.x));
+        if(ok)add('i',`${dn}: el cierre queda a cargo de ${ok.a.n} (${apoyo.tienda}, sale ${ok.x.s}).`,o);
+        else if(XA.every(y=>y.x&&y.x.l))add('r',`${dn}: sin responsable de cierre y nadie de ${apoyo.tienda} puede cerrar (${apoyo.n} libre).`,o);
         else add('a',`${dn}: sin responsable de cierre propio. Falta que ${apoyo.tienda} llene el horario de ${apoyo.n}.`,o)}
-      else add(nivel,`${dn}: sin administradora ni supervisor al cierre (cuadre de caja).`,o)}
-    if(completo&&T.length===1&&P.length>1)add('a',`${dn}: una sola persona en todo el día (${T[0].p.n}).`,o)}
+      else{const sp=cierra.find(y=>y.x.sup||(y.x.k==='T'&&hrMin(y.x.e)<=hrMin(ab)));if(sp)add('i',`${dn}: ${sp.p.n} trabaja de apertura a cierre y queda con el cierre de caja. Falta designar quién cierra en esta tienda.`,o);else add(nivel,`${dn}: sin administradora ni supervisor al cierre (cuadre de caja).`,o)}}
+    if(completo&&T.length===1&&X.length>1)add('r',`${dn}: una sola persona en la tienda (${T[0].p.n}). Siempre debe haber 2.`,o)}
   // si alguien de esta tienda es apoyo de cierre de otra
   for(const ot of hrTiendasTodas().filter(n=>n!==t)){const co=hrCfg(ot),ap=P.find(p=>p.pid===co.apoyo);if(!ap)continue;const wo=hrSem(ot,sem),PO=hrPersonas(ot);
     for(let i=0;i<7;i++){const X=PO.map(p=>({p,x:hrDia(wo,p.pid,i)}));const K=X.filter(y=>hrCierra(co,y.p));if(!K.length||!K.every(y=>y.x))continue;
@@ -4407,73 +4446,82 @@ const hrCierraHora=(x,c,i)=>hrTrabaja(x)&&hrMin(x.s)>=hrMin(c.h[hrTipoDia(i)][1]
 const hrAbreHora=(x,c,i)=>hrTrabaja(x)&&hrMin(x.e)<=hrMin(c.h[hrTipoDia(i)][0]);
 function hrMemoria(t,sem){const c=hrCfg(t),M={};for(const p of hrPersonas(t))M[p.pid]={dia:[0,0,0,0,0,0,0],ab:0,ci:0,ult:null};
   HR.all.filter(e=>e.sub==='sem'&&e.tienda===t&&e.semana<sem).sort((a,b)=>a.semana.localeCompare(b.semana)).slice(-26).forEach(w=>{for(const pid in M){const D=w.dias[pid];if(!D)continue;const L=[];
-    D.forEach((x,i)=>{if(!x||hrNoVale(w.semana,i))return;if(x.l){M[pid].dia[i]++;L.push(i);return}const a=hrAbreHora(x,c,i),z=hrCierraHora(x,c,i);if(a&&!z)M[pid].ab++;if(z&&!a)M[pid].ci++});
+    D.forEach((x,i)=>{if(!x||hrNoVale(w.semana,i))return;if(x.gift)return;if(x.l||x.pago){M[pid].dia[i]++;L.push(i);return}const a=hrAbreHora(x,c,i),z=hrCierraHora(x,c,i);if(a&&!z)M[pid].ab++;if(z&&!a)M[pid].ci++});
     if(w.semana===hrMas(sem,-7))M[pid].ult=L}});
   return M}
 const hrAzar=s=>{let h=2166136261;for(let i=0;i<s.length;i++)h=Math.imul(h^s.charCodeAt(i),16777619);return(h>>>0)/4294967296};
 // Escoge los 2 días libres de cada persona probando todas las combinaciones
-function hrLibres(t,sem){const c=hrCfg(t),P=hrPersonas(t),M=hrMemoria(t,sem),n=P.length;
-  if(hrParcial(sem))return Object.fromEntries(P.map(p=>[p.pid,[]]));
-  const dias=c.domLibre?[0,1,2,3,4]:[1,2,3,4],pares=[];dias.forEach((a,i)=>dias.slice(i+1).forEach(b=>pares.push([a,b])));
-  const minDia=[0,1,2,3,4].map(i=>Math.min(...P.map(p=>M[p.pid].dia[i])));
-  const F0=hrSem(t,sem),reu=hrReu(sem),restric=(p,q)=>{let v=0;const fx=(F0.fij||{})[p.pid]||{};for(const i in fx){const x=(F0.dias[p.pid]||[])[i];if(!x)continue;if(!!x.l!==q.includes(+i))v+=1e6}if(p.adm&&q.includes(reu))v+=5e5;return v};
-  const base=P.map(p=>pares.map(q=>{const m=M[p.pid];let v=hrAzar(sem+p.pid+q.join(''))*2+restric(p,q);
+function hrLibres(t,sem){const c=hrCfg(t),P=hrPersonas(t,sem),M=hrMemoria(t,sem),n=P.length;if(!n)return{};
+  const vacio=Object.fromEntries(P.map(p=>[p.pid,[]]));if(hrAntes(sem))return vacio;
+  const pares=[];for(let a=1;a<=4;a++)if(!hrNoVale(sem,a)&&!hrNoVale(sem,a+1))pares.push([a,a+1]);
+  if(n<=3&&!hrNoVale(sem,0)&&!hrNoVale(sem,1))pares.push([0,1]);// tiendas de 3 o menos: no caben 6 libres en 5 días con 2 personas siempre en tienda → domingo+lunes rotando
+  if(!pares.length)return vacio;pares.push([]);// opción «sin libres» solo para quien llega o sale a mitad de semana
+  const admOff=[0,0,0,0,0,0,0],vistoA=new Set();for(const ot of hrTiendasTodas().filter(x=>x!==t)){const wo=hrSem(ot,sem);for(const p of hrPersonas(ot).filter(p=>p.adm&&!P.some(y=>y.pid===p.pid)))for(let i=0;i<7;i++){const x=hrDia(wo,p.pid,i)||{};if((x.l||x.pago)&&!x.gift&&!vistoA.has(p.pid+'|'+i)){vistoA.add(p.pid+'|'+i);admOff[i]++}}}
+  const minDia=[0,1,2,3,4,5,6].map(i=>Math.min(...P.map(p=>M[p.pid].dia[i])));
+  const PMa=P.map(p=>[0,1,2,3,4,5,6].map(i=>!hrNoVale(sem,i)&&hrPermC(c,p.pid,sem,i)));const F0=hrSem(t,sem),reu=hrReu(sem),restric=(p,q)=>{let v=0;const kp=P.indexOf(p);for(let i=1;i<=5;i++)if(PMa[kp][i]&&!q.includes(i))v+=3e4;const fx=(F0.fij||{})[p.pid]||{};for(const i in fx){const x=(F0.dias[p.pid]||[])[i];if(!x)continue;if(!!x.l!==q.includes(+i))v+=1e6}if(p.adm&&q.includes(reu))v+=5e5;if(p.adm&&!/feria saldos/i.test(t)&&q.some(i=>hrRegalo(sem,i)))v+=5e5;return v};
+  const base=P.map(p=>pares.map(q=>{const m=M[p.pid];let v=hrAzar(sem+p.pid+q.join(''))*2+restric(p,q)+hrPenP(p,sem,q);
     for(const i of q)v+=(m.dia[i]-minDia[i])*(i===0?25:5);
-    if(c.seguidos&&q[1]-q[0]!==1)v+=12;
+    if(p.adm)for(const i of q)v+=admOff[i]*admOff[i]*6;
     if(m.ult&&m.ult.length){if(m.ult.join()===q.join())v+=10;const racha=6-Math.max(...m.ult)+q[0];if(racha>6)v+=(racha-6)*7}
     return v}));
   const cierra=P.map(p=>hrCierra(c,p));
   // apoyo que recibe esta tienda, y tiendas a las que esta tienda apoya
-  const ap=c.apoyo&&hrPersona(c.apoyo),wap=ap?hrSem(ap.tienda,sem):null;
-  const apoyoOk=[0,1,2,3,4,5,6].map(i=>!!ap&&!(hrDia(wap,ap.pid,i)||{}).l);
-  const capOtro=ap?hrPersonas(ap.tienda).filter(p=>p.pid!==ap.pid&&hrCierra(hrCfg(ap.tienda),p)):[];
+  const APL=hrApoyos(c),ap=APL.length?APL[0]:null,wap=APL.length?hrSem(hrApoyoStore(c),sem):null;
+  const apoyoOk=[0,1,2,3,4,5,6].map(i=>APL.some(a=>!(hrDia(wap,a.pid,i)||{}).l));
+  const capOtro=[];
   const debe=[];for(const ot of hrTiendasTodas().filter(x=>x!==t)){const co=hrCfg(ot),k=P.findIndex(p=>p.pid===co.apoyo);if(k<0)continue;const wo=hrSem(ot,sem),K=hrPersonas(ot).filter(p=>hrCierra(co,p));
-    for(let i=0;i<5;i++)if(K.length&&K.every(p=>(hrDia(wo,p.pid,i)||{}).l))debe.push([k,i])}
+    for(let i=1;i<=5;i++)if(K.length&&K.every(p=>(hrDia(wo,p.pid,i)||{}).l))debe.push([k,i])}
   let mejor=null,costo=Infinity;const sel=Array(n).fill(0),total=Math.pow(pares.length,n),muestreo=total>300000;
   for(let it=0;it<(muestreo?200000:total);it++){
     let x=it;for(let j=0;j<n;j++){if(muestreo)sel[j]=Math.floor(hrAzar(sem+it+'-'+j)*pares.length);else{sel[j]=x%pares.length;x=Math.floor(x/pares.length)}}
     let v=0;for(let j=0;j<n;j++)v+=base[j][sel[j]];if(v>=costo)continue;
-    for(let i=0;i<5;i++){let off=0,resp=0,otroOff=false;for(let j=0;j<n;j++){const q=pares[sel[j]];if(q[0]===i||q[1]===i)off++;else if(cierra[j])resp++}
-      const hay=n-off;v+=off*off*40;if(!hay)v+=100000;else if(hay===1&&n>1)v+=900;
+    for(let i=0;i<=6;i++){if(hrNoVale(sem,i))continue;let off=0,resp=0,otroOff=false;let au=0;for(let j=0;j<n;j++){if(hrAu(P[j],sem,i)){au++;continue}const q=pares[sel[j]];if(q[0]===i||q[1]===i||PMa[j][i])off++;else if(P[j].adm&&!/feria saldos/i.test(t)&&hrRegalo(sem,i))off++;else if(cierra[j])resp++}
+      const hay=n-au-off;v+=off*off*40;if(n-au<1)continue;if(!hay)v+=100000;else if(hay===1&&n-au>1)v+=50000;
       if(!resp){if(!apoyoOk[i])v+=20000;else{v+=30;if(capOtro.some(p=>(hrDia(wap,p.pid,i)||{}).l))v+=300}}}
     for(const[k,i]of debe){const q=pares[sel[k]];if(q[0]===i||q[1]===i)v+=20000}
     if(v<costo){costo=v;mejor=sel.slice()}}
   const R={};P.forEach((p,j)=>R[p.pid]=pares[mejor[j]]);return R}
 // Con los libres definidos, reparte aperturas y cierres y cuadra las horas de la semana
-function hrArmar(t,sem,libres){const c=hrCfg(t),P=hrPersonas(t),M=hrMemoria(t,sem),dias={};
+function hrArmar(t,sem,libres){const c=hrCfg(t),P=hrPersonas(t,sem),M=hrMemoria(t,sem),dias={};if(!P.length)return dias;
   const parcial=hrParcial(sem),W0=hrSem(t,sem),F=W0.fij||{},celdaFija=(p,i)=>((F[p.pid]||{})[i]&&(W0.dias[p.pid]||[])[i])||null,trabFija=(p,i)=>{const x=celdaFija(p,i);return!!x&&!x.l};
-  const esLibre=(p,i)=>{const x=celdaFija(p,i);return x?!!x.l:(libres[p.pid]||[]).includes(i)};
-  const trabaja=[0,1,2,3,4,5,6].map(i=>hrNoVale(sem,i)?[]:P.filter(p=>!esLibre(p,i)));
+  const regalo=(p,i)=>p.adm&&!/feria saldos/i.test(t)&&hrRegalo(sem,i)&&!hrNoVale(sem,i)&&!celdaFija(p,i)&&!(libres[p.pid]||[]).includes(i);
+  const perm=(p,i)=>!hrNoVale(sem,i)&&!celdaFija(p,i)&&hrPermC(c,p.pid,sem,i),permX=(p,i)=>perm(p,i)&&!(libres[p.pid]||[]).includes(i);
+  const esLibre=(p,i)=>{const x=celdaFija(p,i);return x?!!x.l:(libres[p.pid]||[]).includes(i)||regalo(p,i)||perm(p,i)};
+  const trabaja=[0,1,2,3,4,5,6].map(i=>hrNoVale(sem,i)?[]:hrPico(sem,i)?P.filter(p=>!hrAu(p,sem,i)&&!perm(p,i)):P.filter(p=>!esLibre(p,i)&&!hrAu(p,sem,i)));
   const span=i=>{const[a,z]=c.h[hrTipoDia(i)];return hrMin(z)-hrMin(a)};
   const horas={};for(const p of P){const mis=[0,1,2,3,4,5,6].filter(i=>trabaja[i].includes(p));
     const fijos=mis.filter(i=>trabFija(p,i)),mis2=mis.filter(i=>!fijos.includes(i)),solo=mis2.filter(i=>trabaja[i].length===1&&P.length>1),resto=mis2.filter(i=>!solo.includes(i));
-    horas[p.pid]={};if(parcial){for(const i of mis)horas[p.pid][i]=c.dia*60;continue}let queda=c.sem*60;for(const i of fijos){const h=hrHoras(celdaFija(p,i),c);horas[p.pid][i]=h;queda-=h}for(const i of solo){const h=span(i)-(span(i)>360?c.alm:0);horas[p.pid][i]=h;queda-=h}
+    horas[p.pid]={};if(parcial){for(const i of mis)horas[p.pid][i]=(solo.includes(i)||(trabaja[i].length===1&&P.length>1))&&!hrPico(sem,i)?span(i)-(span(i)>360?c.alm:0):c.dia*60;continue}let queda=Math.max(0,c.sem*60-[0,1,2,3,4,5,6].filter(i=>permX(p,i)).length*c.dia*60);for(const i of fijos){const h=hrHoras(celdaFija(p,i),c);horas[p.pid][i]=h;queda-=h}for(const i of solo){const h=span(i)-(span(i)>360?c.alm:0);horas[p.pid][i]=h;queda-=h}
     resto.forEach((i,k)=>{const h=k===resto.length-1?queda:Math.round(queda/(resto.length-k)/15)*15;horas[p.pid][i]=Math.max(0,h);queda-=h})}
   const forz=[0,1,2,3,4,5,6].map(()=>new Set());
   for(const ot of hrTiendasTodas().filter(x=>x!==t)){const co=hrCfg(ot),ap=P.find(p=>p.pid===co.apoyo);if(!ap)continue;const wo=hrSem(ot,sem),K=hrPersonas(ot).filter(p=>hrCierra(co,p));
     for(let i=0;i<7;i++)if(K.length&&K.every(p=>(hrDia(wo,p.pid,i)||{}).l)){forz[i].add(ap.pid);const otro=trabaja[i].find(p=>p.pid!==ap.pid&&hrCierra(c,p));if(otro)forz[i].add(otro.pid)}}
-  for(const p of P)dias[p.pid]=Array(7).fill(null).map((_,i)=>{const x=celdaFija(p,i);return x?JSON.parse(JSON.stringify(x)):esLibre(p,i)?{l:1}:null});
+  for(const p of P)dias[p.pid]=Array(7).fill(null).map((_,i)=>{if(hrAu(p,sem,i))return null;const x=celdaFija(p,i);return x?JSON.parse(JSON.stringify(x)):regalo(p,i)?{l:1,gift:1}:permX(p,i)?{l:1,perm:1}:esLibre(p,i)?{l:1}:null});
   const cuenta={};for(const p of P)cuenta[p.pid]=M[p.pid].ci-M[p.pid].ab;
   for(let i=0;i<7;i++){const W=trabaja[i],[ab,ci]=c.h[hrTipoDia(i)];if(!W.length)continue;
-    const fixd=W.filter(p=>trabFija(p,i)),W2=W.filter(p=>!trabFija(p,i));if(!W2.length)continue;
-    const fa=fixd.some(p=>hrAbreHora(dias[p.pid][i],c,i)),fcs=fixd.filter(p=>hrCierraHora(dias[p.pid][i],c,i)),fk=fcs.some(p=>hrCierra(c,p)),needA=!fa,needC=!fk;
+    if(hrPico(sem,i)){for(const p of P){if(hrAu(p,sem,i))continue;const f=celdaFija(p,i);if(f&&!f.l)continue;if(perm(p,i)){dias[p.pid][i]=permX(p,i)?{l:1,perm:1}:{l:1};continue}dias[p.pid][i]=Object.assign({e:ab,s:ci,k:'T'},esLibre(p,i)?{pago:1}:{})}continue}
+    const fixd=W.filter(p=>trabFija(p,i));let W2=W.filter(p=>!trabFija(p,i));if(!W2.length)continue;
+    let fa=fixd.some(p=>hrAbreHora(dias[p.pid][i],c,i)),fcs=fixd.filter(p=>hrCierraHora(dias[p.pid][i],c,i)),fk=fcs.some(p=>hrCierra(c,p)),needA=!fa,needC=!fk;
+    // sin nadie autorizado a cerrar caja ese día (falta designar a alguien): una persona trabaja de apertura a cierre y queda como cierre provisional
+    if(needC&&!c.apoyo&&!W.some(p=>hrCierra(c,p))){const s0=W2.slice().sort((a,b)=>(cuenta[a.pid]-cuenta[b.pid])||(hrAzar(sem+i+a.pid)-hrAzar(sem+i+b.pid)))[0];if(s0){dias[s0.pid][i]={e:ab,s:ci,k:'T',sup:1};W2=W2.filter(p=>p!==s0);needA=false;needC=false;cuenta[s0.pid]+=0}if(!W2.length)continue}
     const largo=p=>{const h=horas[p.pid][i];return h+(h>360?c.alm:0)};
     const pon=(p,k)=>{const L=largo(p);let e=hrMin(ab),s=e+L;if(k==='C'){s=hrMin(ci);e=s-L;if(e<hrMin(ab)){e=hrMin(ab);s=e+L}}dias[p.pid][i]={e:hrHM(e),s:hrHM(s),k}};
     if(W2.length===1){pon(W2[0],needA&&needC?'T':needC?'C':'A');continue}
     if(W2.every(p=>largo(p)>=span(i))){W2.forEach(p=>pon(p,'T'));continue}
-    const orden=W2.slice().sort((a,b)=>(forz[i].has(b.pid)-forz[i].has(a.pid))||(cuenta[a.pid]-cuenta[b.pid])||(hrAzar(sem+i+a.pid)-hrAzar(sem+i+b.pid)));
+    const AC=p=>p.adm&&hrAdmCierra(sem,i),nAC=W2.filter(AC).length;
+    const orden=W2.slice().sort((a,b)=>(AC(b)-AC(a))||(forz[i].has(b.pid)-forz[i].has(a.pid))||(cuenta[a.pid]-cuenta[b.pid])||(hrAzar(sem+i+a.pid)-hrAzar(sem+i+b.pid)));
     const fz=W2.filter(p=>forz[i].has(p.pid)).length;
-    const nC=Math.max(0,Math.min(W2.length-(needA?1:0),Math.max(needC?1:0,Math.ceil(W.length/2)-fcs.length,fz)));const C=orden.slice(0,nC);
+    const nC=Math.max(0,Math.min(W2.length-(needA?1:0),Math.max(needC?1:0,Math.ceil(W.length/2)-fcs.length,fz,nAC)));const C=orden.slice(0,nC);
     if(needC&&C.length&&!C.some(p=>hrCierra(c,p))){const r=orden.find(p=>hrCierra(c,p));if(r){let k=C.length-1;while(k>0&&forz[i].has(C[k].pid))k--;C[k]=r}}
     for(const p of W2){const z=C.includes(p);pon(p,z?'C':'A');cuenta[p.pid]+=z?1:-1}}
   return dias}
 async function hrEscribir(t,sem,dias){const id=hrIdSem(t,sem),prev=hrRec(id),r=prev?JSON.parse(JSON.stringify(prev)):{id,tipo:'horario',sub:'sem',tienda:t,semana:sem,fechaHora:new Date(sem+'T12:00').toISOString()};
-  r.dias=dias;r.nombres={};for(const p of hrPersonas(t))r.nombres[p.pid]=p.n;r.auto=true;r.reu=hrReu(sem);if(Object.values(r.fij||{}).some(o=>Object.keys(o).length))r.man=true;else delete r.man;r.upd=Date.now();r.por=(getSes()||{}).nombre||getEvaluador()||'';
+  r.dias=dias;r.nombres={};for(const p of hrPersonas(t,sem))r.nombres[p.pid]=p.n;r.auto=true;r.reu=hrReu(sem);if(Object.values(r.fij||{}).some(o=>Object.keys(o).length))r.man=true;else delete r.man;r.upd=Date.now();r.por=(getSes()||{}).nombre||getEvaluador()||'';
   const k=HR.all.findIndex(e=>e.id===id);if(k<0)HR.all.push(r);else HR.all[k]=r;await guardarLocal(r)}
-const hrLibresDe=(t,sem)=>{const w=hrSem(t,sem),R={};for(const p of hrPersonas(t))R[p.pid]=[0,1,2,3,4,5,6].filter(i=>(hrDia(w,p.pid,i)||{}).l);return R};
+const hrLibresDe=(t,sem)=>{const w=hrSem(t,sem),R={};for(const p of hrPersonas(t))R[p.pid]=[0,1,2,3,4,5,6].filter(i=>{const x=hrDia(w,p.pid,i)||{};return(x.l&&!x.perm)||x.pago});return R};
 // Genera las semanas pedidas. Las tiendas unidas por un apoyo de cierre se cuadran juntas.
 async function hrGenerar(t,semanas,conservar){
-  const apoyoDe=x=>{const c=hrCfg(x),a=c.apoyo&&hrPersona(c.apoyo);return a&&a.tienda!==x?a.tienda:''};
+  const apoyoDe=x=>{const a=hrApoyoStore(hrCfg(x));return a&&a!==x?a:''};
   const base=apoyoDe(t),dep=hrTiendasTodas().filter(x=>x!==t&&apoyoDe(x)===t&&hrEdita(x)&&hrCfg(x).ok),conBase=base&&hrEdita(base)&&hrCfg(base).ok,hechas=new Set([t]);
   for(const sem of semanas){
     const vacia=x=>!Object.keys(hrSem(x,sem).dias).length;
@@ -4487,6 +4535,15 @@ async function hrGenerar(t,semanas,conservar){
     if(conBase){const w=hrSem(base,sem);if(w.auto&&!w.man){await hrEscribir(base,sem,hrArmar(base,sem,hrLibresDe(base,sem)));hechas.add(base)}}
   }
   return[...hechas]}
+async function hrGenerarTodas(semanas){const T=hrTiendasTodas().filter(t=>hrPersonas(t).length),ok=T.filter(t=>hrCfg(t).ok),faltan=T.filter(t=>!hrCfg(t).ok);
+  for(const s of semanas)for(const t of ok){const w=hrRec(hrIdSem(t,s));if(w){w.dias={};w.fij={}}}
+  const hechas=new Set();for(const t of ok){if(hechas.has(t))continue;(await hrGenerar(t,semanas)).forEach(x=>hechas.add(x))}
+  return{hechas:[...hechas],faltan}}
+async function hrBotonTodas(semanas){const T=hrTiendasTodas().filter(t=>hrPersonas(t).length),faltan=T.filter(t=>!hrCfg(t).ok),rs=semanas.map(hrReu),igual=rs.every(x=>x===rs[0]);
+  if(faltan.length===T.length){toast('Primero guarde las reglas (horas de entrada y salida) de las tiendas',5000);return}
+  if(!confirm(`Se generará el horario de ${hrNomMes(HR.mes)} para ${T.length-faltan.length} tienda(s) a la vez, cuidando que no coincidan los libres de las administradoras.${faltan.length?'\n\nSin generar (faltan guardar sus reglas): '+faltan.join(', ')+'.':''}\n\n👥 Reunión de administradoras: ${igual?'todas las semanas el '+HR_DIAS[rs[0]].toUpperCase():'varía por semana (revise el bloque Reunión)'}.\nLo que ya estaba generado se reemplaza, incluidos los cambios a mano. ¿Seguir?`))return;
+  toast('Generando todas las tiendas…',9000);await new Promise(r=>setTimeout(r,60));
+  const R=await hrGenerarTodas(semanas);hrPintar();toast(`✨ Horario generado en ${R.hechas.length} tienda(s)`+(R.faltan.length?`. Faltan reglas en: ${R.faltan.join(', ')}`:''),7000)}
 const hrNomMes=m=>['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'][+m.slice(5)-1]+' '+m.slice(0,4);
 async function hrCambioMano(pid,i,v,mod){const t=HR.tienda,sem=HR.sem;
   await hrGuardarSem(r=>{r.dias[pid]=r.dias[pid]||Array(7).fill(null);if(mod){const x=r.dias[pid][i];if(x)mod(x)}else r.dias[pid][i]=v;
@@ -4501,12 +4558,36 @@ async function hrBoton(semanas,que,yaConfirmado){const t=HR.tienda,c=hrCfg(t);
   if(!hrPersonas(t).length){toast('Primero registre a las personas de la tienda');return}
   if(!c.ok){HR.cfgAbierta=true;hrPintar();toast('Primero revise las reglas de la tienda y toque "Guardar reglas"',5000);$('hrCfgW').scrollIntoView();return}
   if(!yaConfirmado&&semanas.some(s=>hrRec(hrIdSem(t,s)))&&!confirm(`${que} ya tiene horario. ¿Generarlo de nuevo? Se reemplazan los cambios hechos a mano (también en las tiendas que dependen de su apoyo de cierre).`))return;
-  const sv=semanas.filter(s=>!hrParcial(s)),rs=sv.map(hrReu),igual=rs.every(x=>x===rs[0]);
+  const sv=semanas.slice(),rs=sv.map(hrReu),igual=rs.every(x=>x===rs[0]);
   if(sv.length&&!confirm(`👥 Reunión de administradoras: ${igual?(sv.length>1?'todas las semanas el ':'esta semana el ')+HR_DIAS[rs[0]].toUpperCase():'\n'+sv.map((s,k)=>'• semana del '+hrCorta(s)+': '+HR_DIAS[rs[k]]).join('\n')}.\n\nLas administradoras no descansan ese día. ¿Es correcto?\nSi hay un feriado, toque Cancelar y cámbielo en "Reunión de administradoras".`)){if($('hrReuW'))$('hrReuW').scrollIntoView();return}
   toast('Generando…',8000);await new Promise(r=>setTimeout(r,60));
   const hechas=await hrGenerar(t,semanas);hrPintar();toast('✨ Horario generado: '+hechas.join(' y '),5000)}
 // Resumen de equidad del mes
-function hrEquidad(t,mes){const c=hrCfg(t),S=hrSemanas(mes);return `<table class="rk"><tr><th>Persona</th><th class="r">Domingos libres</th><th class="r">Aperturas</th><th class="r">Cierres</th></tr>${hrPersonas(t).map(p=>{let d=0,a=0,z=0;S.forEach(s=>{const w=hrSem(t,s);for(let i=0;i<7;i++){const x=hrDia(w,p.pid,i);if(!x)continue;if(x.l){if(i===0)d++;continue}const A=hrAbreHora(x,c,i),Z=hrCierraHora(x,c,i);if(A&&!Z)a++;if(Z&&!A)z++}});return `<tr><td>${esc(p.n)}</td><td class="r">${d}</td><td class="r">${a}</td><td class="r">${z}</td></tr>`}).join('')}</table>`}
+function hrEquidad(t,mes){const c=hrCfg(t),S=hrSemanas(mes);return `<table class="rk"><tr><th>Persona</th><th class="r">💵 Libres a pagar</th><th class="r">Aperturas</th><th class="r">Cierres</th></tr>${hrPersonas(t).map(p=>{let d=0,a=0,z=0;S.forEach(s=>{const w=hrSem(t,s);for(let i=0;i<7;i++){const x=hrDia(w,p.pid,i);if(!x)continue;if(x.l)continue;if(x.pago)d++;const A=hrAbreHora(x,c,i),Z=hrCierraHora(x,c,i);if(A&&!Z)a++;if(Z&&!A)z++}});return `<tr><td>${esc(p.n)}</td><td class="r">${d}</td><td class="r">${a}</td><td class="r">${z}</td></tr>`}).join('')}</table>${hrPagosLista(t,S)}`}
+function hrPagosLista(t,S){if(!hrVerPago())return'';const L=hrPersonas(t).map(p=>{const f=[];S.forEach(s=>{const w=hrSem(t,s);for(let i=0;i<7;i++){const x=hrDia(w,p.pid,i);if(x&&x.pago)f.push(hrCorta(hrMas(s,i)))}});return f.length?`<tr><td>${esc(p.n)}</td><td>${f.join(', ')}</td></tr>`:''}).join('');return L?`<p class="desc" style="margin:10px 0 4px"><b>💵 Libres a pagar (control interno, trabajan ese día)</b></p><table class="rk">${L}</table>`:''}
+
+// ---- Traslados: se pegan líneas «Nombre | Tienda | desde | hasta | CIERRA» ----
+const hrGuardarCfgT=(t,fn)=>{const c=hrCfg(t);return hrGuardar(hrIdCfg(t),{sub:'cfg',tienda:t,fechaHora:new Date().toISOString()},r=>{for(const k of ['mall','h','alm','sem','dia','cierran','apoyo','seguidos','domLibre','rev','vac'])if(r[k]===undefined&&c[k]!==undefined)r[k]=JSON.parse(JSON.stringify(c[k]));fn(r)})};
+async function hrImportarPlan(){const tx=($('hrMovTx')||{}).value||'';if(!tx.trim()){toast('Pegue primero la lista de traslados');return}
+  const tiendas=hrTiendasTodas(),pers=activos('personas'),movs=[],crea={},cierra=[],nf=[],avisos=[];
+  const tn=x=>{const k=hrNorm(x);return tiendas.find(t=>hrNorm(t)===k)||tiendas.find(t=>hrNorm(t).includes(k)||k.includes(hrNorm(t)))};
+  for(const ln of tx.split(/\n+/).map(x=>x.trim()).filter(Boolean)){const[a,b,d0,d1,rol]=ln.split('|').map(x=>x.trim());if(!a||!b)continue;
+    const fuera=/^(fuera|sale|vacaciones)$/i.test(b),t=fuera?'':tn(b);if(!fuera&&!t){nf.push(ln+'  → no encontré esa tienda');continue}
+    const vac=/^vacante/i.test(a),k=/admin/i.test(a)?'adm':/super/i.test(a)?'sup':'ven';
+    if(vac){(crea[t]=crea[t]||[]).push({n:a.replace(/^vacante\s*/i,'')?('Vacante '+a.replace(/^vacante\s*/i,'')):'Vacante',k,d0:d0||'',d1:d1||''});continue}
+    const tok=hrNorm(a).split(' ').filter(Boolean),x=pers.filter(p=>{const z=hrNorm((p.apellidos||'')+' '+(p.nombres||''));return tok.every(w=>z.includes(w))});
+    if(x.length===1){movs.push({pid:x[0].id,n:a,t,d0:d0||'',d1:d1||''});if(t&&/cierra/i.test(rol||''))cierra.push([t,x[0].id])}
+    else if(!x.length&&t){const kk=/cierra/i.test(rol||'')?'sup':'ven';(crea[t]=crea[t]||[]).push({n:a,k:kk,d0:d0||'',d1:d1||'',reg:1,cierra:/cierra/i.test(rol||'')});avisos.push(a)}
+    else if(!x.length){/* salida de alguien que no está registrado: no hace falta */}
+    else nf.push(ln+'  → hay más de una persona con ese nombre')}
+  if(nf.length){alert('No pude cargar estas líneas:\n\n'+nf.join('\n')+'\n\nCorríjalas y vuelva a pegar la lista.');return}
+  toast('Cargando traslados…',6000);
+  await hrGuardar('HORMOV',{sub:'mov',fechaHora:new Date().toISOString()},r=>{r.movs=movs});
+  for(const t of tiendas){const nuevos=crea[t]||[],tc=cierra.filter(z=>z[0]===t);
+    await hrGuardarCfgT(t,r=>{r.vac=(r.vac||[]).filter(v=>!v.plan);nuevos.forEach((v,j)=>{const id='p'+hrSlug(v.n)+j+Date.now().toString(36).slice(-3);r.vac.push({id,k:v.k,adm:v.k==='adm',n:v.n,d0:v.d0,d1:v.d1,plan:1,reg:v.reg||0});if(v.k==='sup'||v.cierra){r.cierran=r.cierran||{};r.cierran['VAC-'+id]=true}});
+      r.cierran=r.cierran||{};tc.forEach(z=>r.cierran[z[1]]=true);r.rev=true})}
+  HR.cfgAbierta=false;hrPintar();
+  toast(`✓ ${movs.length} traslados y ${Object.values(crea).reduce((n,l)=>n+l.length,0)} vacantes cargados`+(avisos.length?'. Sin registrar en personal (quedan como vacante con su nombre): '+[...new Set(avisos)].join(', '):''),9000)}
 async function hrCargar(){HR.all=(await idbAll()).filter(e=>e.tipo==='horario'&&!estaBorrado(e))}
 async function hrAsegurarTiendas(){if(ROL()!=='admin'||!activos('tiendas').length)return;let c=false;
   for(const[id,nombre,re]of[['t-bomboli','Bombolí',/bombol/i],['t-feria-saldos','Feria Saldos',/feria saldos/i]])
@@ -4518,7 +4599,8 @@ async function abrirHor(){await hrAsegurarTiendas();await hrCargar();const T=hrT
 async function hrGuardar(id,base,cambio){const prev=hrRec(id);const r=prev?JSON.parse(JSON.stringify(prev)):Object.assign({id,tipo:'horario'},base);
   cambio(r);r.upd=Date.now();r.por=(getSes()||{}).nombre||getEvaluador()||'';const k=HR.all.findIndex(e=>e.id===id);if(k<0)HR.all.push(r);else HR.all[k]=r;hrPintar();await guardarLocal(r)}
 const hrGuardarSem=fn=>hrGuardar(hrIdSem(HR.tienda,HR.sem),{sub:'sem',tienda:HR.tienda,semana:HR.sem,fechaHora:new Date(HR.sem+'T12:00').toISOString(),dias:{},nombres:{}},r=>{fn(r);r.man=true;for(const p of hrPersonas(r.tienda))r.nombres[p.pid]=p.n});
-const hrGuardarCfg=fn=>{const c=hrCfg(HR.tienda);return hrGuardar(hrIdCfg(HR.tienda),{sub:'cfg',tienda:HR.tienda,fechaHora:new Date().toISOString()},r=>{for(const k of ['mall','h','alm','sem','dia','cierran','apoyo','seguidos','domLibre','rev'])if(r[k]===undefined&&c[k]!==undefined)r[k]=JSON.parse(JSON.stringify(c[k]));fn(r)})};
+const hrGuardarSol=fn=>{const t=HR.tienda;return hrGuardar(hrIdSol(t),{sub:'sol',tienda:t,fechaHora:new Date().toISOString()},fn)};
+const hrGuardarCfg=fn=>{const c=hrCfg(HR.tienda);return hrGuardar(hrIdCfg(HR.tienda),{sub:'cfg',tienda:HR.tienda,fechaHora:new Date().toISOString()},r=>{for(const k of ['mall','h','alm','sem','dia','cierran','apoyo','seguidos','domLibre','rev','vac'])if(r[k]===undefined&&c[k]!==undefined)r[k]=JSON.parse(JSON.stringify(c[k]));fn(r)})};
 // Turno rápido: solo rellena las horas; se pueden cambiar a mano
 function hrTurno(k,i,c){const[ab,ci]=c.h[hrTipoDia(i)],j=c.dia*60,largo=j+(j>360?c.alm:0);
   if(k==='L')return{l:1};if(k==='A')return{k,e:ab,s:hrHM(Math.min(hrMin(ci),hrMin(ab)+largo))};
@@ -4526,11 +4608,11 @@ function hrTurno(k,i,c){const[ab,ci]=c.h[hrTipoDia(i)],j=c.dia*60,largo=j+(j>360
 function hrClave(x,i,c){if(!x)return'';if(x.l)return'L';if(x.k)return x.k;if(!x.o)for(const k of ['A','C','T']){const y=hrTurno(k,i,c);if(y.e===x.e&&y.s===x.s)return k}return'O'}
 const hrPill=(A)=>{const r=A.filter(a=>a.n==='r').length,a=A.filter(a=>a.n==='a').length;return r?`<span class="hrp r">${r} ⛔</span>`:a?`<span class="hrp a">${a} ⚠️</span>`:'<span class="hrp ok">✓</span>'};
 const hrListaA=A=>['r','a','i'].flatMap(n=>A.filter(a=>a.n===n)).map(a=>`<div class="hral ${a.n}">${a.n==='r'?'⛔':a.n==='a'?'⚠️':'ℹ️'} ${esc(a.t)}</div>`).join('');
-function hrCuadro(t,sem){const c=hrCfg(t),P=hrPersonas(t),w=hrSem(t,sem);
-  return `<div class="hrscroll"><table class="hrt" ${hrParcial(sem)?'style="min-width:0"':''}><tr><th>Persona</th>${HR_DIAS.map((d,i)=>hrNoVale(sem,i)==='dic'?'':`<th>${d.slice(0,3)}${i===hrReu(sem)?' 👥':''}<br>${hrCorta(hrMas(sem,i))}</th>`).join('')}<th>Horas</th></tr>${P.map(p=>{let m=0;const f=HR_DIAS.map((_,i)=>{const x=hrDia(w,p.pid,i),nv=hrNoVale(sem,i);m+=hrHoras(x,c);return nv?(nv==='cer'?'<td class="x">CERRADO</td>':''):!x?'<td class="v">—</td>':x.l?`<td class="l">LIBRE${hrFijo(t,sem,p.pid,i)?' 📌':''}</td>`:`<td class="${x.k||''}">${esc(x.e||'?')}<br>${esc(x.s||'?')}${hrFijo(t,sem,p.pid,i)?' 📌':''}${x.k?`<br><small>${{A:'Apertura',C:'Cierre',T:'Todo el día'}[x.k]}</small>`:''}</td>`}).join('');return `<tr><td class="n">${esc(p.n)}${hrCierra(c,p)?' 🔑':''}</td>${f}<td><b style="color:${hrParcial(sem)?'inherit':m>c.sem*60?'#d64545':m===c.sem*60?'#1f9d55':'#c2410c'}">${hrFmtH(m)}</b></td></tr>`}).join('')}</table></div>`}
+function hrCuadro(t,sem){const c=hrCfg(t),P=hrPersonas(t,sem),w=hrSem(t,sem);
+  return `<div class="hrscroll"><table class="hrt" ${hrAntes(sem)?'style="min-width:0"':''}><tr><th>Persona</th>${HR_DIAS.map((d,i)=>hrNoVale(sem,i)==='dic'?'':`<th>${d.slice(0,3)}${i===hrReu(sem)?' 👥':''}<br>${hrCorta(hrMas(sem,i))}</th>`).join('')}<th>Horas</th></tr>${P.map(p=>{let m=0;const f=HR_DIAS.map((_,i)=>{const x=hrDia(w,p.pid,i),nv=hrNoVale(sem,i);m+=hrHoras(x,c);return nv?(nv==='cer'?'<td class="x">CERRADO</td>':''):!x?'<td class="v">—</td>':x.l?`<td class="l">${x.gift?'🎁 LIBRE':x.perm?'LIBRE (permiso)':'LIBRE'}${hrFijo(t,sem,p.pid,i)?' 📌':''}</td>`:`<td class="${x.pago&&hrVerPago()?'p':x.k||''}">${esc(x.e||'?')}<br>${esc(x.s||'?')}${hrFijo(t,sem,p.pid,i)?' 📌':''}${x.pago&&hrVerPago()?'<br><small>💵 libre a pagar</small>':x.k?`<br><small>${{A:'Apertura',C:'Cierre',T:'Todo el día'}[x.k]}</small>`:''}</td>`}).join('');return `<tr><td class="n">${esc(p.n)}${hrCierra(c,p)?' 🔑':''}</td>${f}<td><b style="color:${hrParcial(sem)?'inherit':m>c.sem*60?'#d64545':m===c.sem*60?'#1f9d55':'#c2410c'}">${hrFmtH(m)}</b></td></tr>`}).join('')}</table></div>`}
 // ---- Foto del horario para WhatsApp (formato vertical, se lee en el celular) ----
 function hrNomFoto(p){const x=activos('personas').find(y=>y.id===p.pid),a=String(x&&x.nombres||p.n).trim().split(/\s+/)[0],b=String(x&&x.apellidos||'').trim().split(/\s+/)[0];return[a,b]}
-function hrFoto(t,sem){const c=hrCfg(t),P=hrPersonas(t),w=hrSem(t,sem),D=[0,1,2,3,4,5,6].filter(i=>hrNoVale(sem,i)!=='dic');
+function hrFoto(t,sem){const c=hrCfg(t),P=hrPersonas(t,sem),w=hrSem(t,sem),D=[0,1,2,3,4,5,6].filter(i=>hrNoVale(sem,i)!=='dic');
   const M=28,cd=170,cw=Math.max(170,Math.floor((1080-2*M-cd)/P.length)),W=2*M+cd+cw*P.length,top=190,hh=108,fh=132,pie=84,H=top+hh+fh*D.length+pie+90;
   const k=document.createElement('canvas');k.width=W;k.height=H;const g=k.getContext('2d');
   const caja=(x,y,a,b,col)=>{g.fillStyle=col;g.fillRect(x,y,a,b);g.strokeStyle='#cbd5e1';g.lineWidth=2;g.strokeRect(x,y,a,b)};
@@ -4541,7 +4623,7 @@ function hrFoto(t,sem){const c=hrCfg(t),P=hrPersonas(t),w=hrSem(t,sem),D=[0,1,2,
   caja(M,top,cd,hh,'#f1f5f9');txt('Día',M+cd/2,top+hh/2,30,{b:1});
   P.forEach((p,j)=>{const x=M+cd+cw*j,[a,b]=hrNomFoto(p);caja(x,top,cw,hh,'#f1f5f9');txt(a,x+cw/2,top+(b?36:hh/2),32,{b:1,max:cw-14});if(b)txt(b+(hrCierra(c,p)?' 🔑':''),x+cw/2,top+76,28,{max:cw-14});else if(hrCierra(c,p))txt('🔑',x+cw/2,top+88,22)});
   D.forEach((i,n)=>{const y=top+hh+fh*n,cer=hrNoVale(sem,i)==='cer';caja(M,y,cd,fh,'#f1f5f9');txt(HR_DIAS[i]+(i===hrReu(sem)?' 👥':''),M+cd/2,y+48,32,{b:1,max:cd-12});txt(hrCorta(hrMas(sem,i)),M+cd/2,y+92,30,{col:'#475569'});
-    if(cer){caja(M+cd,y,cw*P.length,fh,'#e5e7eb');txt('CERRADO · no trabaja nadie',M+cd+cw*P.length/2,y+fh/2,36,{b:1,max:cw*P.length-20});return}
+    if(cer){caja(M+cd,y,cw*P.length,fh,'#e5e7eb');txt(hrCerTxt(sem,i),M+cd+cw*P.length/2,y+fh/2,36,{b:1,max:cw*P.length-20});return}
     P.forEach((p,j)=>{const x=M+cd+cw*j,v=hrDia(w,p.pid,i),m=x+cw/2;
       caja(x,y,cw,fh,!v?'#fff':v.l?'#d9f99d':{A:'#dbeafe',C:'#ffedd5',T:'#ede9fe'}[v.k]||'#fff');
       if(!v)txt('—',m,y+fh/2,34,{col:'#94a3b8'});else if(v.l)txt('LIBRE',m,y+fh/2,36,{b:1,col:'#3f6212',max:cw-12});
@@ -4559,7 +4641,7 @@ function hrFotoMes(t,mes){const c=hrCfg(t),P=hrPersonas(t),S=hrSemanas(mes).filt
   const k=document.createElement('canvas');k.width=Math.round(W*esc2);k.height=Math.round(H*esc2);const g=k.getContext('2d');g.scale(esc2,esc2);
   const caja=(x,y,a,b,col)=>{g.fillStyle=col;g.fillRect(x,y,a,b);g.strokeStyle='#cbd5e1';g.lineWidth=1.5;g.strokeRect(x,y,a,b)};
   const txt=(s,x,y,tam,o={})=>{const f=n=>g.font=`${o.b?'700':'400'} ${n}px system-ui,-apple-system,Roboto,Arial,sans-serif`;let n=tam;f(n);while(o.max&&n>12&&g.measureText(s).width>o.max)f(--n);g.fillStyle=o.col||'#111827';g.textAlign=o.al||'center';g.textBaseline='middle';g.fillText(s,x,y)};
-  const COL={A:'#dbeafe',C:'#ffedd5',T:'#ede9fe'};
+  const COL={A:'#dbeafe',C:'#ffedd5',T:'#ede9fe'},PAGO='#fde68a';
   g.fillStyle='#fff';g.fillRect(0,0,W,H);g.fillStyle='#84cc16';g.fillRect(0,0,W,96);
   txt(`Horario ${t} · ${hrNomMes(mes)}`,M,50,46,{b:1,al:'left',max:W-2*M});
   for(const[sem,x0,y0]of pos){const w=hrSem(t,sem),D=dias(sem);
@@ -4567,7 +4649,7 @@ function hrFotoMes(t,mes){const c=hrCfg(t),P=hrPersonas(t),S=hrSemanas(mes).filt
     const yh=y0+tit;caja(x0,yh,cd,hh,'#f1f5f9');txt('Día',x0+cd/2,yh+hh/2,22,{b:1});
     P.forEach((p,j)=>{const x=x0+cd+cw*j,[a,b]=hrNomFoto(p),ll=hrCierra(c,p)?' 🔑':'';caja(x,yh,cw,hh,'#f1f5f9');txt(a+(b?'':ll),x+cw/2,yh+(b?20:hh/2),23,{b:1,max:cw-8});if(b)txt(b+ll,x+cw/2,yh+45,20,{max:cw-8})});
     D.forEach((i,n)=>{const yy=yh+hh+fh*n;caja(x0,yy,cd,fh,'#f1f5f9');txt(`${HR_DIAS[i].slice(0,3)} ${hrCorta(hrMas(sem,i))}${i===hrReu(sem)?' 👥':''}`,x0+cd/2,yy+fh/2,22,{b:1,max:cd-8});
-      if(hrNoVale(sem,i)==='cer'){caja(x0+cd,yy,cw*P.length,fh,'#e5e7eb');txt('CERRADO · no trabaja nadie',x0+cd+cw*P.length/2,yy+fh/2,24,{b:1,max:cw*P.length-12});return}
+      if(hrNoVale(sem,i)==='cer'){caja(x0+cd,yy,cw*P.length,fh,'#e5e7eb');txt(hrCerTxt(sem,i),x0+cd+cw*P.length/2,yy+fh/2,24,{b:1,max:cw*P.length-12});return}
       P.forEach((p,j)=>{const x=x0+cd+cw*j,v=hrDia(w,p.pid,i);caja(x,yy,cw,fh,!v?'#fff':v.l?'#d9f99d':COL[v.k]||'#fff');
         txt(!v?'—':v.l?'LIBRE':`${v.e||'?'}-${v.s||'?'}`,x+cw/2,yy+fh/2,25,{b:1,max:cw-10,col:!v?'#94a3b8':v.l?'#3f6212':'#111827'})})});
     const yp=yh+hh+fh*D.length;caja(x0,yp,cd,pie,'#f1f5f9');txt('Horas',x0+cd/2,yp+pie/2,22,{b:1});
@@ -4581,55 +4663,91 @@ async function hrEnviarFoto(t,semanas,mes){if(!semanas.some(s=>Object.keys(hrSem
   const f=mes?hrArchivoPng(hrFotoMes(t,mes),`Horario ${limpio(t)} ${mes}`):hrArchivoPng(hrFoto(t,semanas[0]),`Horario ${limpio(t)} ${semanas[0]<HR_INICIO?HR_INICIO:semanas[0]}`);
   try{if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f]});return}}catch(e){if(e&&e.name==='AbortError')return}
   descargar(f.name,f,'image/png');toast('Foto descargada: adjúntela en WhatsApp',5000)}
+
+const hrQuien=()=>({por:(getSes()||{}).nombre||getEvaluador()||'',fecha:new Date().toISOString()});
+const hrFechaCorta=iso=>{const d=new Date(iso);return isNaN(d)?'':pad(d.getDate())+'/'+pad(d.getMonth()+1)};
+const hrRangoP=x=>x.d1&&x.d1!==x.d0?hrCorta(x.d0)+' al '+hrCorta(x.d1):hrCorta(x.d0);
+// Bloque 1 (tienda): horas de entrada y salida por grupo de días
+function hrHorasCard(t,c,sol){const dis=sol?'':'disabled';
+  const est=c.hsol?`<div class="hral ok">✓ Horas confirmadas${c.hsol.por?' por '+esc(c.hsol.por):''}${c.hsol.fecha?' el '+hrFechaCorta(c.hsol.fecha):''}.</div>`:'<div class="hral a">⚠️ Horas por confirmar. Las que ve son de ejemplo: corríjalas si hace falta y toque «Confirmar horas».</div>';
+  return `<div class="card"><h2 style="margin-top:0">1️⃣ Horas de la tienda</h2><p class="desc" style="margin-top:0">Hora en que entra el personal y hora de cierre, según el día. Los cambios se guardan solos.</p>${est}
+  ${[['lj','Lunes a jueves'],['vs','Viernes y sábado'],['d','Domingo']].map(([k,l])=>`<label class="f">${l}</label><div class="row2"><div><span class="desc">Entrada</span><input class="t" type="time" data-hrh="${k}|0" value="${c.h[k][0]}" ${dis}></div><div><span class="desc">Salida (cierre)</span><input class="t" type="time" data-hrh="${k}|1" value="${c.h[k][1]}" ${dis}></div></div>`).join('')}
+  ${sol?'<button class="btn" style="width:100%;margin-top:10px" id="hrHOk">✅ Confirmar horas</button>':''}</div>`}
+// Bloque 2 (tienda): permisos del personal
+function hrPermCard(t,c,P,sol){const L=(c.perm||[]).slice().sort((a,b)=>a.d0.localeCompare(b.d0));
+  return `<div class="card"><h2 style="margin-top:0">2️⃣ Permisos del personal</h2><p class="desc" style="margin-top:0">Si alguien necesita un día libre (cita, trámite, calamidad), regístrelo con el motivo. No necesita aprobación: queda anotado y el horario lo respeta al generarse.</p>
+  ${sol?`<label class="f">Persona</label><select class="t" id="hrPPer"><option value="">Elija…</option>${P.filter(p=>!p.vac).map(p=>`<option value="${esc(p.pid)}">${esc(p.n)}</option>`).join('')}</select>
+  <div class="row2"><div><label class="f">Desde</label><input class="t" type="date" id="hrPD0" min="${HR_INICIO}"></div><div><label class="f">Hasta (si es más de un día)</label><input class="t" type="date" id="hrPD1" min="${HR_INICIO}"></div></div>
+  <label class="f">Motivo</label><input class="t" id="hrPMot" placeholder="Ej.: cita médica de su hijo">
+  <button class="btn" style="width:100%;margin-top:8px" id="hrPAdd">➕ Registrar permiso</button>`:''}
+  ${L.length?'<div style="margin-top:10px">'+L.map(x=>`<div class="hrd" style="align-items:flex-start"><div class="hrdn"><b>${esc(x.n)}</b> · ${hrRangoP(x)}<small>${esc(x.mot)}${x.por?' · registró '+esc(x.por):''}${x.fecha?' el '+hrFechaCorta(x.fecha):''}</small></div>${sol?`<button class="btn gray" data-hrpq="${esc(x.id)}">Quitar</button>`:''}</div>`).join('')+'</div>':'<p class="desc" style="margin:10px 0 0">No hay permisos registrados.</p>'}</div>`}
+// Panel del administrador general: qué mandó cada tienda y botón para generar todo
+function hrEstadoCard(S){const T=hrTiendasTodas().filter(t=>hrPersonas(t).length),fin=hrMas(S[S.length-1],6),P=[];
+  const fil=T.map(t=>{const c=hrCfg(t),hay=S.some(s=>hrRec(hrIdSem(t,s))),np=(c.perm||[]).filter(x=>(x.d1||x.d0)>=S[0]&&x.d0<=fin);np.forEach(x=>P.push(Object.assign({t},x)));
+    return `<div class="hrd" style="align-items:flex-start"><div class="hrdn"><b>${esc(t)}</b><small>${['lj','vs','d'].map(k=>c.h[k][0]+'–'+c.h[k][1]).join(' · ')}</small></div><div style="text-align:right;line-height:1.9">${c.hsol?'<span class="hrp ok">✓ horas</span>':c.ok?'<span class="hrp ok">horas ✓</span>':'<span class="hrp a">horas sin confirmar</span>'} ${np.length?`<span class="hrp">🗓️ ${np.length} permiso(s)</span>`:''} ${hay?'<span class="hrp ok">horario ✓</span>':'<span class="hrp">sin horario</span>'}</div></div>`}).join('');
+  const pl=P.length?`<p class="desc" style="margin:10px 0 4px"><b>Permisos pedidos (${hrNomMes(HR.mes)})</b></p><table class="rk">${P.sort((a,b)=>a.d0.localeCompare(b.d0)).map(x=>`<tr><td>${esc(x.t)}</td><td>${esc(x.n)}<br><small>${hrRangoP(x)}</small></td><td>${esc(x.mot)}<br><small>${esc(x.por||'')}</small></td></tr>`).join('')}</table>`:'';
+  return `<div class="card"><h2 style="margin-top:0">📋 Estado de las tiendas</h2><p class="desc" style="margin-top:0">Cada administradora de tienda confirma las horas de su tienda (lunes a jueves, viernes y sábado, domingo) y registra los permisos. Cuando todas estén listas, usted genera los horarios de todas las tiendas a la vez y ellas los ven.</p>${fil}${pl}
+  <div id="hrReuW"><label class="f">👥 Reunión de administradoras</label><p class="desc" style="margin-top:0">Es el lunes de cada semana. Si hay feriado, se hace otro día: elíjalo aquí. Las administradoras no descansan ese día.</p>${S.map(s=>`<div class="hrd"><div class="hrdn">${hrCorta(s)} al ${hrCorta(hrMas(s,6))}</div><select class="t" data-hrreu="${s}">${[1,2,3].map(d=>`<option value="${d}" ${hrReu(s)===d?'selected':''}>${HR_DIAS[d]} ${hrCorta(hrMas(s,d))}</option>`).join('')}</select></div>`).join('')}</div><button class="btn grande" style="margin-top:10px" id="hrGenTodas">✨ Generar TODAS las tiendas de ${hrNomMes(HR.mes)}</button></div>`}
 function hrPintar(){const T=hrTiendas(),box=$('horBody');if(!box)return;const y=window.scrollY;
   if(!HR.tienda){box.innerHTML='<div class="card"><p class="desc">No hay tiendas disponibles para horarios.</p></div>';return}
-  const t=HR.tienda,c=hrCfg(t),P=hrPersonas(t),S=hrSemanas(HR.mes),sem=HR.sem,w=hrSem(t,sem),ed=hrEdita(t),dis=ed?'':'disabled',A=hrAlertas(t,sem);
+  const t=HR.tienda,c=hrCfg(t),P=hrPersonas(t,HR.sem),S=hrSemanas(HR.mes),sem=HR.sem,w=hrSem(t,sem),ed=hrEdita(t),sol=hrSolicita(t),dis=ed?'':'disabled',A=hrAlertas(t,sem);
   const otros=hrTiendasTodas().filter(n=>n!==t).flatMap(n=>hrPersonas(n).filter(p=>p.adm).map(p=>({pid:p.pid,n:p.n+' · '+n})));
   const hayMes=S.some(s=>hrRec(hrIdSem(t,s))),hay=!!hrRec(hrIdSem(t,sem));
-  let h=`<div class="card"><h2>🗓️ Horarios</h2><p class="desc" style="margin-top:0">🧪 En prueba: se usará desde enero 2027.</p>
+  let h0=ed;let h=`<div class="card"><h2>🗓️ Horarios</h2><p class="desc" style="margin-top:0">${ed?'Solo usted arma los horarios; las administradoras los ven aquí sin poder cambiarlos.':sol?'Aquí usted indica las horas de entrada y salida de su tienda y registra los permisos del personal. El administrador general genera los horarios y aquí los puede ver.':'Horario armado por el administrador general. Aquí solo se puede ver.'}</p>
    <div class="row2"><div><label class="f">Tienda</label><select class="t" id="hrTienda">${T.map(n=>`<option ${n===t?'selected':''}>${esc(n)}</option>`).join('')}</select></div><div><label class="f">Mes</label><input class="t" type="month" id="hrMes" min="${HR_INICIO.slice(0,7)}" value="${HR.mes}"></div></div>
    </div>
-   <div class="card"><details id="hrCfgW" ${HR.cfgAbierta||!c.ok?'open':''}><summary>1️⃣ Reglas de la tienda (se configuran una vez)${c.ok?' <span class="hrp ok">✓</span>':' <span class="hrp a">falta revisar</span>'}</summary>
-    ${c.ok?'':'<div class="hral a">⚠️ Las horas de abajo son de ejemplo. Ponga las reales y toque "Guardar reglas".</div>'}
-    ${[['lj','Lunes a jueves'],['vs','Viernes y sábado'],['d','Domingo']].map(([k,l])=>`<label class="f">${l}</label><div class="row2"><div><span class="desc">Entrada</span><input class="t" type="time" data-hrh="${k}|0" value="${c.h[k][0]}" ${dis}></div><div><span class="desc">Salida (cierre)</span><input class="t" type="time" data-hrh="${k}|1" value="${c.h[k][1]}" ${dis}></div></div>`).join('')}
+   ${ed?hrEstadoCard(S):''}${(ed||sol)?hrHorasCard(t,c,sol)+hrPermCard(t,c,P,sol):''}<div class="card"><details id="hrCfgW" ${HR.cfgAbierta||!c.ok?'open':''}><summary>3️⃣ Reglas internas de la tienda (solo administrador general)${c.ok?' <span class="hrp ok">✓</span>':' <span class="hrp a">falta revisar</span>'}</summary>
+    ${c.ok?'':'<div class="hral a">⚠️ Las horas de la tienda todavía no están confirmadas (bloque de arriba).</div>'}
     <div class="row2"><div><label class="f">Almuerzo (minutos)</label><input class="t" type="number" min="0" step="5" data-hrn="alm" value="${c.alm}" ${dis}></div><div><label class="f">Horas por semana</label><input class="t" type="number" min="1" data-hrn="sem" value="${c.sem}" ${dis}></div></div>
-    <p class="desc">Son 2 días libres por semana, nunca viernes ni sábado. El almuerzo se descuenta en turnos de más de 6 horas.</p>
-    <label class="chk"><input type="checkbox" id="hrSeg" ${c.seguidos?'checked':''} ${dis}> Procurar que los 2 días libres sean seguidos</label>
-    <label class="chk"><input type="checkbox" id="hrDom" ${c.domLibre?'checked':''} ${dis}> Se puede dar libre el domingo (rotando)</label>
+    <p class="desc">Son 2 días libres por semana, siempre juntos y de lunes a viernes: nadie descansa sábado ni domingo. Las administradoras no descansan el día de la reunión. El almuerzo se descuenta en turnos de más de 6 horas.</p>
     <label class="chk"><input type="checkbox" id="hrMall" ${c.mall?'checked':''} ${dis}> Tienda de centro comercial</label>
+    <label class="f">🧩 Vacantes por cubrir</label><p class="desc" style="margin-top:0">Puestos que se van a ocupar (ascensos o ingresos). El horario se arma como si la persona ya estuviera; después usted la cambia por el nombre real.</p>
+    ${((hrRec(hrIdCfg(t))||{}).vac||[]).map(v=>`<div class="hrd"><div class="hrdn">${esc(v.n)}</div>${ed?`<button class="btn gray" data-hrvq="${esc(v.id)}">Quitar</button>`:''}</div>`).join('')}
+    ${ed?'<div class="row2"><button class="btn sec" data-hrva="adm">+ Administradora</button><button class="btn sec" data-hrva="sup">+ Supervisor/a</button></div><button class="btn sec" style="width:100%;margin-top:6px" data-hrva="ven">+ Vendedor/a</button>':''}
     <label class="f">🔑 ¿Quién puede cerrar caja?</label>${P.map(p=>`<label class="chk"><input type="checkbox" data-hrk="${esc(p.pid)}" ${hrCierra(c,p)?'checked':''} ${p.adm||!ed?'disabled':''}> ${esc(p.n)}${p.adm?' (administrador de tienda)':''}</label>`).join('')||'<p class="desc">Agregue a las personas en Ajustes › Personas y usuarios.</p>'}
-    <label class="f">Apoyo de cierre desde otra tienda (opcional)</label><select class="t" id="hrApoyo" ${dis}><option value="">Ninguno</option>${otros.map(p=>`<option value="${esc(p.pid)}" ${p.pid===c.apoyo?'selected':''}>${esc(p.n)}</option>`).join('')}</select>
+    <label class="f">Apoyo de cierre desde otra tienda (opcional)</label><select class="t" id="hrApoyo" ${dis}><option value="">Ninguno</option>${hrTiendasTodas().filter(n=>n!==t).map(n=>`<option value="T:${esc(n)}" ${c.apoyo==='T:'+n?'selected':''}>Quien cierre ${esc(n)} ese día</option>`).join('')}${otros.map(p=>`<option value="${esc(p.pid)}" ${p.pid===c.apoyo?'selected':''}>${esc(p.n)}</option>`).join('')}</select>
     ${ed?'<button class="btn" style="width:100%;margin-top:10px" id="hrOk">💾 Guardar reglas</button>':''}
    </details></div>`;
-  if(ed)h+=`<div class="card"><h2>2️⃣ Horario del mes</h2>${HR.mes===HR_INICIO.slice(0,7)?'<div class="hral i">ℹ️ Arranca el viernes 1 de enero, que no trabaja nadie. Hasta el 31/12 vale el horario de diciembre.</div>':''}<div id="hrReuW"><label class="f">👥 Reunión de administradoras</label><p class="desc" style="margin-top:0">Es el lunes de cada semana. Si hay feriado, se hace otro día: elíjalo aquí. Las administradoras no descansan ese día.</p>${S.filter(s=>!hrParcial(s)).map(s=>`<div class="hrd"><div class="hrdn">${hrCorta(s)} al ${hrCorta(hrMas(s,6))}</div><select class="t" data-hrreu="${s}">${[1,2,3].map(d=>`<option value="${d}" ${hrReu(s)===d?'selected':''}>${HR_DIAS[d]} ${hrCorta(hrMas(s,d))}</option>`).join('')}</select></div>`).join('')}</div>${c.ok?`<button class="btn grande" id="hrGenMes">✨ ${hayMes?'Volver a generar':'Generar'} horario de ${hrNomMes(HR.mes)}</button>`:'<p class="desc" style="margin:0">Primero complete las reglas y toque <b>Guardar reglas</b>.</p>'}</div>`;
+  if(!ed)h=h.replace(/<div class="card"><details id="hrCfgW"[\s\S]*$/,'');
+  if(ed)h+=`<div class="card"><details id="hrMovW" ${HR.movAbierto?'open':''}><summary>🔀 Traslados de personal y fechas</summary><p class="desc">Pegue una línea por persona: <b>Nombre | Tienda | desde | hasta | CIERRA</b>. Las fechas van como 2026-12-13 («hasta» puede ir vacío). Use <b>FUERA</b> en lugar de tienda para vacaciones o salidas. Para un puesto por cubrir: <b>Vacante vendedor | Tienda | desde</b>. Al cargar, se reemplaza la lista anterior.</p><textarea class="t" id="hrMovTx" rows="8" placeholder="Robert Parra | Llano Grande | 2026-12-13 | | CIERRA"></textarea><button class="btn" style="width:100%;margin-top:8px" id="hrMovOk">📥 Cargar traslados</button>${hrMovs().length?`<p class="desc" style="margin:8px 0 0">Traslados cargados: ${hrMovs().length}</p>`:''}</details></div>`;
+  if(ed)h+=`<div class="card"><h2>4️⃣ Horario del mes</h2>${hrAvisosMes(HR.mes).map(x=>`<div class="hral i">ℹ️ ${esc(x)}</div>`).join('')}${c.ok?`<button class="btn grande" id="hrGenMes">✨ ${hayMes?'Volver a generar':'Generar'} horario de ${hrNomMes(HR.mes)}</button>`:'<p class="desc" style="margin:0">Primero complete las reglas y toque <b>Guardar reglas</b>.</p>'}</div>`;
   else if(!hayMes)h+='<div class="card"><p class="desc" style="margin:0">Todavía no hay horario para este mes.</p></div>';
   if(hayMes)h+=`<div class="card"><label class="f" style="margin-top:0">Semana (domingo a sábado)</label><div class="hrsems">${S.map(s=>`<button data-hrsem="${s}" class="${s===sem?'on':''}">${hrCorta(s<HR_INICIO?HR_INICIO:s)} al ${hrCorta(hrMas(s,6))}<br>${hrRec(hrIdSem(t,s))?hrPill(hrAlertas(t,s)):'<span class="hrp">vacía</span>'}</button>`).join('')}</div>
-   ${hay?hrCuadro(t,sem)+'<p class="desc">🔑 puede cerrar caja</p>'+(hrListaA(A)||'<div class="hral ok">✅ La semana cumple todas las reglas.</div>'):'<p class="desc">Esta semana está vacía.</p>'}
-   ${hay&&Object.keys(w.dias).length?`<button class="btn" style="width:100%;margin-top:8px" id="hrFotoSem">📲 Enviar esta semana por WhatsApp (foto)</button>${A.some(a=>a.n==='r')?'<p class="desc">⚠️ Esta semana todavía tiene reglas sin cumplir.</p>':''}`:''}
+   ${hay?hrCuadro(t,sem)+(ed?'<p class="desc">🔑 puede cerrar caja</p>'+(hrListaA(A)||'<div class="hral ok">✅ La semana cumple todas las reglas.</div>'):''):'<p class="desc">Esta semana está vacía.</p>'}
+   ${hay&&Object.keys(w.dias).length?`<button class="btn" style="width:100%;margin-top:8px" id="hrFotoSem">📲 Enviar esta semana por WhatsApp (foto)</button>${ed&&A.some(a=>a.n==='r')?'<p class="desc">⚠️ Esta semana todavía tiene reglas sin cumplir.</p>':''}`:''}
+   ${hayMes&&!ed?'<button class="btn" style="width:100%;margin-top:8px" id="hrComp">📲 Descargar / enviar todo el mes (1 foto)</button>':''}
    ${ed?'<button class="btn sec" style="width:100%;margin-top:8px" id="hrGenSem">🔄 Generar solo esta semana</button>':''}</div>`;
   if(ed&&hayMes)h+=`<div class="card"><details class="hrfold" id="hrMod" ${HR.modAbierto?'open':''}><summary>✏️ Modificar a mano (opcional)</summary><p class="desc">Lo que usted cambie queda fijo 📌 y el resto de la semana se reajusta solo según las reglas.</p>`+P.map(p=>{const mias=A.filter(a=>a.pid===p.pid);let m=0,l=0;for(let i=0;i<7;i++){const x=hrDia(w,p.pid,i);m+=hrHoras(x,c);if(x&&x.l)l++}
-    return `<details class="card hrper" data-hrper="${esc(p.pid)}" ${HR.abiertos.has(p.pid)?'open':''}><summary><b>${esc(p.n)}${hrCierra(c,p)?' 🔑':''}</b> ${hay?hrPill(mias):''}<span class="desc">${hrParcial(sem)?hrFmtH(m)+' · semana de arranque':`${hrFmtH(m)} de ${c.sem} h · ${l} libre(s)`}</span><div class="hrbar" ${hrParcial(sem)?'hidden':''}><i style="width:${Math.min(100,m/(c.sem*60)*100)}%;background:${m>c.sem*60?'#d64545':m===c.sem*60?'#1f9d55':'#f59e0b'}"></i></div></summary>
-    ${HR_DIAS.map((d,i)=>{const nv=hrNoVale(sem,i);if(nv==='dic')return'';if(nv)return `<div class="hrd"><div class="hrdn">${d.slice(0,3)} ${hrCorta(hrMas(sem,i))}</div><span class="desc">Cerrado: no trabaja nadie</span></div>`;const x=hrDia(w,p.pid,i),k=hrFijo(t,sem,p.pid,i)?hrClave(x,i,c):'';const ops=[['','Automático'],['L','Libre'],['A','Apertura'],['C','Cierre'],['T','Todo el día'],['O','Otro horario']];
+    return `<details class="card hrper" data-hrper="${esc(p.pid)}" ${HR.abiertos.has(p.pid)?'open':''}><summary><b>${esc(p.n)}${hrCierra(c,p)?' 🔑':''}</b> ${hay?hrPill(mias):''}<span class="desc">${hrParcial(sem)?hrFmtH(m)+' · semana especial':`${hrFmtH(m)} de ${c.sem} h · ${l} libre(s)`}</span><div class="hrbar" ${hrParcial(sem)?'hidden':''}><i style="width:${Math.min(100,m/(c.sem*60)*100)}%;background:${m>c.sem*60?'#d64545':m===c.sem*60?'#1f9d55':'#f59e0b'}"></i></div></summary>
+    ${HR_DIAS.map((d,i)=>{const nv=hrNoVale(sem,i);if(nv==='dic')return'';if(nv)return `<div class="hrd"><div class="hrdn">${d.slice(0,3)} ${hrCorta(hrMas(sem,i))}</div><span class="desc">${hrCerTxt(sem,i)}</span></div>`;const x=hrDia(w,p.pid,i),k=hrFijo(t,sem,p.pid,i)?hrClave(x,i,c):'';const ops=[['','Automático'],['L','Libre'],['A','Apertura'],['C','Cierre'],['T','Todo el día'],['O','Otro horario']];
       return `<div class="hrd"><div class="hrdn">${d.slice(0,3)} ${hrCorta(hrMas(sem,i))}${x&&!x.l?`<small>${hrFmtH(hrHoras(x,c))}</small>`:''}</div><select class="t" data-hrt="${esc(p.pid)}|${i}">${ops.map(([v,n])=>`<option value="${v}" ${v===k?'selected':''}>${n}</option>`).join('')}</select>${x&&!x.l?`<div class="hrhs"><input class="t" type="time" aria-label="Entrada" data-hre="${esc(p.pid)}|${i}|e" value="${esc(x.e)}"><span>a</span><input class="t" type="time" aria-label="Salida" data-hre="${esc(p.pid)}|${i}|s" value="${esc(x.s)}"></div>`:''}</div>`}).join('')}</details>`}).join('')+`<button class="btn gray" style="width:100%;margin-top:8px" id="hrVaciar">🧹 Vaciar semana</button></details></div>`;
-  if(hayMes)h+=`<div class="card"><h2>⚖️ Equidad del mes</h2>${hrEquidad(t,HR.mes)}<button class="btn" style="width:100%;margin-top:10px" id="hrComp">📲 Enviar todo el mes por WhatsApp (1 foto)</button></div>`;
+  if(hayMes&&ed)h+=`<div class="card"><h2>⚖️ Equidad del mes</h2>${hrEquidad(t,HR.mes)}<button class="btn" style="width:100%;margin-top:10px" id="hrComp">📲 Enviar todo el mes por WhatsApp (1 foto)</button></div>`;
   box.innerHTML=h;window.scrollTo(0,y);
   const on=(q,ev,fn)=>box.querySelectorAll(q).forEach(el=>el[ev]=()=>fn(el));
   $('hrTienda').onchange=()=>{HR.tienda=$('hrTienda').value;HR.abiertos.clear();hrPintar()};
-  $('hrMes').onchange=()=>{const v=$('hrMes').value;if(!v)return;if(v<HR_INICIO.slice(0,7)){toast('Los horarios del módulo empiezan en enero 2027',4000);return hrPintar()}HR.mes=v;HR.sem=hrSemanas(HR.mes)[0];hrPintar()};
+  $('hrMes').onchange=()=>{const v=$('hrMes').value;if(!v)return;if(v<HR_INICIO.slice(0,7)){toast('Los horarios del módulo empiezan en diciembre 2026',4000);return hrPintar()}HR.mes=v;HR.sem=hrSemanas(HR.mes)[0];hrPintar()};
+  if($('hrGenTodas'))$('hrGenTodas').onclick=()=>hrBotonTodas(S);
+  if($('hrMovOk'))$('hrMovOk').onclick=hrImportarPlan;
+  if($('hrMovW'))$('hrMovW').ontoggle=()=>{HR.movAbierto=$('hrMovW').open};
   on('[data-hrreu]','onchange',el=>hrCambiarReu(el.dataset.hrreu,+el.value));
   on('[data-hrsem]','onclick',b=>{HR.sem=b.dataset.hrsem;hrPintar()});
-  $('hrCfgW').ontoggle=()=>{HR.cfgAbierta=$('hrCfgW').open};
+  if($('hrCfgW'))$('hrCfgW').ontoggle=()=>{HR.cfgAbierta=$('hrCfgW').open};
   on('.hrper','ontoggle',d=>{d.open?HR.abiertos.add(d.dataset.hrper):HR.abiertos.delete(d.dataset.hrper)});
-  on('[data-hrh]','onchange',el=>{const[k,n]=el.dataset.hrh.split('|');if(!el.value)return;hrGuardarCfg(r=>{r.h[k][+n]=el.value})});
+  on('[data-hrh]','onchange',el=>{const[k,n]=el.dataset.hrh.split('|');if(!el.value||!sol)return;hrGuardarSol(r=>{r.h=r.h||JSON.parse(JSON.stringify(c.h));r.h[k][+n]=el.value;r.hsol=hrQuien()})});
+  if($('hrHOk'))$('hrHOk').onclick=()=>hrGuardarSol(r=>{r.h=r.h||JSON.parse(JSON.stringify(c.h));r.hsol=hrQuien()}).then(()=>toast('Horas confirmadas ✓ El administrador general ya las ve.',4000));
+  if($('hrPAdd'))$('hrPAdd').onclick=()=>{const pid=$('hrPPer').value,d0=$('hrPD0').value,d1=$('hrPD1').value,mot=$('hrPMot').value.trim();
+    if(!pid){toast('Elija a la persona');return}if(!d0){toast('Indique el día del permiso');return}if(d1&&d1<d0){toast('La fecha final no puede ser antes de la inicial');return}if(d0<HR_INICIO){toast('Los horarios del módulo empiezan el '+hrCorta(HR_INICIO),4000);return}if(!mot){toast('Escriba el motivo del permiso');return}
+    const p=P.find(x=>x.pid===pid);hrGuardarSol(r=>{r.perm=r.perm||[];r.perm.push({id:Date.now().toString(36),pid,n:p?p.n:'',d0,d1:d1&&d1!==d0?d1:'',mot,por:hrQuien().por,fecha:new Date().toISOString()})}).then(()=>toast('Permiso registrado ✓ Se tendrá en cuenta al generar el horario.',4500))};
+  on('[data-hrpq]','onclick',b=>{if(!confirm('¿Quitar este permiso?'))return;hrGuardarSol(r=>{r.perm=(r.perm||[]).filter(x=>x.id!==b.dataset.hrpq)})});
   on('[data-hrn]','onchange',el=>{const v=parseInt(el.value,10);if(isNaN(v)||v<0||(el.dataset.hrn==='sem'&&!v))return hrPintar();hrGuardarCfg(r=>{r[el.dataset.hrn]=v})});
-  $('hrMall').onchange=()=>{const v=$('hrMall').checked;hrGuardarCfg(r=>{r.mall=v})};
+  on('[data-hrva]','onclick',b=>{const k=b.dataset.hrva,id=Date.now().toString(36);hrGuardarCfg(r=>{r.vac=(r.vac||[]);const nn=r.vac.filter(v=>v.k===k).length+1+(k==='adm'?0:0);r.vac.push({id,k,adm:k==='adm',n:(k==='adm'?'Vacante administradora':k==='sup'?'Vacante supervisor/a':'Vacante vendedor/a')+(nn>1?' '+nn:'')});r.cierran=r.cierran||{};if(k==='sup')r.cierran['VAC-'+id]=true}).then(hrPintar)});
+  on('[data-hrvq]','onclick',b=>{hrGuardarCfg(r=>{r.vac=(r.vac||[]).filter(v=>v.id!==b.dataset.hrvq)}).then(hrPintar)});
+  if($('hrMall'))$('hrMall').onchange=()=>{const v=$('hrMall').checked;hrGuardarCfg(r=>{r.mall=v})};
   on('[data-hrk]','onchange',el=>{const v=el.checked;hrGuardarCfg(r=>{r.cierran[el.dataset.hrk]=v})});
-  $('hrApoyo').onchange=()=>{const v=$('hrApoyo').value;hrGuardarCfg(r=>{r.apoyo=v})};
+  if($('hrApoyo'))$('hrApoyo').onchange=()=>{const v=$('hrApoyo').value;hrGuardarCfg(r=>{r.apoyo=v})};
   on('[data-hrt]','onchange',el=>{const[pid,i]=el.dataset.hrt.split('|'),k=el.value;let v=hrTurno(k,+i,c);if(k==='O'){const x=hrDia(w,pid,+i);if(x&&!x.l)v={e:x.e,s:x.s,o:1}}hrCambioMano(pid,+i,k===''?null:v)});
   on('[data-hre]','onchange',el=>{const[pid,i,k]=el.dataset.hre.split('|'),v=el.value;hrCambioMano(pid,+i,null,x=>{x[k]=v;delete x.k;x.o=1})});
   if($('hrMod'))$('hrMod').ontoggle=()=>{HR.modAbierto=$('hrMod').open};
-  $('hrSeg').onchange=()=>{const v=$('hrSeg').checked;hrGuardarCfg(r=>{r.seguidos=v})};
-  $('hrDom').onchange=()=>{const v=$('hrDom').checked;hrGuardarCfg(r=>{r.domLibre=v})};
   if($('hrOk'))$('hrOk').onclick=async()=>{HR.cfgAbierta=false;await hrGuardarCfg(r=>{r.rev=true});toast('Reglas guardadas ✓');
     const ya=S.some(s=>hrRec(hrIdSem(t,s)));
     setTimeout(()=>{if(confirm(`Reglas guardadas ✓\n\n¿Quiere ${ya?'volver a generar':'generar'} el horario de ${hrNomMes(HR.mes)} para ${t}?${ya?'\nSe reemplaza el horario actual, incluidos los cambios hechos a mano (también en las tiendas que dependen de su apoyo de cierre).':''}`))hrBoton(S,'Este mes',true)},150)};
@@ -4638,7 +4756,7 @@ function hrPintar(){const T=hrTiendas(),box=$('horBody');if(!box)return;const y=
   if($('hrVaciar'))$('hrVaciar').onclick=()=>{if(confirm('¿Vaciar todo el horario de esta semana?'))hrGuardarSem(r=>{r.dias={};r.fij={}})};
   if($('hrFotoSem'))$('hrFotoSem').onclick=()=>hrEnviarFoto(t,[sem]);
   if($('hrComp'))$('hrComp').onclick=()=>hrEnviarFoto(t,S,HR.mes)}
-const HR_CSS='.hrscroll{overflow-x:auto}.hrt{border-collapse:collapse;font-size:11px;width:100%;min-width:560px}.hrt th,.hrt td{border:1px solid #ddd;padding:4px;text-align:center}.hrt td.n{text-align:left;font-weight:700}.hrt td.l{background:#ecfccb;font-weight:700}.hrt td.v{color:#aaa}.hrt td.x{background:#e5e7eb;font-weight:700;font-size:10px}.hrt td.A{background:#eff6ff}.hrt td.C{background:#fff7ed}.hrt td.T{background:#f5f3ff}';
+const HR_CSS='.hrscroll{overflow-x:auto}.hrt{border-collapse:collapse;font-size:11px;width:100%;min-width:560px}.hrt th,.hrt td{border:1px solid #ddd;padding:4px;text-align:center}.hrt td.n{text-align:left;font-weight:700}.hrt td.l{background:#ecfccb;font-weight:700}.hrt td.v{color:#aaa}.hrt td.p{background:#fef3c7;color:#92400e}.hrt td.x{background:#e5e7eb;font-weight:700;font-size:10px}.hrt td.A{background:#eff6ff}.hrt td.C{background:#fff7ed}.hrt td.T{background:#f5f3ff}';
 const hrPag=(titulo,cuerpo)=>`<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(titulo)}</title><style>body{font-family:system-ui,Arial,sans-serif;margin:14px}${HR_CSS}@page{size:A4 landscape;margin:9mm}</style></head><body><h2>${esc(titulo)}</h2>${cuerpo}<p style="font-size:11px">🔑 puede cerrar caja</p></body></html>`;
 function hrDocMes(t,mes){return hrPag(`Horario ${t} · ${mes.slice(5)}/${mes.slice(0,4)}`,hrSemanas(mes).map(s=>{const r=hrAlertas(t,s).filter(a=>a.n==='r').length;return `<h4>Semana del ${hrCorta(s<HR_INICIO?HR_INICIO:s)} al ${hrCorta(hrMas(s,6))}${r?` · ⛔ ${r} regla(s) sin cumplir`:''}</h4>${hrCuadro(t,s)}`}).join(''))}
 function hrStandalone(e){if(e.sub!=='sem')return hrPag('Reglas de horario · '+e.tienda,`<pre>${esc(JSON.stringify(e.h))}</pre>`);
