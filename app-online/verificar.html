@@ -56,6 +56,12 @@ main{max-width:560px;margin:0 auto;padding:14px}
     <div class="card">${row('Tipo',esc(d.ti))}${row('Tienda',esc(d.t))}${d.a?row('Asesor(es)',esc(d.a)):''}${row('Fecha',pad(f.getDate())+'/'+pad(f.getMonth()+1)+'/'+f.getFullYear())}${row('Hora',pad(f.getHours())+':'+pad(f.getMinutes()))}${row('Registrado por',esc(d.v||'-'))}${d.fi===null?'':row('Firma del asesor',d.fi?'<span style="color:#1f9d55">✓ firmado</span>':'<span class="err">pendiente</span>')}
       ${d.g?row('Ubicación',`<a href="https://maps.google.com/?q=${encodeURIComponent(d.g[0]+','+d.g[1])}" target="_blank" rel="noopener">📍 ${esc(d.g[0])}, ${esc(d.g[1])} (±${esc(d.g[2])} m)</a>`):row('Ubicación','<span class="err">no disponible</span>')}${d.g?mapa(+d.g[0],+d.g[1]):''}</div>
     <div class="foot">ID: ${esc(d.id)}</div>`;return}
+  if(d.k==='g'){const row=(k,v)=>`<div class="row"><span>${k}</span><b>${v}</b></div>`;
+    document.querySelector('header div').textContent='Verificación de recepción';document.title='Verificación de recepción · Gestión Tiendas';
+    M.innerHTML=`<div class="card ok"><div class="i">✓</div><div><h1>Recepción para garantía registrada</h1><p>Datos leídos del código QR del documento.</p></div></div>
+    <div class="card">${row('Hoja N.º',esc(d.h))}${row('Tienda',esc(d.t))}${row('Fecha',fecha)}${row('Hora',hora)}${row('Recibido por',esc(d.v||'-'))}${row('Productos',esc(d.n))}
+      ${d.g?row('Ubicación GPS',`${esc(d.g[0])}, ${esc(d.g[1])} (±${esc(d.g[2])} m)`)+mapa(+d.g[0],+d.g[1]):row('Ubicación GPS','<span class="err">no disponible</span>')}</div>
+    <div class="foot">ID: ${esc(d.id)}</div>`;return}
   if(d.k==='p'){
     const DI=['domingo','lunes','martes','miércoles','jueves','viernes','sábado'],ff=new Date(d.f+'T12:00');
     const row=(k,v)=>`<div class="row"><span>${k}</span><b>${v}</b></div>`;
