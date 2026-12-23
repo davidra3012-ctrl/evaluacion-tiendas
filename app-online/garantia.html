@@ -41,11 +41,11 @@ canvas#firma,canvas.pad{width:100%;height:150px;border:1px dashed #8a967a;border
   <section class="card">
     <h2>1. Hoja y factura</h2>
     <div class="fila">
-      <div><label for="hoja">N.º de hoja *</label><input id="hoja" inputmode="numeric" placeholder="0033843"></div>
+      <div><label for="hoja">N.º de hoja *</label><input id="hoja" inputmode="numeric" pattern="[0-9]*" autocomplete="off" oninput="this.value=this.value.replace(/\D/g,'')" placeholder="0033843"></div>
       <div><label for="tienda">Tienda *</label><select id="tienda"></select></div>
     </div>
     <div class="fila">
-      <div><label for="factura">N.º de factura *</label><input id="factura" inputmode="text"></div>
+      <div><label for="factura">N.º de factura *</label><input id="factura" inputmode="numeric" pattern="[0-9]*" autocomplete="off" oninput="this.value=this.value.replace(/\D/g,'')"></div>
       <div><label for="fcompra">Fecha de compra *</label><input id="fcompra" type="date"></div>
     </div>
     <label class="btn" for="fHoja">📷 Foto de la hoja firmada</label>
