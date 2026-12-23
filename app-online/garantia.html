@@ -81,7 +81,8 @@ canvas#firma,canvas.pad{width:100%;height:150px;border:1px dashed #8a967a;border
     <label for="para">Para</label><input id="para" type="email" autocapitalize="none" multiple>
     <label for="cc">Copia</label><input id="cc" type="email" autocapitalize="none" multiple>
     <button type="button" class="btn p" id="enviar">📤 Guardar y enviar el Excel</button>
-    <p class="nota">Los dos correos se copian solos: en Outlook, mantén presionado «Para» y pega.</p>
+    <div id="pasos"></div>
+    <p class="nota">Los dos correos quedan puestos o copiados: si «Para» sale vacío, mantén presionado y pega.</p>
     <button type="button" class="btn" id="copiaCli">✉️ Enviar constancia al cliente</button>
     <button type="button" class="btn" id="nueva">🧹 Nueva recepción</button>
   </section>
@@ -1584,18 +1585,22 @@ const mailto=(para,as,cu)=>{location.href=`mailto:${encodeURIComponent(para).rep
 const destinos=()=>[$('para').value.trim(),$('cc').value.trim()].filter(Boolean).join(', ');
 function bajar(blob,nom){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=nom;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000)}
 let LISTO={k:'',f:null};
+// Android no permite compartir un .xlsx desde el navegador: ahí se descarga y se abre el correo, sin intentar compartir
+const ANDROID=/Android/i.test(navigator.userAgent);
 async function enviarArchivo(r){
-  const k=JSON.stringify(r),nom=nombreArch(r,'xlsx');
-  if(LISTO.k!==k){aviso('Armando el Excel…');const b=excel(r,await documento(r));LISTO={k,f:new File([b],nom,{type:b.type})}}
-  const file=LISTO.f,blob=file;
+  const k=JSON.stringify(r),nom=nombreArch(r,'xlsx'),recien=LISTO.k!==k;
+  if(recien){aviso('Armando el Excel…');const b=excel(r,await documento(r));LISTO={k,f:new File([b],nom,{type:b.type})}}
+  const file=LISTO.f;
   const texto=`Estimados:\n\nAdjunto la recepción para garantía, hoja ${r.hoja}, tienda ${r.tienda}, cliente ${r.cliente}.\n\nSaludos cordiales,\n${r.por||''}\n${r.tienda}`;
-  if(navigator.canShare&&navigator.canShare({files:[file]})){
-    try{if(navigator.clipboard)navigator.clipboard.writeText(destinos()).catch(()=>{});aviso('Correos copiados: pégalos en «Para»',6000);
-      await navigator.share({files:[file],title:asunto(r),text:texto});return}
-    catch(e){if(e.name==='AbortError')return;if(e.name==='NotAllowedError'&&navigator.userActivation&&!navigator.userActivation.isActive){aviso('El Excel ya está listo: toca Enviar otra vez',6000);return}}
+  try{if(navigator.clipboard)navigator.clipboard.writeText(destinos()).catch(()=>{})}catch(e){}
+  if(!ANDROID&&navigator.canShare&&navigator.canShare({files:[file]})){
+    try{aviso('Correos copiados: pégalos en «Para»',6000);await navigator.share({files:[file],title:asunto(r),text:texto});$('pasos').innerHTML='';return}
+    catch(e){if(e.name==='AbortError')return;if(e.name==='NotAllowedError'&&recien){aviso('El Excel ya está listo: toca Enviar otra vez',6000);return}}
   }
-  bajar(blob,nom);aviso(`Se descargó «${nom}». Adjúntalo en el correo desde Descargas.`,9000);
-  setTimeout(()=>{location.href=`mailto:${$('para').value.trim()}?cc=${$('cc').value.trim()}&subject=${encodeURIComponent(asunto(r))}&body=${encodeURIComponent(texto+`\n\n(Adjuntar «${nom}» de Descargas)`)}`},1200);
+  bajar(file,nom);
+  const href=`mailto:${$('para').value.trim()}?cc=${$('cc').value.trim()}&subject=${encodeURIComponent(asunto(r))}&body=${encodeURIComponent(texto)}`;
+  $('pasos').innerHTML=`<p class="nota"><b>El Excel se guardó en Descargas.</b><br>1. Toca «Abrir el correo».<br>2. En el correo toca el clip 📎 y elige <b>${esc(nom)}</b>.<br>3. Envía.</p><a class="btn" id="abrirCorreo" style="display:block;text-align:center;text-decoration:none" href="${esc(href)}">✉️ Abrir el correo</a>`;
+  $('pasos').scrollIntoView({block:'center'});aviso(`Excel guardado. Ahora toca «Abrir el correo».`,6000);
 }
 function completo(){const m=faltantes();if(!m.length)return true;aviso('Falta: '+m.join(', '),6000);const el=document.querySelector('.falta');el&&el.scrollIntoView({block:'center'});return false}
 async function guardar(){R.enviada=R.enviada||new Date().toISOString();await tx('rec','readwrite',s=>s.put(R));pintarLista()}
@@ -1605,7 +1610,7 @@ $('copiaCli').onclick=()=>{
   mailto(R.correo.trim(),`Constancia de recepción ${R.hoja} - Warenhaus ${R.tienda}`,
 `Estimado/a ${R.cliente}:\n\nRecibimos en la tienda ${R.tienda} el siguiente producto para revisión de garantía.\n\nHoja N.º ${R.hoja}\nFactura: ${R.factura}\n\n`+R.prods.map(p=>`- ${p.cant} x ${p.desc} (código ${p.codigo})\n  Daño reportado: ${p.reclamo}`).join('\n')+`\n\nSaludos.`);
 };
-$('nueva').onclick=async()=>{if((R.cliente||R.hoja)&&!confirm('¿Limpiar el formulario? Lo que no hayas guardado con «Enviar» se borra.'))return;R=nueva();await tx('kv','readwrite',s=>s.put(R,'borrador'));pintar();scrollTo(0,0)};
+$('nueva').onclick=async()=>{if((R.cliente||R.hoja)&&!confirm('¿Limpiar el formulario? Lo que no hayas guardado con «Enviar» se borra.'))return;R=nueva();$('pasos').innerHTML='';await tx('kv','readwrite',s=>s.put(R,'borrador'));pintar();scrollTo(0,0)};
 async function pintarLista(){
   const a=((await tx('rec','readonly',s=>s.getAll()))||[]).sort((p,q)=>q.creada.localeCompare(p.creada)).slice(0,30);
   $('lista').innerHTML=a.length?a.map(r=>`<div class="reg"><span><b>${esc(r.hoja)}</b> · ${esc(r.cliente)}<br><small>${fechaEC(r.creada)} · ${esc(r.tienda)}</small></span><button type="button" data-id="${r.id}">Reenviar</button></div>`).join(''):'<p class="nota">Todavía no hay recepciones.</p>';
