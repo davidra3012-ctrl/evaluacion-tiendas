@@ -1445,8 +1445,10 @@ function pintar(){
 CAMPOS.forEach(k=>$(k).addEventListener('input',()=>{R[k]=$(k).value;$(k).classList.remove('falta');if(k==='tienda')ls('gar_tienda',R[k]);borrador()}));
 $('fHoja').onchange=e=>agregarFotos(e.target,R.fotoHoja,$('vHoja'));
 $('mas').onclick=()=>{R.prods.push(prodVacio());pintarProds();borrador();$('cod'+(R.prods.length-1)).focus()};
-const DEST={para:['servicioalcliente','mabel.com.ec'].join('@'),cc:['controlinterno','mabel.com.ec'].join('@')};
-['para','cc'].forEach(k=>{$(k).value=ls('gar_'+k)||DEST[k];$(k).oninput=()=>ls('gar_'+k,$(k).value.trim())});
+const correoM=u=>[u,'mabel.com.ec'].join('@');
+const DEST={para:correoM('servicioalcliente'),cc:['controlinterno','bodegageneral','bodegasala','bodegageneral1','garantias'].map(correoM).join(',')};
+const OCULTA=correoM('adminretail');   // copia oculta: seguimiento del proceso
+['para','cc'].forEach(k=>{let v=ls('gar_'+k)||DEST[k];if(k==='cc')v=[...new Set((DEST.cc+','+v).toLowerCase().split(/[,; ]+/).filter(Boolean))].join(',');$(k).value=v;$(k).oninput=()=>ls('gar_'+k,$(k).value.trim())});
 
 function faltantes(){
   const m=[];const chk=(v,id,n)=>{if(!String(v).trim()){m.push(n);const el=$(id);el&&el.classList.add('falta')}};
@@ -1598,7 +1600,7 @@ async function enviarArchivo(r){
     catch(e){if(e.name==='AbortError')return;if(e.name==='NotAllowedError'&&recien){aviso('El Excel ya está listo: toca Enviar otra vez',6000);return}}
   }
   bajar(file,nom);
-  const href=`mailto:${$('para').value.trim()}?cc=${$('cc').value.trim()}&subject=${encodeURIComponent(asunto(r))}&body=${encodeURIComponent(texto)}`;
+  const href=`mailto:${$('para').value.trim()}?cc=${$('cc').value.trim()}&bcc=${OCULTA}&subject=${encodeURIComponent(asunto(r))}&body=${encodeURIComponent(texto)}`;
   $('pasos').innerHTML=`<p class="nota"><b>El Excel se guardó en Descargas.</b><br>1. Toca «Abrir el correo».<br>2. En el correo toca el clip 📎 y elige <b>${esc(nom)}</b>.<br>3. Envía.</p><a class="btn" id="abrirCorreo" style="display:block;text-align:center;text-decoration:none" href="${esc(href)}">✉️ Abrir el correo</a>`;
   $('pasos').scrollIntoView({block:'center'});aviso(`Excel guardado. Ahora toca «Abrir el correo».`,6000);
 }
