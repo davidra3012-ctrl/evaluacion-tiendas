@@ -224,7 +224,7 @@ nav.tabs button{font-size:12px;line-height:1.25;padding:8px 2px}
 <body>
 <div id="bRespaldo" class="hidden no-print" style="position:fixed;left:12px;right:12px;bottom:14px;z-index:60;background:#1f2a1f;color:#fff;border-radius:14px;padding:12px 14px;font-size:14px;box-shadow:0 6px 20px rgba(0,0,0,.25);cursor:pointer;max-width:620px;margin:auto"></div>
 <header class="top">
-  <div><div class="brand">Gestión Tiendas</div><div class="sub"><span id="hdrSub">Evaluación de Administradores de Tienda</span> · <b>v106</b></div></div>
+  <div><div class="brand">Gestión Tiendas</div><div class="sub"><span id="hdrSub">Evaluación de Administradores de Tienda</span> · <b>v107</b></div></div>
   <div class="sp"></div>
   <button id="btnCel" title="Abrir en celular">📱 Celular</button>
 </header>
@@ -3913,7 +3913,7 @@ async function aplicarBorrados(tree,repo){const it=tree.find(x=>x.path===BORR_PA
   try{const g=await gh('/git/blobs/'+it.sha,null,repo);if(!g.ok)return;const o=JSON.parse(utf8b64((await g.json()).content)),ids=o.ids||[];BORRADOS=new Set(ids);BORR_T=o.t||{};await kvSet('borrados',ids);await kvSet('borradosT',BORR_T);await kvSet('borradosSha',it.sha);
     for(const e of await idbAll())if(estaBorrado(e))await idbDel(e.id)}catch(e){}}
 // ---------------- Señal de sincronización de cada usuario ----------------
-let TREE0=[],ESTADOS={};const VERSION_APP='v106';
+let TREE0=[],ESTADOS={};const VERSION_APP='v107';
 async function senalSync(tree){
   const s=getSes();if(!s||!s.usuario)return;
   const todos=await idbAll();const mios=visibles(todos);const pend=todos.filter(e=>!e._sync).length;
@@ -4461,7 +4461,7 @@ async function hrLimpiar(){const ids=[...document.querySelectorAll('[data-hrlim]
 const hrFueraPlan=()=>{const MV=hrMovs();if(!MV.length)return'';const ids=new Set(MV.map(m=>m.pid)),L=activos('personas').filter(x=>['responsable','colaborador','bodega'].includes(perfilDe(x))&&!ids.has(x.id)).map(x=>(nomPer(x)||x.nombres)+(x.tienda?' ('+x.tienda+')':''));return L.length?`<p class="desc" style="margin:6px 0 0">No están en la plantilla y por eso no salen en los horarios: ${esc(L.join(', '))}.</p>`:''};
 function hrPersonas(t,sem){const MV=hrMovs();
   const L=activos('personas').filter(x=>['responsable','colaborador','bodega'].includes(perfilDe(x))).map(x=>{const mv=MV.filter(m=>m.pid===x.id),base={pid:x.id,n:nomPer(x)||x.nombres,adm:perfilDe(x)==='responsable'};
-    if(mv.length){const m=mv.find(m=>m.t===t&&(!sem||((!m.d0||m.d0<=hrMas(sem,6))&&(!m.d1||m.d1>=sem))));return m?Object.assign(base,{d0:m.d0||'',d1:m.d1||''}):null}
+    if(mv.length){const m=mv.find(m=>m.t===t&&(!sem||((!m.d0||m.d0<=hrMas(sem,6))&&(!m.d1||m.d1>=sem))));return m?Object.assign(base,{d0:m.d0||'',d1:m.d1||'',nc:m.n||'',sup:!!m.sup}):null}
     if(MV.length)return null;// con la plantilla cargada, quien no está en ella no sale en los horarios
     return(x.tienda===t||(base.adm&&Array.isArray(x.tiendas)&&x.tiendas.includes(t)))?base:null}).filter(Boolean);
   return L.concat(hrVacantes(t).filter(v=>!sem||((!v.d0||v.d0<=hrMas(sem,6))&&(!v.d1||v.d1>=sem)))).sort((a,b)=>(b.adm-a.adm)||a.n.localeCompare(b.n,'es'))}
@@ -4713,7 +4713,7 @@ async function hrImportarPlan(){const tx=($('hrMovTx')||{}).value||'';if(!tx.tri
     if(vac){(crea[t]=crea[t]||[]).push({n:a.replace(/^vacante\s*/i,'')?('Vacante '+a.replace(/^vacante\s*/i,'')):'Vacante',k,d0:d0||'',d1:d1||''});continue}
     const tok=hrFon(a).split(' ').filter(Boolean);let x=pers.filter(p=>{const z=hrFon((p.apellidos||'')+' '+(p.nombres||''));return tok.every(w=>z.includes(w))});
     if(x.length>1&&t){const y=x.filter(p=>p.tienda===t);if(y.length===1)x=y}
-    if(x.length===1){movs.push({pid:x[0].id,n:a,t,d0:d0||'',d1:d1||''});if(t&&/cierra/i.test(rol||''))cierra.push([t,x[0].id])}
+    if(x.length===1){movs.push({pid:x[0].id,n:a,t,d0:d0||'',d1:d1||'',sup:/super/i.test(rol||'')});if(t&&/cierra/i.test(rol||''))cierra.push([t,x[0].id])}
     else if(!x.length&&t){const kk=/cierra/i.test(rol||'')?'sup':'ven';(crea[t]=crea[t]||[]).push({n:a,k:kk,d0:d0||'',d1:d1||'',reg:1,cierra:/cierra/i.test(rol||'')});avisos.push(a)}
     else if(!x.length){/* salida de alguien que no está registrado: no hace falta */}
     else nf.push(ln+'  → hay más de una persona con ese nombre')}
@@ -4830,7 +4830,53 @@ function hrEstadoCard(S){const T=hrTiendasTodas().filter(t=>hrPersonas(t).length
     return `<div class="hrd" style="align-items:flex-start"><div class="hrdn"><b>${esc(t)}</b><small>${['lj','vs','d'].map(k=>c.h[k][0]+'–'+c.h[k][1]).join(' · ')}</small></div><div style="text-align:right;line-height:1.9">${!c.hok?'<span class="hrp a">⚠️ horas mal puestas (la salida es antes de la entrada)</span>':c.hsol?'<span class="hrp ok">✓ horas</span>':c.ok?'<span class="hrp ok">horas ✓</span>':'<span class="hrp a">horas sin confirmar</span>'} ${hrPersonas(t).some(p=>hrCierra(c,p)&&!p.adm)||hrPersonas(t).filter(p=>hrCierra(c,p)).length>1?`<span class="hrp ok">🔑 ${hrPersonas(t).filter(p=>hrCierra(c,p)).length} cierran</span>`:'<span class="hrp a">🔑 falta designar cierre</span>'} ${np.length?`<span class="hrp">🗓️ ${np.length} permiso(s)</span>`:''} ${hay?'<span class="hrp ok">horario ✓</span>':'<span class="hrp">sin horario</span>'}${hrViejo(t,S)?' <span class="hrp a">⚠️ la tienda registró cambios después de generar: vuelva a generar</span>':''}</div></div>`}).join('');
   const pl=P.length?`<p class="desc" style="margin:10px 0 4px"><b>Permisos pedidos (${hrNomMes(HR.mes)})</b></p><table class="rk">${P.sort((a,b)=>a.d0.localeCompare(b.d0)).map(x=>`<tr><td>${esc(x.t)}</td><td>${esc(x.n)}<br><small>${hrRangoP(x)}</small></td><td>${esc(x.mot)}<br><small>${esc(x.por||'')}</small></td></tr>`).join('')}</table>`:'';
   return `<div class="card"><h2 style="margin-top:0">📋 Estado de las tiendas</h2><p class="desc" style="margin-top:0">Cada administradora de tienda confirma las horas de su tienda (lunes a jueves, viernes y sábado, domingo) y registra los permisos. Cuando todas estén listas, usted genera los horarios de todas las tiendas a la vez y ellas los ven.</p>${fil}${pl}
-  <div id="hrReuW"><label class="f">👥 Reunión de administradoras</label><p class="desc" style="margin-top:0">Es el lunes de cada semana. Si hay feriado, se hace otro día: elíjalo aquí. Ese día la administradora hace el cierre y la tienda no depende de ella para abrir.</p>${S.map(s=>`<div class="hrd"><div class="hrdn">${hrCorta(s)} al ${hrCorta(hrMas(s,6))}</div><select class="t" data-hrreu="${s}">${[1,2,3].map(d=>`<option value="${d}" ${hrReu(s)===d?'selected':''}>${HR_DIAS[d]} ${hrCorta(hrMas(s,d))}</option>`).join('')}</select></div>`).join('')}</div><button class="btn grande" style="margin-top:10px" id="hrGenTodas">✨ Generar TODAS las tiendas de ${hrNomMes(HR.mes)}</button></div>`}
+  <div id="hrReuW"><label class="f">👥 Reunión de administradoras</label><p class="desc" style="margin-top:0">Es el lunes de cada semana. Si hay feriado, se hace otro día: elíjalo aquí. Ese día la administradora hace el cierre y la tienda no depende de ella para abrir.</p>${S.map(s=>`<div class="hrd"><div class="hrdn">${hrCorta(s)} al ${hrCorta(hrMas(s,6))}</div><select class="t" data-hrreu="${s}">${[1,2,3].map(d=>`<option value="${d}" ${hrReu(s)===d?'selected':''}>${HR_DIAS[d]} ${hrCorta(hrMas(s,d))}</option>`).join('')}</select></div>`).join('')}</div><button class="btn grande" style="margin-top:10px" id="hrGenTodas">✨ Generar TODAS las tiendas de ${hrNomMes(HR.mes)}</button><button class="btn" style="width:100%;margin-top:8px" id="hrExcelG">📥 Descargar Excel de gerencia de ${hrNomMes(HR.mes)}</button></div>`}
+// ---- Excel de gerencia: un bloque por tienda, igual al formato que pide la gerencia (A apertura, C cierre, LI libre) ----
+function hrExcelGerencia(mes){
+  const[Y,M]=mes.split('-').map(Number),nd=new Date(Y,M,0).getDate(),MS=['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'],LD=['D','L','M','M','J','V','S'];
+  const dias=[];for(let d=1;d<=nd;d++){const iso=`${Y}-${pad(M)}-${pad(d)}`,dw=new Date(iso+'T12:00').getDay();dias.push({iso,dw,sem:hrMas(iso,-dw),et:`${d}-${MS[M-1]}`})}
+  const sems=[...new Set(dias.map(x=>x.sem))],verde=sm=>sems.indexOf(sm)===0||sems.indexOf(sm)===sems.length-1;// semanas de los extremos en verde, las del medio en naranja (como el archivo de gerencia)
+  const ORD=['Quicentro Sur','Llano Grande','Scala','San Luis','Colón','Feria CCI','Tienda Mabel','Bombolí'];
+  const T=hrTiendasTodas().filter(t=>hrPersonas(t).length||hrVacantes(t).length).sort((a,b)=>{const x=ORD.indexOf(a),y=ORD.indexOf(b);return(x<0?99:x)-(y<0?99:y)||a.localeCompare(b,'es')});
+  if(!T.length){toast('No hay tiendas con personal');return}
+  const nc=3+dias.length,rows=[],merges=[],cell=(r,c,v,st)=>`<c r="${colL(c)}${r}" s="${st}"${v===''||v==null?'/>':` t="inlineStr"><is><t>${xmlEsc(v)}</t></is></c>`}`;
+  let r=1;const sinH=[];
+  for(const t of T){
+    const ver=hrSemanas(mes).some(sm=>Object.keys(hrSem(t,sm).dias).length);if(!ver)sinH.push(t);
+    const c=hrCfg(t),nombreT=(/^(llano grande)$/i.test(t)?'TIENDA ':'')+t.toUpperCase();
+    rows.push(`<row r="${r}" ht="24" customHeight="1">${cell(r,0,nombreT,1)}${cell(r,1,'',1)}${cell(r,2,'',1)}${dias.map((_,k)=>cell(r,3+k,'',0)).join('')}</row>`);merges.push(`A${r}:C${r}`);r++;
+    rows.push(`<row r="${r}" ht="20" customHeight="1">${cell(r,0,'N',2)}${cell(r,1,'NOMBRES',2)}${cell(r,2,'CARGO',2)}${dias.map((x,k)=>cell(r,3+k,LD[x.dw],2)).join('')}</row>`);
+    rows.push(`<row r="${r+1}" ht="52" customHeight="1">${cell(r+1,0,'',2)}${cell(r+1,1,'',2)}${cell(r+1,2,'',2)}${dias.map((x,k)=>cell(r+1,3+k,x.et,3)).join('')}</row>`);
+    merges.push(`A${r}:A${r+1}`,`B${r}:B${r+1}`,`C${r}:C${r+1}`);r+=2;
+    const P=[],vis=new Set();for(const sm of sems)for(const p of hrPersonas(t,sm))if(!vis.has(p.pid)){vis.add(p.pid);P.push(p)}
+    P.sort((a,b)=>(b.adm-a.adm)||((b.sup?1:0)-(a.sup?1:0))||(a.nc||a.n).localeCompare(b.nc||b.n,'es'));
+    P.forEach((p,j)=>{const cargo=p.adm?'ADMINISTRADOR':p.sup?'SUPERVISOR':'VENTAS',nom=String(p.nc||p.n).toUpperCase();
+      const cs=dias.map((x,k)=>{const w=hrSem(t,x.sem);let tx='',st=6;
+        if(hrNoVale(x.sem,x.dw))st=14;
+        else{const d=hrDia(w,p.pid,x.dw);
+          if(d&&d.l){tx=d.perm?'PE':'LI';st=d.perm?12:(verde(x.sem)?9:10)}
+          else if(d&&d.e&&d.s){const ab=hrAbreHora(d,c,x.dw),ci=hrCierraHora(d,c,x.dw);if(ab&&ci){tx='A-C';st=11}else if(ci||(!ab&&hrMin(d.e)>=(hrMin(c.h[hrTipoDia(x.dw)][0])+hrMin(c.h[hrTipoDia(x.dw)][1]))/2)){tx='C';st=8}else{tx='A';st=7}}}
+        return cell(r,3+k,tx,st)}).join('');
+      rows.push(`<row r="${r}" ht="22" customHeight="1">${cell(r,0,String(j+1),4)}${cell(r,1,nom,4)}${cell(r,2,cargo,5)}${cs}</row>`);r++});
+  }
+  rows.push(`<row r="${r+1}">${cell(r+1,0,'A = Apertura   C = Cierre   A-C = Día completo   LI = Libre   PE = Permiso   (gris = tienda cerrada)',0)}</row>`);
+  const cols=`<cols><col min="1" max="1" width="5" customWidth="1"/><col min="2" max="2" width="34" customWidth="1"/><col min="3" max="3" width="19" customWidth="1"/><col min="4" max="${nc}" width="5.3" customWidth="1"/></cols>`;
+  const sheet=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetViews><sheetView workbookViewId="0" showGridLines="0"/></sheetViews><sheetFormatPr defaultRowHeight="15"/>${cols}<sheetData>${rows.join('')}</sheetData><mergeCells count="${merges.length}">${merges.map(m=>`<mergeCell ref="${m}"/>`).join('')}</mergeCells><pageMargins left="0.4" right="0.4" top="0.5" bottom="0.5" header="0.3" footer="0.3"/><pageSetup orientation="landscape" fitToHeight="0"/></worksheet>`.replace('<sheetViews>','<sheetPr><pageSetUpPr fitToPage="1"/></sheetPr><sheetViews>');
+  const fill=c=>`<fill><patternFill patternType="solid"><fgColor rgb="FF${c}"/><bgColor indexed="64"/></patternFill></fill>`,B='<border><left style="thin"><color auto="1"/></left><right style="thin"><color auto="1"/></right><top style="thin"><color auto="1"/></top><bottom style="thin"><color auto="1"/></bottom><diagonal/></border>';
+  const xf=(f,fi,b,al)=>`<xf numFmtId="0" fontId="${f}" fillId="${fi}" borderId="${b}" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment ${al}/></xf>`,CE='horizontal="center" vertical="center"';
+  // fills: 2 azul claro, 3 durazno, 4 amarillo, 5 verde, 6 naranja, 7 A-C, 8 permiso, 9 gris
+  const styles=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="3"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="14"/><name val="Calibri"/></font></fonts><fills count="10"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill>${['D9E1F2','FCE4D6','FFFF00','00B050','ED7D31','FFE699','BDD7EE','D9D9D9'].map(fill).join('')}</fills><borders count="2"><border><left/><right/><top/><bottom/><diagonal/></border>${B}</borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="15">${[
+    xf(0,0,0,''),xf(2,0,0,CE),xf(1,0,1,CE+' wrapText="1"'),xf(1,0,1,'horizontal="center" vertical="center" textRotation="90"'),xf(0,2,1,CE),xf(1,2,1,CE),xf(0,2,1,CE),
+    xf(1,3,1,CE),xf(1,4,1,CE),xf(1,5,1,CE),xf(1,6,1,CE),xf(1,7,1,CE),xf(1,8,1,CE),xf(1,2,1,CE),xf(0,9,1,CE)].join('')}</cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`;
+  const wb=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="${xmlEsc(('Horarios '+MS[M-1]+' '+Y).slice(0,31))}" sheetId="1" r:id="rId1"/></sheets></workbook>`;
+  const files=[
+    {name:'[Content_Types].xml',data:'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>'},
+    {name:'_rels/.rels',data:'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>'},
+    {name:'xl/workbook.xml',data:wb},
+    {name:'xl/_rels/workbook.xml.rels',data:'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>'},
+    {name:'xl/styles.xml',data:styles},{name:'xl/worksheets/sheet1.xml',data:sheet}];
+  descargar(`Horarios tiendas ${mes}.xlsx`,zipear(files),'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+  toast(sinH.length?`Descargado. Sin horario generado todavía: ${sinH.join(', ')}`:'✓ Excel de gerencia descargado',6000)}
 function hrPintar(){const T=hrTiendas(),box=$('horBody');if(!box)return;const y=window.scrollY;
   if(!HR.tienda){box.innerHTML='<div class="card"><p class="desc">No hay tiendas disponibles para horarios.</p></div>';return}
   const t=HR.tienda,c=hrCfg(t),P=hrPersonas(t,HR.sem),S=hrSemanas(HR.mes),sem=HR.sem,w=hrSem(t,sem),ed=hrEdita(t),sol=hrSolicita(t),dis=ed?'':'disabled',A=hrAlertas(t,sem);
@@ -4867,7 +4913,7 @@ function hrPintar(){const T=hrTiendas(),box=$('horBody');if(!box)return;const y=
   const on=(q,ev,fn)=>box.querySelectorAll(q).forEach(el=>el[ev]=()=>fn(el));
   $('hrTienda').onchange=()=>{HR.tienda=$('hrTienda').value;HR.abiertos.clear();hrPintar()};
   $('hrMes').onchange=()=>{const v=$('hrMes').value;if(!v)return;if(v<HR_INICIO.slice(0,7)){toast('Los horarios del módulo empiezan en enero 2027',4000);return hrPintar()}HR.mes=v;HR.sem=hrSemanas(HR.mes)[0];hrPintar()};
-  if($('hrGenTodas'))$('hrGenTodas').onclick=()=>hrBotonTodas(S);
+  if($('hrGenTodas'))$('hrGenTodas').onclick=()=>hrBotonTodas(S);if($('hrExcelG'))$('hrExcelG').onclick=()=>hrExcelGerencia(HR.mes);
   if($('hrMovOk'))$('hrMovOk').onclick=hrImportarPlan;if($('hrLimOk'))$('hrLimOk').onclick=hrLimpiar;
   if($('hrMovW'))$('hrMovW').ontoggle=()=>{HR.movAbierto=$('hrMovW').open};
   on('[data-hrreu]','onchange',el=>hrCambiarReu(el.dataset.hrreu,+el.value));
