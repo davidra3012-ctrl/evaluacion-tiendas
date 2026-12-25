@@ -224,7 +224,7 @@ nav.tabs button{font-size:12px;line-height:1.25;padding:8px 2px}
 <body>
 <div id="bRespaldo" class="hidden no-print" style="position:fixed;left:12px;right:12px;bottom:14px;z-index:60;background:#1f2a1f;color:#fff;border-radius:14px;padding:12px 14px;font-size:14px;box-shadow:0 6px 20px rgba(0,0,0,.25);cursor:pointer;max-width:620px;margin:auto"></div>
 <header class="top">
-  <div><div class="brand">Gestión Tiendas</div><div class="sub"><span id="hdrSub">Evaluación de Administradores de Tienda</span> · <b>v108</b></div></div>
+  <div><div class="brand">Gestión Tiendas</div><div class="sub"><span id="hdrSub">Evaluación de Administradores de Tienda</span> · <b>v109</b></div></div>
   <div class="sp"></div>
   <button id="btnCel" title="Abrir en celular">📱 Celular</button>
 </header>
@@ -3913,7 +3913,7 @@ async function aplicarBorrados(tree,repo){const it=tree.find(x=>x.path===BORR_PA
   try{const g=await gh('/git/blobs/'+it.sha,null,repo);if(!g.ok)return;const o=JSON.parse(utf8b64((await g.json()).content)),ids=o.ids||[];BORRADOS=new Set(ids);BORR_T=o.t||{};await kvSet('borrados',ids);await kvSet('borradosT',BORR_T);await kvSet('borradosSha',it.sha);
     for(const e of await idbAll())if(estaBorrado(e))await idbDel(e.id)}catch(e){}}
 // ---------------- Señal de sincronización de cada usuario ----------------
-let TREE0=[],ESTADOS={};const VERSION_APP='v108';
+let TREE0=[],ESTADOS={};const VERSION_APP='v109';
 async function senalSync(tree){
   const s=getSes();if(!s||!s.usuario)return;
   const todos=await idbAll();const mios=visibles(todos);const pend=todos.filter(e=>!e._sync).length;
@@ -4525,6 +4525,7 @@ function hrAlertas(t,sem){const c=hrCfg(t),P=hrPersonas(t,sem),w=hrSem(t,sem),A=
     if(completo&&T.length===1&&X.length>1)add('r',`${dn}: una sola persona en la tienda (${T[0].p.n}). Siempre debe haber 2.`,o);
     // al cierre siempre 2 personas (en la apertura puede haber una): desde que llegan 2, nunca debe quedar menos de 2 hasta el cierre
     if(completo&&T.length>=2&&hrMin(ci)>hrMin(ab)&&!hrPico(sem,i)){let vio=false,desde=null;for(let m=hrMin(ab);m<hrMin(ci);m+=15){const n=T.filter(y=>hrMin(y.x.e)<=m&&hrMin(y.x.s)>m).length;if(n>=2)vio=true;else if(vio){desde=m;break}}
+      if(/tienda mabel/i.test(t)&&!hrNoVale(sem,i)){const nA=T.filter(y=>hrMin(y.x.e)<=hrMin(ab)+15).length,mid=Math.round((hrMin(ab)+hrMin(ci))/2),nM=T.filter(y=>hrMin(y.x.e)<=mid&&hrMin(y.x.s)>mid).length;if(X.length>=3&&nA<2)add('a',`${dn}: en la apertura debe haber 2 personas como mínimo (Tienda Mabel, tienda grande donde está la dirección); hay ${nA}.`,o);if(X.length>=3&&nM<3)add('a',`${dn}: en la tarde debe haber 3 personas (Tienda Mabel); hay ${nM}.`,o)}
       if(desde!==null)add('r',`${dn}: desde las ${hrHM(desde)} queda menos de 2 personas en la tienda hasta el cierre. Al cierre siempre deben ser 2.`,o);else if(!vio)add('r',`${dn}: nunca hay 2 personas juntas en la tienda. Al cierre siempre deben ser 2.`,o)}}
   // si alguien de esta tienda es apoyo de cierre de otra
   for(const ot of hrTiendasTodas().filter(n=>n!==t)){const co=hrCfg(ot),ap=P.find(p=>p.pid===co.apoyo);if(!ap)continue;const wo=hrSem(ot,sem),PO=hrPersonas(ot);
@@ -4576,7 +4577,7 @@ function hrLibres(t,sem){const c=hrCfg(t),P=hrPersonas(t,sem),M=hrMemoria(t,sem)
     let x=it;for(let j=0;j<n;j++){if(muestreo)sel[j]=Math.floor(hrAzar(sem+it+'-'+j)*pares.length);else{sel[j]=x%pares.length;x=Math.floor(x/pares.length)}}
     let v=0;for(let j=0;j<n;j++)v+=base[j][sel[j]];if(v>=costo)continue;
     for(let i=0;i<=6;i++){if(hrNoVale(sem,i))continue;let off=0,resp=0,otroOff=false,ra=0,adW=0;let au=0;for(let j=0;j<n;j++){if(hrAu(P[j],sem,i)){au++;continue}const q=pares[sel[j]];if(q[0]===i||q[1]===i||PMa[j][i])off++;else if(P[j].adm&&!/feria saldos/i.test(t)&&hrRegalo(sem,i))off++;else if(P[j].adm&&i===reu){adW++;if(cierra[j])resp++}else if(cierra[j])resp++}
-      const hay=n-au-off-ra;v+=off*off*40;if(n-au<1)continue;if(!hay)v+=100000;else if(hay===1&&n-au>1)v+=50000;if(adW&&n-au>1&&hay-adW<1)v+=100000;
+      const hay=n-au-off-ra;v+=off*off*40;if(n-au>=3&&hay<3&&i>=1&&i<=5&&/tienda mabel/i.test(t))v+=30000*(3-hay);if(n-au<1)continue;if(!hay)v+=100000;else if(hay===1&&n-au>1)v+=50000;if(adW&&n-au>1&&hay-adW<1)v+=100000;
       if(!resp){if(!apoyoOk[i])v+=20000;else{v+=30;if(capOtro.some(p=>(hrDia(wap,p.pid,i)||{}).l))v+=300}}}
     for(const[k,i]of debe){const q=pares[sel[k]];if(q[0]===i||q[1]===i)v+=20000}
     if(v<costo){costo=v;mejor=sel.slice()}}
@@ -4600,6 +4601,9 @@ function hrArmar(t,sem,libres){const c=hrCfg(t),P=hrPersonas(t,sem),M=hrMemoria(
   // Siempre 2 personas al cierre. Si ese día solo trabajan 2, una hace el día completo (apertura a cierre) y la otra el cierre, así las dos están hasta el final.
   const dob=Array(7).fill(null),dobN={};
   const dias2=[0,1,2,3,4,5,6].filter(i=>!(hrNoVale(sem,i)||hrPico(sem,i)||trabaja[i].length!==2||trabaja[i].some(p=>trabFija(p,i))));
+  // Tienda Mabel (grande, con la dirección): apertura con 2 y tarde con 3. Con 3 personas: una apertura, una día completo y una cierre.
+  if(/tienda mabel/i.test(t))for(let i=0;i<7;i++){if(hrNoVale(sem,i)||hrPico(sem,i)||trabaja[i].length!==3||trabaja[i].some(p=>trabFija(p,i)))continue;
+    const s0=trabaja[i].filter(p=>!admLun(p,i)).sort((a,b)=>(((dobN[a.pid]||0)+(a.adm?1:0))-((dobN[b.pid]||0)+(b.adm?1:0)))||(cuenta[a.pid]-cuenta[b.pid])||(hrAzar(sem+i+a.pid)-hrAzar(sem+i+b.pid)))[0];dob[i]=[s0.pid];dobN[s0.pid]=(dobN[s0.pid]||0)+1}
   // 1) Base: en cada día de 2 personas una hace el día completo (nunca de preferencia la administradora, para que ella no quede sola por la mañana) y la otra el cierre
   for(const i of dias2){const C0=trabaja[i].filter(p=>!admLun(p,i)),W0b=C0.length?C0:trabaja[i];
     const s0=W0b.slice().sort((a,b)=>(((dobN[a.pid]||0)+(a.adm?1:0))-((dobN[b.pid]||0)+(b.adm?1:0)))||(cuenta[a.pid]-cuenta[b.pid])||(hrAzar(sem+i+a.pid)-hrAzar(sem+i+b.pid)))[0];dob[i]=[s0.pid];dobN[s0.pid]=(dobN[s0.pid]||0)+1}
@@ -4631,7 +4635,8 @@ function hrArmar(t,sem,libres){const c=hrCfg(t),P=hrPersonas(t,sem),M=hrMemoria(
     const AC=p=>p.adm&&(hrAdmCierra(sem,i)||admLun(p,i)||/tienda mabel/i.test(t)),nAC=W2.filter(AC).length;
     const orden=W2.slice().sort((a,b)=>(AC(b)-AC(a))||(forz[i].has(b.pid)-forz[i].has(a.pid))||(cuenta[a.pid]-cuenta[b.pid])||(hrAzar(sem+i+a.pid)-hrAzar(sem+i+b.pid)));
     const fz=W2.filter(p=>forz[i].has(p.pid)).length;
-    const nC=Math.max(0,Math.min(W2.length-(needA?1:0),Math.max(needC?1:0,Math.ceil(W.length/2)-fcs.length,fz,nAC,2-ncl)));const C=orden.slice(0,nC);
+    let nC=Math.max(0,Math.min(W2.length-(needA?1:0),Math.max(needC?1:0,Math.ceil(W.length/2)-fcs.length,fz,nAC,2-ncl)));if(/tienda mabel/i.test(t)&&dob[i]&&W.length===3)nC=1;// A, A-C y C: apertura con 2 y cierre con 2
+    const C=orden.slice(0,nC);
     if(needC&&C.length&&!C.some(p=>hrCierra(c,p))){const r=orden.find(p=>hrCierra(c,p));if(r){let k=C.length-1;while(k>0&&forz[i].has(C[k].pid))k--;C[k]=r}}
     for(const p of W2){const z=C.includes(p);pon(p,z?'C':'A');cuenta[p.pid]+=z?1:-1}}
   // Ajuste final: cada persona queda en sus 40 h exactas (menos los permisos de días extra), alargando o acortando los turnos de apertura o cierre que no son fijos.
