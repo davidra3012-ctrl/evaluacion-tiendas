@@ -224,7 +224,7 @@ nav.tabs button{font-size:12px;line-height:1.25;padding:8px 2px}
 <body>
 <div id="bRespaldo" class="hidden no-print" style="position:fixed;left:12px;right:12px;bottom:14px;z-index:60;background:#1f2a1f;color:#fff;border-radius:14px;padding:12px 14px;font-size:14px;box-shadow:0 6px 20px rgba(0,0,0,.25);cursor:pointer;max-width:620px;margin:auto"></div>
 <header class="top">
-  <div><div class="brand">Gestión Tiendas</div><div class="sub"><span id="hdrSub">Evaluación de Administradores de Tienda</span> · <b>v107</b></div></div>
+  <div><div class="brand">Gestión Tiendas</div><div class="sub"><span id="hdrSub">Evaluación de Administradores de Tienda</span> · <b>v108</b></div></div>
   <div class="sp"></div>
   <button id="btnCel" title="Abrir en celular">📱 Celular</button>
 </header>
@@ -3913,7 +3913,7 @@ async function aplicarBorrados(tree,repo){const it=tree.find(x=>x.path===BORR_PA
   try{const g=await gh('/git/blobs/'+it.sha,null,repo);if(!g.ok)return;const o=JSON.parse(utf8b64((await g.json()).content)),ids=o.ids||[];BORRADOS=new Set(ids);BORR_T=o.t||{};await kvSet('borrados',ids);await kvSet('borradosT',BORR_T);await kvSet('borradosSha',it.sha);
     for(const e of await idbAll())if(estaBorrado(e))await idbDel(e.id)}catch(e){}}
 // ---------------- Señal de sincronización de cada usuario ----------------
-let TREE0=[],ESTADOS={};const VERSION_APP='v107';
+let TREE0=[],ESTADOS={};const VERSION_APP='v108';
 async function senalSync(tree){
   const s=getSes();if(!s||!s.usuario)return;
   const todos=await idbAll();const mios=visibles(todos);const pend=todos.filter(e=>!e._sync).length;
@@ -4835,7 +4835,7 @@ function hrEstadoCard(S){const T=hrTiendasTodas().filter(t=>hrPersonas(t).length
 function hrExcelGerencia(mes){
   const[Y,M]=mes.split('-').map(Number),nd=new Date(Y,M,0).getDate(),MS=['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'],LD=['D','L','M','M','J','V','S'];
   const dias=[];for(let d=1;d<=nd;d++){const iso=`${Y}-${pad(M)}-${pad(d)}`,dw=new Date(iso+'T12:00').getDay();dias.push({iso,dw,sem:hrMas(iso,-dw),et:`${d}-${MS[M-1]}`})}
-  const sems=[...new Set(dias.map(x=>x.sem))],verde=sm=>sems.indexOf(sm)===0||sems.indexOf(sm)===sems.length-1;// semanas de los extremos en verde, las del medio en naranja (como el archivo de gerencia)
+  const sems=[...new Set(dias.map(x=>x.sem))];// LI verde; naranja solo si es libre pagado (d.pago)
   const ORD=['Quicentro Sur','Llano Grande','Scala','San Luis','Colón','Feria CCI','Tienda Mabel','Bombolí'];
   const T=hrTiendasTodas().filter(t=>hrPersonas(t).length||hrVacantes(t).length).sort((a,b)=>{const x=ORD.indexOf(a),y=ORD.indexOf(b);return(x<0?99:x)-(y<0?99:y)||a.localeCompare(b,'es')});
   if(!T.length){toast('No hay tiendas con personal');return}
@@ -4852,14 +4852,14 @@ function hrExcelGerencia(mes){
     P.sort((a,b)=>(b.adm-a.adm)||((b.sup?1:0)-(a.sup?1:0))||(a.nc||a.n).localeCompare(b.nc||b.n,'es'));
     P.forEach((p,j)=>{const cargo=p.adm?'ADMINISTRADOR':p.sup?'SUPERVISOR':'VENTAS',nom=String(p.nc||p.n).toUpperCase();
       const cs=dias.map((x,k)=>{const w=hrSem(t,x.sem);let tx='',st=6;
-        if(hrNoVale(x.sem,x.dw))st=14;
+        if(hrNoVale(x.sem,x.dw)||(p.d0&&x.iso<p.d0)||(p.d1&&x.iso>p.d1))st=14;
         else{const d=hrDia(w,p.pid,x.dw);
-          if(d&&d.l){tx=d.perm?'PE':'LI';st=d.perm?12:(verde(x.sem)?9:10)}
+          if(d&&d.l){tx=d.perm?'PE':'LI';st=d.perm?12:(d.pago?10:9)}
           else if(d&&d.e&&d.s){const ab=hrAbreHora(d,c,x.dw),ci=hrCierraHora(d,c,x.dw);if(ab&&ci){tx='A-C';st=11}else if(ci||(!ab&&hrMin(d.e)>=(hrMin(c.h[hrTipoDia(x.dw)][0])+hrMin(c.h[hrTipoDia(x.dw)][1]))/2)){tx='C';st=8}else{tx='A';st=7}}}
         return cell(r,3+k,tx,st)}).join('');
       rows.push(`<row r="${r}" ht="22" customHeight="1">${cell(r,0,String(j+1),4)}${cell(r,1,nom,4)}${cell(r,2,cargo,5)}${cs}</row>`);r++});
   }
-  rows.push(`<row r="${r+1}">${cell(r+1,0,'A = Apertura   C = Cierre   A-C = Día completo   LI = Libre   PE = Permiso   (gris = tienda cerrada)',0)}</row>`);
+  rows.push(`<row r="${r+1}">${cell(r+1,0,'A = Apertura   C = Cierre   A-C = Día completo   LI = Libre (verde)   LI naranja = Libre pagado   PE = Permiso   (gris = tienda cerrada o aún sin ingreso)',0)}</row>`);
   const cols=`<cols><col min="1" max="1" width="5" customWidth="1"/><col min="2" max="2" width="34" customWidth="1"/><col min="3" max="3" width="19" customWidth="1"/><col min="4" max="${nc}" width="5.3" customWidth="1"/></cols>`;
   const sheet=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetViews><sheetView workbookViewId="0" showGridLines="0"/></sheetViews><sheetFormatPr defaultRowHeight="15"/>${cols}<sheetData>${rows.join('')}</sheetData><mergeCells count="${merges.length}">${merges.map(m=>`<mergeCell ref="${m}"/>`).join('')}</mergeCells><pageMargins left="0.4" right="0.4" top="0.5" bottom="0.5" header="0.3" footer="0.3"/><pageSetup orientation="landscape" fitToHeight="0"/></worksheet>`.replace('<sheetViews>','<sheetPr><pageSetUpPr fitToPage="1"/></sheetPr><sheetViews>');
   const fill=c=>`<fill><patternFill patternType="solid"><fgColor rgb="FF${c}"/><bgColor indexed="64"/></patternFill></fill>`,B='<border><left style="thin"><color auto="1"/></left><right style="thin"><color auto="1"/></right><top style="thin"><color auto="1"/></top><bottom style="thin"><color auto="1"/></bottom><diagonal/></border>';
